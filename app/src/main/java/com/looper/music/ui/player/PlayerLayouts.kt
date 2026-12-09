@@ -67,8 +67,13 @@ fun StyledNowPlayingHost(
     onOpenQueue: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     artScale: Float = 1f,
+    showLyrics: Boolean = false,
+    lyricsFontScale: Float = 1f,
+    lyricsSyncStyle: String = "word",
     visualizerType: ArtworkVisualizerType = ArtworkVisualizerType.NONE,
     spectrumFrame: SpectrumFrame = SpectrumFrame(),
+    expandProgress: Float = 1f,
+    onOpenLyricsMenu: () -> Unit = {},
     onOpenStylePicker: () -> Unit = {},
     onOpenGestureTips: () -> Unit = {},
     onOpenSongMenu: () -> Unit = {},
@@ -79,14 +84,16 @@ fun StyledNowPlayingHost(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Box(modifier = Modifier.fillMaxSize()) {
-        PlayerBackgroundSwitcher(targetKey = song.id) {
-            DitheredPlayerGradientBackground(
-                primaryColor = accent,
-                secondaryColor = tertiaryColor,
-                darkness = 0.22f,
-                animate = state.isPlaying,
-                audioEnergy = GradientAudioEnergy.fromSpectrum(spectrumFrame),
-            )
+        if (style != PlayerStyle.Immersive || isLandscape) {
+            PlayerBackgroundSwitcher(targetKey = song.id) {
+                DitheredPlayerGradientBackground(
+                    primaryColor = accent,
+                    secondaryColor = tertiaryColor,
+                    darkness = 0.22f,
+                    animate = state.isPlaying,
+                    audioEnergy = GradientAudioEnergy.fromSpectrum(spectrumFrame),
+                )
+            }
         }
 
         if (isLandscape) {
@@ -143,9 +150,31 @@ fun StyledNowPlayingHost(
                     onOpenQualityDetails = onOpenQualityDetails,
                 )
 
+                PlayerStyle.Immersive -> ImmersivePlayerLayout(
+                    song = song,
+                    state = state,
+                    accentColor = accent,
+                    tertiaryColor = tertiaryColor,
+                    showLyrics = showLyrics,
+                    lyricsFontScale = lyricsFontScale,
+                    lyricsSyncStyle = lyricsSyncStyle,
+                    visualizerType = visualizerType,
+                    spectrumFrame = spectrumFrame,
+                    expandProgress = expandProgress,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onSeek = onSeek,
+                    onToggleFavorite = onToggleFavorite,
+                    onOpenLyrics = onOpenLyrics,
+                    onOpenLyricsMenu = onOpenLyricsMenu,
+                    onOpenQueue = onOpenQueue,
+                    onOpenStylePicker = onOpenStylePicker,
+                    onOpenSongMenu = onOpenSongMenu,
+                )
+
                 PlayerStyle.Linear,
-                PlayerStyle.Vista,
-                PlayerStyle.Immersive -> StudioPlayerLayout(
+                PlayerStyle.Vista -> StudioPlayerLayout(
                     style = style,
                     song = song,
                     state = state,

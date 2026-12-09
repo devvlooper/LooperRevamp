@@ -35,9 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.looper.music.core.defaults.NavbarStyle
-import com.looper.music.core.theme.AppFonts
-import com.looper.music.core.theme.AppSpacing
 import java.io.File
 
 @Composable

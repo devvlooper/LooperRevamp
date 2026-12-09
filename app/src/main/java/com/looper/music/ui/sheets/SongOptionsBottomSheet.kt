@@ -155,8 +155,8 @@ fun SongOptionsBottomSheet(
             // Artwork Source Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AppRadius.r14),
-                color = AppColors.glassTile,
+                shape = RoundedCornerShape(AppMenuTheme.CardRadius),
+                color = AppMenuTheme.CardBackground,
             ) {
                 Row(
                     modifier = Modifier
@@ -165,7 +165,7 @@ fun SongOptionsBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Cover: $coverSourceLabel", style = MaterialTheme.typography.labelMedium, color = AppColors.textSub)
+                    Text("Cover: $coverSourceLabel", style = MaterialTheme.typography.labelMedium, color = AppMenuTheme.SecondaryText)
                     if (!animatedSourceLabel.isNullOrBlank()) {
                         Text(
                             "Motion: $animatedSourceLabel",
@@ -176,7 +176,7 @@ fun SongOptionsBottomSheet(
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            AppMenuDivider()
 
             OptionRow(Icons.Rounded.PlaylistPlay, "Play next", onClick = onPlayNext)
             OptionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue", onClick = onAddToQueue)
@@ -242,18 +242,18 @@ private fun QuickActionTile(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(AppRadius.r14))
+            .clip(RoundedCornerShape(AppMenuTheme.CardRadius))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(AppRadius.r14),
-        color = AppColors.glassTile,
+        shape = RoundedCornerShape(AppMenuTheme.CardRadius),
+        color = AppMenuTheme.CardBackground,
     ) {
         Column(
             modifier = Modifier.padding(vertical = AppSpacing.s12),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(icon, contentDescription = label, tint = Color.White)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = AppColors.textSub, maxLines = 1)
+            Icon(icon, contentDescription = label, tint = AppMenuTheme.PrimaryText)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = AppMenuTheme.SecondaryText, maxLines = 1)
         }
     }
 }
@@ -264,16 +264,9 @@ private fun OptionRow(
     label: String,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(AppRadius.r12))
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.s8, vertical = AppSpacing.s10),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.s12),
-    ) {
-        Icon(icon, contentDescription = label, tint = AppColors.textSub, modifier = Modifier.size(20.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Color.White)
-    }
+    AppMenuActionRow(
+        icon = icon,
+        title = label,
+        onClick = onClick,
+    )
 }

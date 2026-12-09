@@ -1,14 +1,18 @@
 package com.looper.music.core.motion
 
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Immutable
 import com.looper.music.core.theme.AppCurves
 import com.looper.music.core.theme.AppDurations
@@ -22,10 +26,11 @@ data class DialogTransitionSpec(
 
 /**
  * Motion vocabulary for Compose Navigation routes and dialogs:
- * - Drill routes (album, artist, settings): subtle 6% horizontal slide + fade.
- * - Rise routes (full-screen tasks like equalizer, tag editor): 8% vertical rise + fade.
+ * - Drill routes (album, artist, settings): subtle 6% horizontal slide + zoom + fade.
+ * - Rise routes (full-screen tasks like equalizer, tag editor): 8% vertical rise + zoom + fade.
+ * - Tab switches: subtle cross-zoom + fade over 220ms.
  * - Dialogs: 4% vertical rise + fade over 260ms.
- * - Reduced motion: collapses to crisp 100–120ms crossfade with no spatial translation.
+ * - Reduced motion: collapses to crisp 100-120ms crossfade with no spatial translation or scale.
  */
 object AppRoutes {
     const val DRILL_ENTER_MS: Int = AppDurations.Medium2 // 300ms
@@ -38,6 +43,7 @@ object AppRoutes {
     const val RISE_REDUCED_MS: Int = 120
     const val RISE_SLIDE_FRACTION: Float = 0.08f
 
+    const val TAB_MS: Int = 220
     const val DIALOG_MS: Int = 260
     const val DIALOG_REDUCED_MS: Int = 100
     const val DIALOG_SLIDE_FRACTION: Float = 0.04f
@@ -74,6 +80,30 @@ object AppRoutes {
 
     fun dialogExitTransition(reducedMotion: Boolean = false): ExitTransition =
         com.looper.music.core.motion.dialogExitTransition(reducedMotion)
+
+    fun drillContentTransform(isPop: Boolean, reducedMotion: Boolean = false): ContentTransform =
+        if (isPop) {
+            drillRoutePopEnter(reducedMotion) togetherWith drillRoutePopExit(reducedMotion)
+        } else {
+            drillRouteEnter(reducedMotion) togetherWith drillRouteExit(reducedMotion)
+        }
+
+    fun riseContentTransform(isPop: Boolean, reducedMotion: Boolean = false): ContentTransform =
+        if (isPop) {
+            riseRoutePopEnter(reducedMotion) togetherWith riseRoutePopExit(reducedMotion)
+        } else {
+            riseRouteEnter(reducedMotion) togetherWith riseRouteExit(reducedMotion)
+        }
+
+    fun tabContentTransform(reducedMotion: Boolean = false): ContentTransform {
+        if (reducedMotion) {
+            return fadeIn(tween(DRILL_REDUCED_MS)) togetherWith fadeOut(tween(DRILL_REDUCED_MS))
+        }
+        return (fadeIn(tween(TAB_MS, easing = AppCurves.emphasized)) +
+            scaleIn(tween(TAB_MS, easing = AppCurves.emphasized), initialScale = 0.978f)) togetherWith
+            (fadeOut(tween(150, easing = AppCurves.exit)) +
+                scaleOut(tween(150, easing = AppCurves.exit), targetScale = 1.015f))
+    }
 }
 
 fun drillRouteEnter(reducedMotion: Boolean = false): EnterTransition {
@@ -86,6 +116,12 @@ fun drillRouteEnter(reducedMotion: Boolean = false): EnterTransition {
             easing = AppCurves.emphasized,
         ),
         initialOffsetX = { (it * AppRoutes.DRILL_SLIDE_FRACTION).roundToInt() },
+    ) + scaleIn(
+        animationSpec = tween(
+            durationMillis = AppRoutes.DRILL_ENTER_MS,
+            easing = AppCurves.emphasized,
+        ),
+        initialScale = 0.965f,
     ) + fadeIn(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_ENTER_MS,
@@ -104,6 +140,12 @@ fun drillRouteExit(reducedMotion: Boolean = false): ExitTransition {
             easing = AppCurves.emphasized,
         ),
         targetOffsetX = { -(it * AppRoutes.DRILL_SLIDE_FRACTION).roundToInt() },
+    ) + scaleOut(
+        animationSpec = tween(
+            durationMillis = AppRoutes.DRILL_ENTER_MS,
+            easing = AppCurves.emphasized,
+        ),
+        targetScale = 0.975f,
     ) + fadeOut(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_ENTER_MS,
@@ -122,6 +164,12 @@ fun drillRoutePopEnter(reducedMotion: Boolean = false): EnterTransition {
             easing = AppCurves.emphasized,
         ),
         initialOffsetX = { -(it * AppRoutes.DRILL_SLIDE_FRACTION).roundToInt() },
+    ) + scaleIn(
+        animationSpec = tween(
+            durationMillis = AppRoutes.DRILL_POP_MS,
+            easing = AppCurves.emphasized,
+        ),
+        initialScale = 0.975f,
     ) + fadeIn(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
@@ -140,6 +188,12 @@ fun drillRoutePopExit(reducedMotion: Boolean = false): ExitTransition {
             easing = AppCurves.emphasizedExit,
         ),
         targetOffsetX = { (it * AppRoutes.DRILL_SLIDE_FRACTION).roundToInt() },
+    ) + scaleOut(
+        animationSpec = tween(
+            durationMillis = AppRoutes.DRILL_POP_MS,
+            easing = AppCurves.emphasizedExit,
+        ),
+        targetScale = 0.96f,
     ) + fadeOut(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
@@ -158,6 +212,12 @@ fun riseRouteEnter(reducedMotion: Boolean = false): EnterTransition {
             easing = AppCurves.emphasized,
         ),
         initialOffsetY = { (it * AppRoutes.RISE_SLIDE_FRACTION).roundToInt() },
+    ) + scaleIn(
+        animationSpec = tween(
+            durationMillis = AppRoutes.RISE_ENTER_MS,
+            easing = AppCurves.emphasized,
+        ),
+        initialScale = 0.95f,
     ) + fadeIn(
         animationSpec = tween(
             durationMillis = AppRoutes.RISE_ENTER_MS,
@@ -170,7 +230,13 @@ fun riseRouteExit(reducedMotion: Boolean = false): ExitTransition {
     if (reducedMotion) {
         return fadeOut(animationSpec = tween(durationMillis = AppRoutes.RISE_REDUCED_MS))
     }
-    return fadeOut(
+    return scaleOut(
+        animationSpec = tween(
+            durationMillis = AppRoutes.RISE_ENTER_MS,
+            easing = AppCurves.emphasized,
+        ),
+        targetScale = 0.975f,
+    ) + fadeOut(
         animationSpec = tween(
             durationMillis = AppRoutes.RISE_ENTER_MS,
             easing = AppCurves.emphasized,
@@ -182,7 +248,13 @@ fun riseRoutePopEnter(reducedMotion: Boolean = false): EnterTransition {
     if (reducedMotion) {
         return fadeIn(animationSpec = tween(durationMillis = AppRoutes.RISE_REDUCED_MS))
     }
-    return fadeIn(
+    return scaleIn(
+        animationSpec = tween(
+            durationMillis = AppRoutes.RISE_POP_MS,
+            easing = AppCurves.emphasized,
+        ),
+        initialScale = 0.975f,
+    ) + fadeIn(
         animationSpec = tween(
             durationMillis = AppRoutes.RISE_POP_MS,
             easing = AppCurves.emphasized,
@@ -200,6 +272,12 @@ fun riseRoutePopExit(reducedMotion: Boolean = false): ExitTransition {
             easing = AppCurves.emphasizedExit,
         ),
         targetOffsetY = { (it * AppRoutes.RISE_SLIDE_FRACTION).roundToInt() },
+    ) + scaleOut(
+        animationSpec = tween(
+            durationMillis = AppRoutes.RISE_POP_MS,
+            easing = AppCurves.emphasizedExit,
+        ),
+        targetScale = 0.955f,
     ) + fadeOut(
         animationSpec = tween(
             durationMillis = AppRoutes.RISE_POP_MS,

@@ -1,5 +1,7 @@
 package com.looper.music.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.core.motion.subtlePressScale
+import com.looper.music.core.theme.AppCurves
+import com.looper.music.core.theme.AppDurations
 import com.looper.music.core.theme.AppRadius
 
 enum class LibrarySourceFilter(val label: String) {
@@ -45,10 +51,21 @@ fun FilterPill(
     ) {
         options.forEach { option ->
             val isSelected = option == selected
+            val pillBg by animateColorAsState(
+                targetValue = if (isSelected) accent else Color.Transparent,
+                animationSpec = tween(AppDurations.Short4, easing = AppCurves.emphasized),
+                label = "filterPillBg",
+            )
+            val textColor by animateColorAsState(
+                targetValue = if (isSelected) Color.Black else Color.White.copy(alpha = 0.72f),
+                animationSpec = tween(AppDurations.Short4, easing = AppCurves.emphasized),
+                label = "filterPillText",
+            )
             Box(
                 modifier = Modifier
+                    .subtlePressScale(pressedScale = 0.94f)
                     .clip(RoundedCornerShape(AppRadius.full))
-                    .background(if (isSelected) accent else Color.Transparent)
+                    .background(pillBg)
                     .clickable { onSelect(option) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
@@ -57,7 +74,7 @@ fun FilterPill(
                     text = option.label,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) Color.Black else Color.White.copy(alpha = 0.72f),
+                    color = textColor,
                 )
             }
         }

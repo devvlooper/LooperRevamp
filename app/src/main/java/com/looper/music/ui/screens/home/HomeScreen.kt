@@ -21,7 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.looper.music.BuildConfig
+import com.looper.music.core.motion.SubtleZoomSwap
 import com.looper.music.core.navigation.CollectionType
+import com.looper.music.core.theme.AppDurations
 import com.looper.music.data.db.SongEntity
 import com.looper.music.ui.MainViewModel
 import com.looper.music.ui.components.AppRefreshIndicator
@@ -45,12 +48,15 @@ fun HomeScreen(
     val artists by viewModel.artists.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val onlineResults by viewModel.onlineSearchResults.collectAsState()
+    val onlineShelves by viewModel.onlineShelves.collectAsState()
+    val isOnlineLoading by viewModel.isOnlineLoading.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
 
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
     var isReorderMode by remember { mutableStateOf(false) }
-    var isOnlineMode by remember { mutableStateOf(false) }
+    val isOnlineMode = BuildConfig.ENABLE_ONLINE_STREAMING && settings.enableInternet && settings.onlineEnabled
+    val trackShelves = remember(onlineShelves) { onlineShelves.filter { it.songs.isNotEmpty() } }
 
     val listState = rememberLazyListState()
     val scrollOffsetPx by remember {
@@ -88,31 +94,37 @@ fun HomeScreen(
         }
     }
 
-    if (isReorderMode) {
-        HomeReorderScreen(
-            initialOrder = sectionOrder,
-            songs = songs,
-            onCancel = { isReorderMode = false },
-            onDone = { newOrder ->
-                isReorderMode = false
-                viewModel.setHomeSectionOrder(newOrder)
-            },
-            modifier = modifier,
-        )
-        return
-    }
-
-    HoldBloom(
-        enabled = !isReorderMode,
-        onTriggered = { isReorderMode = true },
-        modifier = modifier,
-    ) {
+    SubtleZoomSwap(
+        targetState = isReorderMode,
+        durationMs = AppDurations.Medium2,
+        enterScale = 0.96f,
+        exitScale = 1.02f,
+        label = "homeReorderTransition",
+    ) { reorderActive ->
+        if (reorderActive) {
+            HomeReorderScreen(
+                initialOrder = sectionOrder,
+                songs = songs,
+                onCancel = { isReorderMode = false },
+                onDone = { newOrder ->
+                    isReorderMode = false
+                    viewModel.setHomeSectionOrder(newOrder)
+                },
+                modifier = modifier,
+            )
+        } else {
+            HoldBloom(
+                enabled = true,
+                onTriggered = { isReorderMode = true },
+                modifier = modifier,
+            ) {
         AppRefreshIndicator(
             isRefreshing = isRefreshing,
             onRefresh = {
                 scope.launch {
                     isRefreshing = true
                     viewModel.refreshLibrary()
+                    if (isOnlineMode) viewModel.refreshOnlineFeed(force = true)
                     delay(350L)
                     isRefreshing = false
                 }
@@ -180,18 +192,35 @@ fun HomeScreen(
                                 Spacer(Modifier.height(16.dp))
                             }
                             "online_feed", "online_artists", "online_more" -> {
-                                val title = when (sectionId) {
+                                val shelfIndex = when (sectionId) {
+                                    "online_feed" -> 0
+                                    "online_artists" -> 1
+                                    else -> 2
+                                }
+                                val shelf = trackShelves.getOrNull(shelfIndex)
+                                val title = shelf?.title ?: when (sectionId) {
                                     "online_artists" -> "Online Artists"
                                     "online_more" -> "Discover More"
                                     else -> "Online Picks"
                                 }
-                                OnlineFeedSection(
-                                    title = title,
-                                    tracks = onlineResults,
-                                    isOnlineMode = isOnlineMode,
-                                    onTrackClick = { track -> viewModel.playOnlineTrack(track) },
-                                )
-                                Spacer(Modifier.height(16.dp))
+                                val tracks = shelf?.tracks ?: if (sectionId == "online_feed") onlineResults else emptyList()
+                                if (tracks.isNotEmpty() || (!isOnlineMode && sectionId == "online_feed") || (isOnlineMode && isOnlineLoading && sectionId == "online_feed")) {
+                                    OnlineFeedSection(
+                                        title = title,
+                                        tracks = tracks,
+                                        isOnlineMode = isOnlineMode,
+                                        isLoading = isOnlineLoading && sectionId == "online_feed",
+                                        onTrackClick = { track ->
+                                            val matched = shelf?.songs?.firstOrNull { it.videoId == track.videoId }
+                                            if (matched != null) {
+                                                viewModel.playOnlineSong(matched, shelf.songs)
+                                            } else {
+                                                viewModel.playOnlineTrack(track)
+                                            }
+                                        },
+                                    )
+                                    Spacer(Modifier.height(16.dp))
+                                }
                             }
                             "playlists" -> if (settings.showHomePlaylists) {
                                 HomePlaylistsSection(
@@ -273,11 +302,19 @@ fun HomeScreen(
                     isOnlineMode = isOnlineMode,
                     navbarStyle = settings.navbarStyle,
                     profilePhotoPath = null,
-                    onToggleOnlineMode = { isOnlineMode = !isOnlineMode },
+                    onToggleOnlineMode = {
+                        val next = !isOnlineMode
+                        viewModel.setOnlineEnabled(next)
+                        if (next && !settings.enableInternet) {
+                            viewModel.setEnableInternet(true)
+                        }
+                    },
                     onSearchClick = onOpenSearch,
                     onProfileClick = onOpenSettings,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
+            }
+        }
             }
         }
     }

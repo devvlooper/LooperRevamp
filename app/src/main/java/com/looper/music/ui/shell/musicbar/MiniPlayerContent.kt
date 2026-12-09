@@ -1,5 +1,13 @@
 package com.looper.music.ui.shell.musicbar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,11 +36,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +62,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import coil3.compose.AsyncImage
 import com.looper.music.core.defaults.MusicBarStyle
+import com.looper.music.core.motion.SubtleElementChange
+import com.looper.music.core.motion.SubtleZoomSwap
+import com.looper.music.core.motion.subtlePressScale
 import com.looper.music.core.theme.AppFonts
 import com.looper.music.core.theme.AppIcons
 import com.looper.music.core.theme.LooperAssetIcon
@@ -77,6 +100,7 @@ fun MiniPlayerContent(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onArtworkPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -107,6 +131,7 @@ fun MiniPlayerContent(
             onTap = onTap,
             onPlayPause = onPlayPause,
             onNext = onNext,
+            onArtworkPositioned = onArtworkPositioned,
             modifier = modifier.then(swipeModifier),
         )
         MusicBarStyle.Sections -> SectionsMiniPlayer(
@@ -116,6 +141,7 @@ fun MiniPlayerContent(
             onTap = onTap,
             onPlayPause = onPlayPause,
             onNext = onNext,
+            onArtworkPositioned = onArtworkPositioned,
             modifier = modifier.then(swipeModifier),
         )
         MusicBarStyle.ArtGlow -> ArtglowMiniPlayer(
@@ -124,6 +150,7 @@ fun MiniPlayerContent(
             onTap = onTap,
             onPlayPause = onPlayPause,
             onNext = onNext,
+            onArtworkPositioned = onArtworkPositioned,
             modifier = modifier.then(swipeModifier),
         )
         MusicBarStyle.Bare -> BareMiniPlayer(
@@ -132,6 +159,7 @@ fun MiniPlayerContent(
             onTap = onTap,
             onPlayPause = onPlayPause,
             onNext = onNext,
+            onArtworkPositioned = onArtworkPositioned,
             modifier = modifier.then(swipeModifier),
         )
     }
@@ -143,25 +171,39 @@ private fun MiniArtwork(
     size: Dp,
     cornerRadius: Dp,
     isPlaying: Boolean,
+    showPlayingBadge: Boolean = true,
+    onPositioned: ((Rect) -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
             .size(size)
+            .onGloballyPositioned { coords -> onPositioned?.invoke(coords.boundsInRoot()) }
             .clip(RoundedCornerShape(cornerRadius))
             .background(Color(0xFF1E1E1E)),
         contentAlignment = Alignment.Center,
     ) {
-        AsyncImage(
-            model = model,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        if (isPlaying) {
+        Crossfade(
+            targetState = model,
+            animationSpec = tween(220),
+            label = "miniArtworkCrossfade",
+        ) { art ->
+            AsyncImage(
+                model = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        AnimatedVisibility(
+            visible = isPlaying && showPlayingBadge,
+            enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.7f),
+            exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.7f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(3.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(3.dp)
                     .size(14.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.55f)),
@@ -179,29 +221,35 @@ private fun MiniTrackInfo(
     artist: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    SubtleElementChange(
+        targetState = title to artist,
+        durationMs = 200,
         modifier = modifier,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = title,
-            fontFamily = AppFonts.family(AppFonts.DM_SANS),
-            fontSize = 13.6.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(1.dp))
-        Text(
-            text = artist,
-            fontFamily = AppFonts.family(AppFonts.DM_SANS),
-            fontSize = 11.05.sp,
-            fontWeight = FontWeight.Normal,
-            color = Color.White.copy(alpha = 0.65f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        label = "miniTrackInfoSwap",
+    ) { (trackTitle, trackArtist) ->
+        Column(
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = trackTitle,
+                fontFamily = AppFonts.family(AppFonts.DM_SANS),
+                fontSize = 13.6.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = trackArtist,
+                fontFamily = AppFonts.family(AppFonts.DM_SANS),
+                fontSize = 11.05.sp,
+                fontWeight = FontWeight.Normal,
+                color = Color.White.copy(alpha = 0.65f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -216,6 +264,7 @@ private fun MiniPlayPauseButton(
     val view = LocalView.current
     Box(
         modifier = modifier
+            .subtlePressScale(pressedScale = 0.88f)
             .clip(CircleShape)
             .clickable {
                 TouchHaptics.light(view)
@@ -223,22 +272,42 @@ private fun MiniPlayPauseButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (isBuffering) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(iconSize + 4.dp),
-                strokeWidth = 2.dp,
-                color = Color.White,
-            )
-        } else {
-            LooperAssetIcon(
-                assetPath = if (isPlaying) AppIcons.pause else AppIcons.play,
-                tint = Color.White,
-                size = iconSize,
-            )
+        SubtleZoomSwap(
+            targetState = isBuffering to isPlaying,
+            durationMs = 160,
+            enterScale = 0.78f,
+            exitScale = 0.78f,
+            label = "miniPlayPauseSwap",
+        ) { (buffering, playing) ->
+            if (buffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(iconSize + 4.dp),
+                    strokeWidth = 2.dp,
+                    color = Color.White,
+                )
+            } else {
+                LooperAssetIcon(
+                    assetPath = if (playing) AppIcons.pause else AppIcons.play,
+                    tint = Color.White,
+                    size = iconSize,
+                )
+            }
         }
     }
 }
 
+private const val SVG_MINI_PLAY_PATH =
+    "M277.334 25.7216C278.862 25.0135 280.832 26.1441 284.773 28.4063C288.714 30.6687 290.684 31.8004 290.831 33.4699C290.847 33.6564 290.847 33.844 290.831 34.0305C290.684 35.6999 288.714 36.8317 284.773 39.094C280.832 41.3562 278.862 42.4868 277.334 41.7788C277.164 41.6996 277 41.6055 276.845 41.498C275.465 40.5367 275.465 38.2741 275.465 33.7497C275.465 29.2255 275.465 26.9636 276.845 26.0024C277 25.8949 277.164 25.8008 277.334 25.7216Z"
+private const val SVG_MINI_NEXT_RIGHT_PATH =
+    "M335.213 26.7981C336.595 26.163 338.379 27.1771 341.946 29.206C345.514 31.235 347.297 32.2501 347.43 33.7474C347.445 33.9147 347.445 34.0829 347.43 34.2502C347.297 35.7475 345.514 36.7626 341.946 38.7916C338.379 40.8205 336.595 41.8345 335.213 41.1995C335.058 41.1285 334.91 41.044 334.77 40.9476C333.52 40.0855 333.52 38.0562 333.52 33.9983C333.52 29.9407 333.52 27.9121 334.77 27.0499C334.91 26.9535 335.058 26.8691 335.213 26.7981Z"
+private const val SVG_MINI_NEXT_LEFT_PATH =
+    "M322.458 26.3864C323.927 25.7151 325.823 26.7873 329.613 28.9322C330.718 29.5574 331.661 30.0925 332.447 30.5748C332.406 31.5247 332.406 32.6566 332.406 33.9983C332.406 35.3402 332.406 36.4722 332.447 37.4223C331.661 37.9046 330.718 38.4401 329.613 39.0654C325.823 41.2102 323.927 42.2824 322.458 41.6111C322.294 41.5361 322.137 41.4465 321.988 41.3447C320.66 40.4333 320.66 38.2881 320.66 33.9983C320.66 29.7088 320.66 27.5643 321.988 26.6529C322.137 26.551 322.294 26.4615 322.458 26.3864Z"
+
+/**
+ * Matches `docs/Music_bar/Music_bar_01.svg` (372x66, rx=15, fill=#181819 w/ subtle frosted veil,
+ * 47x47 rx=7 artwork at x=11,y=9, right-edge-faded title + white@0.5 artist at x=69,
+ * rounded Play/Pause icon & double-triangle Next icon).
+ */
 @Composable
 private fun PillMiniPlayer(
     data: MiniPlayerData,
@@ -247,58 +316,152 @@ private fun PillMiniPlayer(
     onTap: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onArtworkPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val h = if (compact) 56.dp else 66.dp
     val artSize = if (compact) 40.dp else 47.dp
-    val bg = if (frosted) Color(0x0DFFFFFF) else Color(0x80262626)
+    val artCorner = if (compact) 6.dp else 7.dp
+    val bg = if (frosted) Color(0xEB181819) else Color(0xFF181819)
+    val iconScale = if (compact) 0.88f else 1f
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 15.dp)
             .height(h)
-            .clip(RoundedCornerShape(33.dp))
+            .subtlePressScale(pressedScale = 0.985f)
+            .clip(RoundedCornerShape(15.dp))
             .background(bg)
-            .border(1.2.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(33.dp))
             .clickable { onTap() }
-            .padding(start = 11.dp, end = 6.dp),
+            .padding(start = 11.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MiniArtwork(
             model = data.artworkModel,
             size = artSize,
-            cornerRadius = artSize / 2f,
+            cornerRadius = artCorner,
             isPlaying = data.isPlaying,
+            showPlayingBadge = false,
+            onPositioned = onArtworkPositioned,
         )
-        Spacer(Modifier.width(12.dp))
-        MiniTrackInfo(
-            title = data.title,
-            artist = data.artist,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
+        Spacer(Modifier.width(11.dp))
+        SubtleElementChange(
+            targetState = data.title to data.artist,
+            durationMs = 200,
             modifier = Modifier
-                .padding(vertical = 14.dp)
-                .width(1.dp)
-                .fillMaxHeight()
-                .background(Color.White.copy(alpha = 0.15f)),
-        )
+                .weight(1f)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0f to Color.White,
+                            0.88f to Color.White,
+                            0.99f to Color.Transparent,
+                            1f to Color.Transparent,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            label = "musicBar01TrackInfo",
+        ) { (trackTitle, trackArtist) ->
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = trackTitle,
+                    fontFamily = AppFonts.family(AppFonts.DM_SANS),
+                    fontSize = if (compact) 13.sp else 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    text = trackArtist,
+                    fontFamily = AppFonts.family(AppFonts.DM_SANS),
+                    fontSize = if (compact) 12.sp else 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.50f),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        Spacer(Modifier.width(6.dp))
         Row(
-            modifier = Modifier.width(if (compact) 96.dp else 104.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MiniPlayPauseButton(
-                isPlaying = data.isPlaying,
-                isBuffering = data.isBuffering,
-                onClick = onPlayPause,
-                modifier = Modifier.size(40.dp),
-            )
             Box(
                 modifier = Modifier
                     .size(40.dp)
+                    .subtlePressScale(pressedScale = 0.88f)
+                    .clip(CircleShape)
+                    .clickable {
+                        TouchHaptics.light(view)
+                        onPlayPause()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                SubtleZoomSwap(
+                    targetState = data.isBuffering to data.isPlaying,
+                    durationMs = 160,
+                    enterScale = 0.78f,
+                    exitScale = 0.78f,
+                    label = "musicBar01PlayPauseSwap",
+                ) { (buffering, playing) ->
+                    if (buffering) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size((18f * iconScale).dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                        )
+                    } else if (playing) {
+                        Canvas(
+                            modifier = Modifier
+                                .width((14.5f * iconScale).dp)
+                                .height((16f * iconScale).dp),
+                        ) {
+                            val barW = size.width * 0.31f
+                            val corner = CornerRadius(barW * 0.42f, barW * 0.42f)
+                            drawRoundRect(
+                                color = Color.White,
+                                topLeft = Offset.Zero,
+                                size = Size(barW, size.height),
+                                cornerRadius = corner,
+                            )
+                            drawRoundRect(
+                                color = Color.White,
+                                topLeft = Offset(size.width - barW, 0f),
+                                size = Size(barW, size.height),
+                                cornerRadius = corner,
+                            )
+                        }
+                    } else {
+                        val playPath = remember { PathParser().parsePathString(SVG_MINI_PLAY_PATH).toPath() }
+                        Canvas(
+                            modifier = Modifier
+                                .width((15.38f * iconScale).dp)
+                                .height((16.6f * iconScale).dp),
+                        ) {
+                            val sx = size.width / 15.382f
+                            val sy = size.height / 16.6f
+                            withTransform({
+                                scale(sx, sy, pivot = Offset.Zero)
+                                translate(left = -275.465f, top = -25.45f)
+                            }) {
+                                drawPath(playPath, color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .subtlePressScale(pressedScale = 0.88f)
                     .clip(CircleShape)
                     .clickable {
                         TouchHaptics.light(view)
@@ -306,11 +469,19 @@ private fun PillMiniPlayer(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                LooperAssetIcon(
-                    assetPath = AppIcons.miniNext,
-                    tint = Color.White,
-                    size = 14.45.dp,
-                )
+                val nextRightPath = remember { PathParser().parsePathString(SVG_MINI_NEXT_RIGHT_PATH).toPath() }
+                val nextLeftPath = remember { PathParser().parsePathString(SVG_MINI_NEXT_LEFT_PATH).toPath() }
+                Canvas(modifier = Modifier.size((27.9f * iconScale).dp)) {
+                    val sx = size.width / 27.8974f
+                    val sy = size.height / 27.8974f
+                    withTransform({
+                        scale(sx, sy, pivot = Offset.Zero)
+                        translate(left = -320.1f, top = -20.0508f)
+                    }) {
+                        drawPath(nextRightPath, color = Color.White)
+                        drawPath(nextLeftPath, color = Color.White)
+                    }
+                }
             }
         }
     }
@@ -324,6 +495,7 @@ private fun SectionsMiniPlayer(
     onTap: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onArtworkPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -346,6 +518,7 @@ private fun SectionsMiniPlayer(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .subtlePressScale(pressedScale = 0.985f)
                 .clip(infoShape)
                 .background(glassBg)
                 .border(1.dp, Color.White.copy(alpha = 0.06f), infoShape)
@@ -358,6 +531,7 @@ private fun SectionsMiniPlayer(
                 size = artSize,
                 cornerRadius = artSize / 2f,
                 isPlaying = data.isPlaying,
+                onPositioned = onArtworkPositioned,
             )
             Spacer(Modifier.width(10.dp))
             MiniTrackInfo(
@@ -409,6 +583,7 @@ private fun ArtglowMiniPlayer(
     onTap: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onArtworkPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -423,6 +598,7 @@ private fun ArtglowMiniPlayer(
             .fillMaxWidth()
             .padding(horizontal = 15.dp)
             .height(h)
+            .subtlePressScale(pressedScale = 0.985f)
             .clip(shape)
             .background(
                 Brush.horizontalGradient(
@@ -451,6 +627,7 @@ private fun ArtglowMiniPlayer(
                 size = artSize,
                 cornerRadius = artSize / 2f,
                 isPlaying = data.isPlaying,
+                onPositioned = onArtworkPositioned,
             )
             Spacer(Modifier.width(12.dp))
             MiniTrackInfo(
@@ -491,6 +668,7 @@ private fun BareMiniPlayer(
     onTap: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onArtworkPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -500,6 +678,7 @@ private fun BareMiniPlayer(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 15.dp)
+            .subtlePressScale(pressedScale = 0.985f)
             .clickable { onTap() },
     ) {
         Row(
@@ -513,6 +692,7 @@ private fun BareMiniPlayer(
                 size = 46.dp,
                 cornerRadius = 8.dp,
                 isPlaying = data.isPlaying,
+                onPositioned = onArtworkPositioned,
             )
             Spacer(Modifier.width(12.dp))
             MiniTrackInfo(

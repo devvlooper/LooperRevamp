@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -28,6 +27,8 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.looper.music.ui.sheets.AppBottomSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -70,10 +71,9 @@ fun LyricsEditorSheet(
     var stampIndex by remember { mutableIntStateOf(0) }
     var stampedLines by remember(lines) { mutableStateOf(lines) }
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF141519),
-        contentColor = Color.White,
+        containerColor = AppMenuTheme.SheetBackground,
     ) {
         Column(
             modifier = Modifier

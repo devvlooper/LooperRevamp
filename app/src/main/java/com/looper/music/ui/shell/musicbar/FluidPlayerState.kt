@@ -1,7 +1,6 @@
 package com.looper.music.ui.shell.musicbar
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -21,6 +20,7 @@ class FluidPlayerState(
 ) {
     val expandProgress = Animatable(if (initialExpanded) 1f else 0f)
     var artworkAnchorRect by mutableStateOf<Rect?>(null)
+    var miniBarBounds by mutableStateOf<Rect?>(null)
     var isDragging by mutableStateOf(false)
 
     val isExpanded: Boolean
@@ -34,7 +34,7 @@ class FluidPlayerState(
             targetValue = 1f,
             animationSpec = spring(
                 dampingRatio = 0.88f,
-                stiffness = Spring.StiffnessMediumLow,
+                stiffness = 380f,
             ),
         )
     }
@@ -43,8 +43,8 @@ class FluidPlayerState(
         expandProgress.animateTo(
             targetValue = 0f,
             animationSpec = spring(
-                dampingRatio = 0.9f,
-                stiffness = Spring.StiffnessMediumLow,
+                dampingRatio = 0.90f,
+                stiffness = 400f,
             ),
         )
     }

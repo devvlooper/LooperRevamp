@@ -378,7 +378,7 @@ class StreamResolver @Inject constructor(
                 runCatching { innerTube.replaceVisitor(signedBy = vd) }.getOrNull() ?: break
                 continue
             }
-            if (answer == PlayerAnswer.Unplayable) return null
+            if (answer == PlayerAnswer.Unplayable) break
             if (answer != PlayerAnswer.Playable || body == null) break
 
             val pick = pickBestFormat(id, body, InnerTubeClients.visionOs, q, vd, preferMp4) ?: break

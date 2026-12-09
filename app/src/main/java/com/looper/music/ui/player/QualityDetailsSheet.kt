@@ -17,9 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.looper.music.ui.sheets.AppBottomSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,9 +134,9 @@ fun QualityDetailsSheet(
         ),
     )
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AppColors.Grey14,
+        containerColor = AppMenuTheme.SheetBackground,
     ) {
         Column(
             modifier = Modifier
@@ -145,7 +146,7 @@ fun QualityDetailsSheet(
         ) {
             Text(
                 text = "Audio Signal Path",
-                color = Color.White,
+                color = AppMenuTheme.PrimaryText,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -159,22 +160,21 @@ fun QualityDetailsSheet(
                     Column(
                         modifier = Modifier
                             .width(220.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(AppMenuTheme.CardRadius))
+                            .background(AppMenuTheme.CardBackground)
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(card.title, color = accentColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(card.primary, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(card.primary, color = AppMenuTheme.PrimaryText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(2.dp))
                         card.rows.forEach { (k, v) ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Text(k, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
-                                Text(v, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(k, color = AppMenuTheme.SecondaryText, fontSize = 12.sp)
+                                Text(v, color = AppMenuTheme.PrimaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

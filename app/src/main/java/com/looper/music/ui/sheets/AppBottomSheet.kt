@@ -78,7 +78,7 @@ fun AppBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor: Color = AppColors.Grey1E,
+    containerColor: Color = AppMenuTheme.SheetBackground,
     dragFraction: Float = 0f,
     showDragHandle: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -104,9 +104,9 @@ fun AppBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         modifier = modifier,
-        shape = RoundedCornerShape(topStart = AppRadius.x4l, topEnd = AppRadius.x4l),
+        shape = RoundedCornerShape(topStart = AppMenuTheme.SheetTopRadius, topEnd = AppMenuTheme.SheetTopRadius),
         containerColor = containerColor,
-        scrimColor = Color.Black.copy(alpha = 0.56f),
+        scrimColor = AppMenuTheme.ScrimColor,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = if (showDragHandle) {
             { SheetDragHandle(dragFraction = dragFraction) }

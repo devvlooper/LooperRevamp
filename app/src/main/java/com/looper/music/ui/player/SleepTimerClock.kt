@@ -19,11 +19,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.looper.music.ui.sheets.AppMenuCard
+import com.looper.music.ui.sheets.AppMenuPill
+import com.looper.music.ui.sheets.AppMenuSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -106,58 +109,42 @@ fun SleepTimerSheet(
 ) {
     var customMinutes by remember { mutableFloatStateOf(25f) }
 
-    ModalBottomSheet(
+    AppMenuSheet(
         onDismissRequest = onDismiss,
-        containerColor = AppColors.Grey14,
+        title = "Sleep Timer",
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        if (remainingMs > 0L) {
+            val mins = (remainingMs / 60_000L).toInt()
+            val secs = ((remainingMs % 60_000L) / 1000L).toInt()
             Text(
-                text = "Sleep Timer",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                text = "Remaining: %02d:%02d".format(mins, secs),
+                color = accentColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
             )
-            if (remainingMs > 0L) {
-                val mins = (remainingMs / 60_000L).toInt()
-                val secs = ((remainingMs % 60_000L) / 1000L).toInt()
-                Text(
-                    text = "Remaining: %02d:%02d".format(mins, secs),
-                    color = accentColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        }
 
+        AppMenuCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(15, 30, 45, 60).forEach { mins ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .clickable {
-                                onSetMinutes(mins)
-                                onDismiss()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("${mins}m", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
+                    AppMenuPill(
+                        label = "${mins}m",
+                        selected = false,
+                        onClick = {
+                            onSetMinutes(mins)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 
             Text(
                 text = "Custom: ${customMinutes.toInt()} minutes",
-                color = Color.White.copy(alpha = 0.78f),
+                color = AppMenuTheme.SecondaryText,
                 fontSize = 13.sp,
             )
             Slider(
@@ -165,29 +152,29 @@ fun SleepTimerSheet(
                 onValueChange = { customMinutes = it },
                 valueRange = 5f..120f,
             )
-            Button(
+        }
+
+        Button(
+            onClick = {
+                onSetMinutes(customMinutes.toInt())
+                onDismiss()
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Start ${customMinutes.toInt()} min timer", fontWeight = FontWeight.SemiBold)
+        }
+
+        if (remainingMs > 0L) {
+            TextButton(
                 onClick = {
-                    onSetMinutes(customMinutes.toInt())
+                    onSetMinutes(0)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Start ${customMinutes.toInt()} min timer", fontWeight = FontWeight.SemiBold)
+                Text("Turn off timer", color = AppColors.Red)
             }
-
-            if (remainingMs > 0L) {
-                TextButton(
-                    onClick = {
-                        onSetMinutes(0)
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Turn off timer", color = AppColors.Red)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }

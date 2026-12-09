@@ -37,9 +37,10 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import com.looper.music.ui.sheets.AppBottomSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -407,12 +408,10 @@ fun WelcomeScreen(
     }
 
     if (showLanguageSheet) {
-        ModalBottomSheet(
+        AppBottomSheet(
             onDismissRequest = { showLanguageSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = kSetupCard,
-            contentColor = Color.White,
-            shape = AppRadius.sheetTop,
+            containerColor = AppMenuTheme.SheetBackground,
         ) {
             Column(
                 modifier = Modifier

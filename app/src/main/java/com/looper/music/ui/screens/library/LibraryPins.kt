@@ -19,9 +19,9 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.looper.music.ui.sheets.AppMenuSheet
+import com.looper.music.ui.sheets.AppMenuToggleRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,51 +131,23 @@ fun CustomizeLibrarySheet(
     onTogglePin: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    AppMenuSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF141414),
+        title = "Customize Library",
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
-            Text(
-                text = "Customize Library",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+        val candidates = buildList {
+            add("favorites" to "Favorites")
+            add("downloads" to "Downloads")
+            playlists.forEach { add("playlist:${it.id}" to it.name) }
+        }
+
+        candidates.forEach { (id, label) ->
+            val isPinned = id in pinnedIds
+            AppMenuToggleRow(
+                title = label,
+                checked = isPinned,
+                onCheckedChange = { onTogglePin(id) },
             )
-            Spacer(Modifier.height(12.dp))
-
-            val candidates = buildList {
-                add("favorites" to "Favorites")
-                add("downloads" to "Downloads")
-                playlists.forEach { add("playlist:${it.id}" to it.name) }
-            }
-
-            candidates.forEach { (id, label) ->
-                val isPinned = id in pinnedIds
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onTogglePin(id) }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 15.sp,
-                        color = Color.White,
-                    )
-                    Switch(
-                        checked = isPinned,
-                        onCheckedChange = { onTogglePin(id) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }

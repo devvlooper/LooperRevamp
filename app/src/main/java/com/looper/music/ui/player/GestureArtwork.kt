@@ -1,9 +1,10 @@
 package com.looper.music.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -88,10 +89,10 @@ fun GestureArtwork(
         }
     }
 
-    val inset by animateDpAsState(
-        targetValue = if (isPlaying) 0.dp else 2.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "play_pause_inset",
+    val playZoom by animateFloatAsState(
+        targetValue = if (isPlaying) 1f else 0.985f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 360f),
+        label = "play_pause_zoom",
     )
 
     var widthPx by remember { mutableFloatStateOf(1f) }
@@ -114,12 +115,11 @@ fun GestureArtwork(
     }
 
     val progress = (abs(dragX.value) / widthPx).coerceIn(0f, 1f)
-    val outgoingBlur = (progress * 10f).dp
-    val outgoingScale = 1f - progress * 0.05f
+    val outgoingScale = (1f - progress * 0.05f) * playZoom
+    val outgoingAlpha = 1f - progress * 0.25f
 
     Box(
         modifier = modifier
-            .padding(inset)
             .clip(shape)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             // Horizontal swipe with vertical rejection (> 6px) + 0.30w threshold + 0.18w rubberBand
@@ -248,19 +248,27 @@ fun GestureArtwork(
             )
         }
 
-        // Current artwork
-        ArtworkBox(
-            artPath = artworkPath,
-            contentDescription = title,
+        // Current artwork (GPU fade/scale + crossfade on track change)
+        Crossfade(
+            targetState = artworkPath,
+            animationSpec = tween(220),
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     translationX = dragX.value
                     scaleX = outgoingScale
                     scaleY = outgoingScale
-                }
-                .then(if (outgoingBlur > 0.dp) Modifier.blur(outgoingBlur) else Modifier),
-        )
+                    alpha = outgoingAlpha
+                },
+            label = "gestureArtworkCrossfade",
+        ) { path ->
+            ArtworkBox(
+                artPath = path,
+                contentDescription = title,
+                cornerRadius = 0.dp,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         // ±10s double-tap indicator
         AnimatedVisibility(

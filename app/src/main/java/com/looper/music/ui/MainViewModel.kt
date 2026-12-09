@@ -28,9 +28,14 @@ import com.looper.music.data.scanner.LibraryScanner
 import com.looper.music.data.scanner.ScanProgress
 import com.looper.music.data.settings.AppSettingsState
 import com.looper.music.data.settings.SettingsRepository
+import com.looper.music.BuildConfig
 import com.looper.music.features.analyze.AnalyzeCalculator
 import com.looper.music.features.analyze.AnalyzeSnapshot
+import com.looper.music.features.online.GuestFeedService
 import com.looper.music.features.online.InnerTubeClient
+import com.looper.music.features.online.OnlineApi
+import com.looper.music.features.online.OnlineShelf
+import com.looper.music.features.online.OnlineSong
 import com.looper.music.features.online.OnlineTrack
 import com.looper.music.platform.AudioOutputInfo
 import com.looper.music.platform.AudioSystemInfo
@@ -44,6 +49,8 @@ import com.looper.music.playback.dsp.DspConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +75,8 @@ class MainViewModel @Inject constructor(
     private val autoEqRepository: AutoEqRepository,
     private val backupManager: BackupManager,
     private val innerTubeClient: InnerTubeClient,
+    private val onlineApi: OnlineApi,
+    private val guestFeedService: GuestFeedService,
     private val githubUpdateChecker: GithubUpdateChecker,
     val playback: PlaybackController,
 ) : ViewModel() {
@@ -135,6 +144,18 @@ class MainViewModel @Inject constructor(
     private val _onlineSearchResults = MutableStateFlow<List<OnlineTrack>>(emptyList())
     val onlineSearchResults: StateFlow<List<OnlineTrack>> = _onlineSearchResults.asStateFlow()
 
+    private val _onlineShelves = MutableStateFlow<List<OnlineShelf>>(emptyList())
+    val onlineShelves: StateFlow<List<OnlineShelf>> = _onlineShelves.asStateFlow()
+
+    private val _isOnlineLoading = MutableStateFlow(false)
+    val isOnlineLoading: StateFlow<Boolean> = _isOnlineLoading.asStateFlow()
+
+    private val _onlineError = MutableStateFlow<String?>(null)
+    val onlineError: StateFlow<String?> = _onlineError.asStateFlow()
+
+    private var onlineSearchJob: Job? = null
+    private var onlineFeedJob: Job? = null
+
     private val _dspConfig = MutableStateFlow(DspConfig())
     val dspConfig: StateFlow<DspConfig> = _dspConfig.asStateFlow()
 
@@ -172,20 +193,68 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             _audioSystemInfo.value = AudioOutputInfo.collect(context)
         }
+        viewModelScope.launch {
+            settings
+                .map { BuildConfig.ENABLE_ONLINE_STREAMING && it.enableInternet && it.onlineEnabled }
+                .distinctUntilChanged()
+                .collect { onlineActive ->
+                    if (onlineActive) {
+                        refreshOnlineFeed(force = false)
+                    } else {
+                        _onlineShelves.value = emptyList()
+                        _onlineSearchResults.value = emptyList()
+                    }
+                }
+        }
     }
 
     fun refreshLibrary() {
         viewModelScope.launch { scanner.scanDeviceLibrary() }
     }
 
+    fun refreshOnlineFeed(force: Boolean = true) {
+        if (!BuildConfig.ENABLE_ONLINE_STREAMING) return
+        val cfg = settings.value
+        if (!cfg.enableInternet || !cfg.onlineEnabled) return
+        onlineFeedJob?.cancel()
+        onlineFeedJob = viewModelScope.launch {
+            _isOnlineLoading.value = true
+            _onlineError.value = null
+            runCatching {
+                val shelves = guestFeedService.buildGuestFeed(force = force)
+                if (shelves.isNotEmpty()) shelves
+                else onlineApi.home(pages = 2, automatic = !force).first
+            }.onSuccess { shelves ->
+                _onlineShelves.value = shelves
+            }.onFailure { t ->
+                _onlineError.value = t.message ?: "Failed to load online feed"
+            }
+            _isOnlineLoading.value = false
+        }
+    }
+
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
-        if (settings.value.enableInternet && query.trim().length >= 2) {
-            viewModelScope.launch {
-                _onlineSearchResults.value = innerTubeClient.searchSongs(query.trim())
-            }
-        } else if (query.isBlank()) {
+        onlineSearchJob?.cancel()
+        val trimmed = query.trim()
+        val cfg = settings.value
+        if (trimmed.isEmpty()) {
             _onlineSearchResults.value = emptyList()
+            return
+        }
+        if (BuildConfig.ENABLE_ONLINE_STREAMING && cfg.enableInternet && cfg.onlineEnabled && trimmed.length >= 2) {
+            onlineSearchJob = viewModelScope.launch {
+                delay(250L)
+                runCatching {
+                    onlineApi.searchSongs(trimmed).first
+                        .distinctBy { it.videoId }
+                        .map { it.toOnlineTrack() }
+                }.onSuccess { results ->
+                    _onlineSearchResults.value = results
+                }.onFailure { t ->
+                    _onlineError.value = t.message ?: "Online search failed"
+                }
+            }
         }
     }
 
@@ -200,6 +269,19 @@ class MainViewModel @Inject constructor(
         hapticTap()
         playback.playOnlineTrack(track)
     }
+
+    fun playOnlineSong(song: OnlineSong, queue: List<OnlineSong> = emptyList()) {
+        hapticTap()
+        if (queue.isNotEmpty()) {
+            val idx = queue.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
+            playback.playOnlineSongs(queue, idx)
+        } else {
+            playback.playOnlineTrack(song.toOnlineTrack())
+        }
+    }
+
+    fun clearPlaybackError() = playback.clearError()
+    fun clearOnlineError() { _onlineError.value = null }
 
     fun toggleFavorite(song: SongEntity) {
         hapticTap()
@@ -290,6 +372,7 @@ class MainViewModel @Inject constructor(
     fun setLyricsStyle(style: LyricsStyle) = viewModelScope.launch { settingsRepository.updateLyricsStyle(style) }
     fun setStopOnTaskRemoved(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateStopOnTaskRemoved(enabled) }
     fun setEnableInternet(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateEnableInternet(enabled) }
+    fun setOnlineEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateOnlineEnabled(enabled) }
     fun setSongSort(option: SongSortOption, ascending: Boolean) = viewModelScope.launch {
         settingsRepository.updateSongSort(option, ascending)
     }

@@ -33,8 +33,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import com.looper.music.ui.sheets.AppMenuCard
+import com.looper.music.ui.sheets.AppMenuSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -51,6 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looper.music.core.defaults.SongSortOption
+import com.looper.music.core.motion.SubtleZoomSwap
+import com.looper.music.core.motion.subtlePressScale
+import com.looper.music.core.theme.AppDurations
 import com.looper.music.core.theme.AppIcons
 import com.looper.music.core.theme.LooperAssetIcon
 import com.looper.music.core.theme.AppRadius
@@ -109,34 +114,42 @@ fun SongsScreen(
             .background(tabBg),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (inSelectionMode) {
-                MultiSelectBar(
-                    selectedCount = selectedIds.size,
-                    onClose = { selectedIds = emptySet() },
-                    onSelectAll = { selectedIds = songs.map { it.id }.toSet() },
-                    onFavoriteSelected = {
-                        songs.filter { it.id in selectedIds }.forEach { viewModel.toggleFavorite(it) }
-                        selectedIds = emptySet()
-                    },
-                    onAddToPlaylist = {
-                        val picked = songs.filter { it.id in selectedIds }
-                        if (picked.isNotEmpty()) {
-                            viewModel.createPlaylist("Mix (${picked.size})", picked)
-                        }
-                        selectedIds = emptySet()
-                    },
-                    onShareSelected = { selectedIds = emptySet() },
-                    onDeleteSelected = { selectedIds = emptySet() },
-                )
-            } else {
-                LargeTabHeader(
-                    eyebrow = "All",
-                    title = "Songs",
-                    navbarStyle = settings.navbarStyle,
-                    profilePhotoPath = null,
-                    onSearchClick = onOpenSearch,
-                    onProfileClick = onOpenSettings,
-                )
+            SubtleZoomSwap(
+                targetState = inSelectionMode,
+                durationMs = AppDurations.Short4,
+                enterScale = 0.975f,
+                exitScale = 1.015f,
+                label = "songsHeaderSelectionSwap",
+            ) { selecting ->
+                if (selecting) {
+                    MultiSelectBar(
+                        selectedCount = selectedIds.size,
+                        onClose = { selectedIds = emptySet() },
+                        onSelectAll = { selectedIds = songs.map { it.id }.toSet() },
+                        onFavoriteSelected = {
+                            songs.filter { it.id in selectedIds }.forEach { viewModel.toggleFavorite(it) }
+                            selectedIds = emptySet()
+                        },
+                        onAddToPlaylist = {
+                            val picked = songs.filter { it.id in selectedIds }
+                            if (picked.isNotEmpty()) {
+                                viewModel.createPlaylist("Mix (${picked.size})", picked)
+                            }
+                            selectedIds = emptySet()
+                        },
+                        onShareSelected = { selectedIds = emptySet() },
+                        onDeleteSelected = { selectedIds = emptySet() },
+                    )
+                } else {
+                    LargeTabHeader(
+                        eyebrow = "All",
+                        title = "Songs",
+                        navbarStyle = settings.navbarStyle,
+                        profilePhotoPath = null,
+                        onSearchClick = onOpenSearch,
+                        onProfileClick = onOpenSettings,
+                    )
+                }
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -165,6 +178,7 @@ fun SongsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
+                                        .subtlePressScale(pressedScale = 0.92f)
                                         .clip(CircleShape)
                                         .background(Color.White.copy(alpha = 0.08f))
                                         .clickable { showSortSheet = true },
@@ -247,6 +261,7 @@ fun SongsScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
+                            .subtlePressScale(pressedScale = 0.92f)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.14f))
                             .border(0.8.dp, Color.White.copy(alpha = 0.18f), CircleShape)
@@ -271,65 +286,56 @@ fun SongsScreen(
     }
 
     if (showSortSheet) {
-        ModalBottomSheet(
+        AppMenuSheet(
             onDismissRequest = { showSortSheet = false },
-            containerColor = Color(0xFF141414),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Text(
+                    text = "Sort Songs",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppMenuTheme.PrimaryText,
+                )
+                IconButton(
+                    onClick = {
+                        viewModel.setSongSort(settings.songSortOption, !settings.sortAscending)
+                    },
                 ) {
-                    Text(
-                        text = "Sort Songs",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                    Icon(
+                        imageVector = if (settings.sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                        contentDescription = "Toggle ascending/descending",
+                        tint = accent,
                     )
-                    IconButton(
-                        onClick = {
-                            viewModel.setSongSort(settings.songSortOption, !settings.sortAscending)
-                        },
-                    ) {
-                        Icon(
-                            imageVector = if (settings.sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                            contentDescription = "Toggle ascending/descending",
-                            tint = accent,
-                        )
-                    }
                 }
-                Spacer(Modifier.height(8.dp))
-                SongSortOption.entries.forEach { option ->
-                    val isSelected = option == settings.songSortOption
+            }
+            SongSortOption.entries.forEach { option ->
+                val isSelected = option == settings.songSortOption
+                AppMenuCard(
+                    onClick = {
+                        viewModel.setSongSort(option, settings.sortAscending)
+                        showSortSheet = false
+                    },
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(AppRadius.tile))
-                            .clickable {
-                                viewModel.setSongSort(option, settings.sortAscending)
-                                showSortSheet = false
-                            }
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             text = option.name.replace(Regex("([A-Z])"), " $1").trim(),
                             fontSize = 15.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) accent else Color.White,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) accent else AppMenuTheme.PrimaryText,
                         )
                         if (isSelected) {
                             LooperAssetIcon(AppIcons.settingsCheck, contentDescription = null, tint = accent, size = AppIcons.sizeSmall)
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }

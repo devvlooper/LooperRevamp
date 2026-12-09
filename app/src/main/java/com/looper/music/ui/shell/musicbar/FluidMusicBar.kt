@@ -23,7 +23,7 @@ fun FluidMusicBar(
     val scope = rememberCoroutineScope()
     val compact = isCompactShellHeight()
     val collapsedRadius = when (style) {
-        MusicBarStyle.Pill -> 33.dp
+        MusicBarStyle.Pill -> 15.dp
         MusicBarStyle.Sections -> 32.dp
         MusicBarStyle.ArtGlow -> 32.dp
         MusicBarStyle.Bare -> 8.dp

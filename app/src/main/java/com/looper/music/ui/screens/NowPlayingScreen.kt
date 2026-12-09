@@ -1,5 +1,6 @@
 package com.looper.music.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,16 +10,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import com.looper.music.ui.sheets.AppBottomSheet
+import com.looper.music.ui.sheets.AppMenuTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.looper.music.core.defaults.LyricsStyle
 import com.looper.music.core.defaults.PlayerStyle
@@ -28,6 +32,9 @@ import com.looper.music.data.db.SongEntity
 import com.looper.music.playback.PlaybackUiState
 import com.looper.music.playback.dsp.SpectrumFrame
 import com.looper.music.ui.components.SongRow
+import com.looper.music.ui.lyrics.LyricsGesturesTutorialSheet
+import com.looper.music.ui.lyrics.LyricsMenuSheet
+import com.looper.music.ui.lyrics.LyricsStylePickerScreen
 import com.looper.music.ui.lyrics.StyledLyricsScreen
 import com.looper.music.ui.player.ArtworkVisualizerType
 import com.looper.music.ui.player.GesturesTutorialSheet
@@ -57,13 +64,23 @@ fun NowPlayingScreen(
     onSetSleepTimer: (Int) -> Unit,
     visualizerType: ArtworkVisualizerType = ArtworkVisualizerType.NONE,
     spectrumFrame: SpectrumFrame = SpectrumFrame(),
+    expandProgress: Float = 1f,
     onSelectPlayerStyle: ((PlayerStyle) -> Unit)? = null,
 ) {
     val song = state.currentSong ?: return
     val accent = MaterialTheme.colorScheme.primary
 
     var activeStyle by remember(playerStyle) { mutableStateOf(playerStyle) }
+    var activeLyricsStyle by remember(lyricsStyle) { mutableStateOf(lyricsStyle) }
     var showLyrics by remember { mutableStateOf(false) }
+    var showFullLyricsScreen by remember { mutableStateOf(false) }
+    var showLyricsMenu by remember { mutableStateOf(false) }
+    var showLyricsStylePicker by remember { mutableStateOf(false) }
+    var showLyricsGestures by remember { mutableStateOf(false) }
+    var lyricsFontScale by remember { mutableFloatStateOf(1f) }
+    var lyricsSyncStyle by remember { mutableStateOf("word") }
+    var lyricsShowTranslation by remember { mutableStateOf(false) }
+    var lyricsShowRomanization by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
     var showSongSheet by remember { mutableStateOf(false) }
@@ -72,6 +89,8 @@ fun NowPlayingScreen(
     var showQualitySheet by remember { mutableStateOf(false) }
     var celebrationTrigger by remember { mutableIntStateOf(0) }
     var celebrationIsLike by remember { mutableStateOf(true) }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val inlineImmersiveLyrics = activeStyle == PlayerStyle.Immersive && !isLandscape
 
     Box(modifier = Modifier.fillMaxSize()) {
         StyledNowPlayingHost(
@@ -90,11 +109,22 @@ fun NowPlayingScreen(
                 celebrationTrigger++
                 onToggleFavorite(target)
             },
-            onOpenLyrics = { showLyrics = true },
+            onOpenLyrics = {
+                if (inlineImmersiveLyrics) {
+                    showLyrics = !showLyrics
+                } else {
+                    showFullLyricsScreen = true
+                }
+            },
             onOpenQueue = { showQueueSheet = true },
             onOpenSleepTimer = { showSleepSheet = true },
+            showLyrics = showLyrics && inlineImmersiveLyrics,
+            lyricsFontScale = lyricsFontScale,
+            lyricsSyncStyle = lyricsSyncStyle,
             visualizerType = visualizerType,
             spectrumFrame = spectrumFrame,
+            expandProgress = expandProgress,
+            onOpenLyricsMenu = { showLyricsMenu = true },
             onOpenStylePicker = { showStylePicker = true },
             onOpenGestureTips = { showGestureTips = true },
             onOpenSongMenu = { showSongSheet = true },
@@ -134,7 +164,9 @@ fun NowPlayingScreen(
         NowPlayingSongSheet(
             song = song,
             onToggleFavorite = { onToggleFavorite(song) },
-            onOpenLyrics = { showLyrics = true },
+            onOpenLyrics = {
+                if (inlineImmersiveLyrics) showLyrics = true else showFullLyricsScreen = true
+            },
             onOpenQueue = { showQueueSheet = true },
             onOpenSleepTimer = { showSleepSheet = true },
             onOpenStylePicker = { showStylePicker = true },
@@ -156,14 +188,14 @@ fun NowPlayingScreen(
     }
 
     if (showQueueSheet) {
-        ModalBottomSheet(
+        AppBottomSheet(
             onDismissRequest = { showQueueSheet = false },
-            containerColor = AppColors.Grey14,
+            containerColor = AppMenuTheme.SheetBackground,
         ) {
             Text(
                 text = "Up Next (${state.queue.size})",
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = AppMenuTheme.PrimaryText,
                 modifier = Modifier.padding(horizontal = AppSpacing.s16, vertical = AppSpacing.s8),
             )
             LazyColumn(modifier = Modifier.fillMaxWidth().height(420.dp)) {
@@ -182,12 +214,57 @@ fun NowPlayingScreen(
         }
     }
 
-    if (showLyrics) {
+    if (showLyricsMenu) {
+        LyricsMenuSheet(
+            fontScale = lyricsFontScale,
+            syncStyle = lyricsSyncStyle,
+            showTranslation = lyricsShowTranslation,
+            showRomanization = lyricsShowRomanization,
+            activeProvider = null,
+            accentColor = accent,
+            onScaleChange = { lyricsFontScale = it },
+            onSyncStyleChange = { lyricsSyncStyle = it },
+            onToggleTranslation = { lyricsShowTranslation = !lyricsShowTranslation },
+            onToggleRomanization = { lyricsShowRomanization = !lyricsShowRomanization },
+            onOpenStylePicker = { showLyricsStylePicker = true },
+            onOpenSearch = { showFullLyricsScreen = true },
+            onSelectLines = { showFullLyricsScreen = true },
+            onOpenEditor = { showFullLyricsScreen = true },
+            onAuditionProvider = {},
+            onClearWrong = {},
+            onOpenGesturesTutorial = { showLyricsGestures = true },
+            onDismiss = { showLyricsMenu = false },
+        )
+    }
+
+    if (showLyricsStylePicker) {
+        LyricsStylePickerScreen(
+            selectedStyle = activeLyricsStyle,
+            accentColor = accent,
+            onSelectStyle = { picked ->
+                activeLyricsStyle = picked
+                showLyricsStylePicker = false
+                if (!inlineImmersiveLyrics || picked != LyricsStyle.Classic) {
+                    showFullLyricsScreen = true
+                }
+            },
+            onDismiss = { showLyricsStylePicker = false },
+        )
+    }
+
+    if (showLyricsGestures) {
+        LyricsGesturesTutorialSheet(
+            accentColor = accent,
+            onDismiss = { showLyricsGestures = false },
+        )
+    }
+
+    if (showFullLyricsScreen) {
         StyledLyricsScreen(
-            style = lyricsStyle,
+            style = activeLyricsStyle,
             state = state,
             tertiaryColor = tertiaryColor,
-            onDismiss = { showLyrics = false },
+            onDismiss = { showFullLyricsScreen = false },
             onPlayPause = onPlayPause,
             onNext = onNext,
             onPrevious = onPrevious,

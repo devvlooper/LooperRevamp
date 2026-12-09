@@ -1,5 +1,7 @@
 package com.looper.music.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,6 +9,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -185,6 +191,12 @@ fun SongRow(
         }
     }
 
+    val rowBg by animateColorAsState(
+        targetValue = if (isSelected) accent.copy(alpha = 0.10f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "songRowBg",
+    )
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -193,9 +205,7 @@ fun SongRow(
                 scaleY = pressScale
             }
             .alpha(if (isOfflineUnavailable) 0.45f else 1f)
-            .background(
-                if (isSelected) accent.copy(alpha = 0.10f) else Color.Transparent,
-            )
+            .background(rowBg)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -232,10 +242,18 @@ fun SongRow(
                     size = 52.dp,
                     cornerRadius = AppRadius.xs,
                 )
-                if (isCurrent) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isCurrent,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
+                    exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.85f),
+                ) {
                     SongPlaybackOverlay(isPlaying = isPlaying, accent = accent)
                 }
-                if (isSelected) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isSelected,
+                    enter = fadeIn(tween(160)) + scaleIn(tween(160), initialScale = 0.78f),
+                    exit = fadeOut(tween(130)) + scaleOut(tween(130), targetScale = 0.78f),
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

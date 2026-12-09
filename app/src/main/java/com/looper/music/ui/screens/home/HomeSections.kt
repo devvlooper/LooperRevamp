@@ -278,6 +278,7 @@ fun OnlineFeedSection(
     title: String,
     tracks: List<OnlineTrack>,
     isOnlineMode: Boolean,
+    isLoading: Boolean = false,
     onTrackClick: (OnlineTrack) -> Unit,
 ) {
     Column {
@@ -300,11 +301,18 @@ fun OnlineFeedSection(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Offline mode — tap the top-left avatar to enable online shelves.",
+                    text = "Offline mode — enable Internet & Streaming in Settings to load online shelves.",
                     fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.60f),
                 )
             }
+        } else if (isLoading && tracks.isEmpty()) {
+            Text(
+                text = "Loading YouTube Music shelves...",
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.60f),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
         } else if (tracks.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),

@@ -1,11 +1,16 @@
 package com.looper.music.ui.shell
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looper.music.core.defaults.NavbarStyle
+import com.looper.music.core.motion.subtlePressScale
 import com.looper.music.core.navigation.RootTab
 import com.looper.music.core.theme.AppDurations
 import com.looper.music.core.theme.AppFonts
@@ -113,9 +119,15 @@ private fun PremiumNavbar(
                 animationSpec = tween(AppDurations.short3),
                 label = "premiumTint",
             )
+            val iconScale by animateFloatAsState(
+                targetValue = if (active) 1.06f else 1f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 460f),
+                label = "premiumScale",
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .subtlePressScale(pressedScale = 0.92f)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -130,6 +142,10 @@ private fun PremiumNavbar(
                     assetPath = iconForTab(tab, active),
                     tint = tint,
                     size = iconSize,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    },
                 )
                 Spacer(Modifier.height(if (compact) 3.dp else 6.dp))
                 Text(
@@ -373,13 +389,23 @@ private fun CapsuleNavbar(
                     animationSpec = tween(AppDurations.medium3),
                     label = "capsuleWeight",
                 )
-                val tint = if (active) Color.White else Color(0xFF6B6B6B)
+                val tint by animateColorAsState(
+                    targetValue = if (active) Color.White else Color(0xFF6B6B6B),
+                    animationSpec = tween(AppDurations.short4),
+                    label = "capsuleTint",
+                )
+                val pillColor by animateColorAsState(
+                    targetValue = if (active) Color(0xFF1F1F1F) else Color.Transparent,
+                    animationSpec = tween(AppDurations.short4),
+                    label = "capsuleBg",
+                )
                 Row(
                     modifier = Modifier
                         .weight(weight)
                         .fillMaxHeight()
+                        .subtlePressScale(pressedScale = 0.94f)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(if (active) Color(0xFF1F1F1F) else Color.Transparent)
+                        .background(pillColor)
                         .animateContentSize(animationSpec = tween(AppDurations.medium3))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -396,16 +422,22 @@ private fun CapsuleNavbar(
                         tint = tint,
                         size = 20.dp,
                     )
-                    if (active) {
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = tab.label,
-                            fontFamily = AppFonts.family(AppFonts.JOST),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                        )
+                    AnimatedVisibility(
+                        visible = active,
+                        enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.9f),
+                        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.9f),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = tab.label,
+                                fontFamily = AppFonts.family(AppFonts.JOST),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -451,10 +483,20 @@ private fun MinimalNavbar(
         ) {
             tabs.forEach { tab ->
                 val active = tab == selectedTab
-                val tint = if (active) Color.White else Color(0xFF5C5C5C)
+                val tint by animateColorAsState(
+                    targetValue = if (active) Color.White else Color(0xFF5C5C5C),
+                    animationSpec = tween(AppDurations.short3),
+                    label = "minimalTint",
+                )
+                val dotColor by animateColorAsState(
+                    targetValue = if (active) Color.White else Color.Transparent,
+                    animationSpec = tween(AppDurations.short4),
+                    label = "minimalDot",
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .subtlePressScale(pressedScale = 0.92f)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -476,7 +518,7 @@ private fun MinimalNavbar(
                             .width(16.dp)
                             .height(3.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(if (active) Color.White else Color.Transparent),
+                            .background(dotColor),
                     )
                 }
             }
@@ -542,11 +584,16 @@ private fun DockNavbar(
             ) {
                 tabs.forEach { tab ->
                     val active = tab == selectedTab
-                    val tint = if (active) Color.White else Color.White.copy(alpha = 0.30f)
+                    val tint by animateColorAsState(
+                        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.30f),
+                        animationSpec = tween(AppDurations.short4),
+                        label = "dockTint",
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .subtlePressScale(pressedScale = 0.90f)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,

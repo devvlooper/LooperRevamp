@@ -1,5 +1,7 @@
 package com.looper.music.ui.screens.library
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.core.motion.AppRoutes
+import com.looper.music.core.motion.subtlePressScale
 import com.looper.music.core.navigation.CollectionType
+import com.looper.music.core.theme.AppMotion
 import com.looper.music.core.theme.AppRadius
 import com.looper.music.ui.MainViewModel
 import com.looper.music.ui.components.AppRefreshIndicator
@@ -102,85 +107,91 @@ fun LibraryScreen(
     val foldersCount = remember(songs) {
         songs.mapNotNull { File(it.path).parent }.distinct().size
     }
+    val reducedMotion = AppMotion.isReducedMotion()
 
-    when (subView) {
-        LibrarySubView.Favorites -> {
-            SmartSongsView(
-                title = "Favorites",
-                songs = favoriteSongs,
-                currentSongId = playbackState.currentSong?.id,
-                isPlaying = playbackState.isPlaying,
-                onSongClick = { viewModel.playSong(it, favoriteSongs) },
-                onFavoriteClick = { viewModel.toggleFavorite(it) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.RecentlyPlayed -> {
-            SmartSongsView(
-                title = "Recently Played",
-                songs = recentSongs,
-                currentSongId = playbackState.currentSong?.id,
-                isPlaying = playbackState.isPlaying,
-                onSongClick = { viewModel.playSong(it, recentSongs) },
-                onFavoriteClick = { viewModel.toggleFavorite(it) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Playlists -> {
-            PlaylistsScreen(
-                playlists = playlists,
-                songsById = songsById,
-                onPlaylistClick = { pl -> onOpenCollection(CollectionType.PLAYLIST, pl.id.toString()) },
-                onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Artists -> {
-            ArtistsGrid(
-                artists = artists,
-                onArtistClick = { a -> onOpenCollection(CollectionType.ARTIST, a.name) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Albums -> {
-            AlbumsGrid(
-                albums = albums,
-                onAlbumClick = { al -> onOpenCollection(CollectionType.ALBUM, al.name) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Folders -> {
-            FoldersList(
-                songs = songs,
-                onFolderClick = { path -> onOpenCollection(CollectionType.FOLDER, path) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Genres -> {
-            GenresGrid(
-                genres = genres,
-                onGenreClick = { g -> onOpenCollection(CollectionType.GENRE, g) },
-                onBack = { subView = LibrarySubView.Hub },
-                modifier = modifier,
-            )
-            return
-        }
-        LibrarySubView.Hub -> Unit
+    BackHandler(enabled = subView != LibrarySubView.Hub) {
+        subView = LibrarySubView.Hub
     }
 
-    AppRefreshIndicator(
+    AnimatedContent(
+        targetState = subView,
+        transitionSpec = {
+            AppRoutes.drillContentTransform(
+                isPop = targetState == LibrarySubView.Hub,
+                reducedMotion = reducedMotion,
+            )
+        },
+        label = "librarySubViewTransition",
+    ) { currentSubView ->
+        when (currentSubView) {
+            LibrarySubView.Favorites -> {
+                SmartSongsView(
+                    title = "Favorites",
+                    songs = favoriteSongs,
+                    currentSongId = playbackState.currentSong?.id,
+                    isPlaying = playbackState.isPlaying,
+                    onSongClick = { viewModel.playSong(it, favoriteSongs) },
+                    onFavoriteClick = { viewModel.toggleFavorite(it) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.RecentlyPlayed -> {
+                SmartSongsView(
+                    title = "Recently Played",
+                    songs = recentSongs,
+                    currentSongId = playbackState.currentSong?.id,
+                    isPlaying = playbackState.isPlaying,
+                    onSongClick = { viewModel.playSong(it, recentSongs) },
+                    onFavoriteClick = { viewModel.toggleFavorite(it) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Playlists -> {
+                PlaylistsScreen(
+                    playlists = playlists,
+                    songsById = songsById,
+                    onPlaylistClick = { pl -> onOpenCollection(CollectionType.PLAYLIST, pl.id.toString()) },
+                    onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Artists -> {
+                ArtistsGrid(
+                    artists = artists,
+                    onArtistClick = { a -> onOpenCollection(CollectionType.ARTIST, a.name) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Albums -> {
+                AlbumsGrid(
+                    albums = albums,
+                    onAlbumClick = { al -> onOpenCollection(CollectionType.ALBUM, al.name) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Folders -> {
+                FoldersList(
+                    songs = songs,
+                    onFolderClick = { path -> onOpenCollection(CollectionType.FOLDER, path) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Genres -> {
+                GenresGrid(
+                    genres = genres,
+                    onGenreClick = { g -> onOpenCollection(CollectionType.GENRE, g) },
+                    onBack = { subView = LibrarySubView.Hub },
+                    modifier = modifier,
+                )
+            }
+            LibrarySubView.Hub -> {
+                AppRefreshIndicator(
         isRefreshing = isRefreshing,
         onRefresh = {
             scope.launch {
@@ -417,6 +428,9 @@ fun LibraryScreen(
             }
         }
     }
+            }
+        }
+    }
 
     if (showCustomizeSheet) {
         CustomizeLibrarySheet(
@@ -441,6 +455,7 @@ private fun LibraryCategoryTile(
     Box(
         modifier = modifier
             .height(87.dp)
+            .subtlePressScale(pressedScale = 0.96f)
             .clip(RoundedCornerShape(AppRadius.tile))
             .background(Color.White.copy(alpha = 0.11f))
             .clickable(onClick = onClick)

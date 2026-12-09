@@ -1,5 +1,11 @@
 package com.looper.music.ui.screens.search
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,7 +42,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.core.motion.SubtleZoomSwap
+import com.looper.music.core.motion.subtlePressScale
 import com.looper.music.core.navigation.CollectionType
+import com.looper.music.core.theme.AppDurations
 import com.looper.music.ui.MainViewModel
 
 @Composable
@@ -121,13 +130,18 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (query.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.8f),
+                exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.8f),
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Clear",
                     tint = Color.White.copy(alpha = 0.55f),
                     modifier = Modifier
                         .size(20.dp)
+                        .subtlePressScale(pressedScale = 0.88f)
                         .clickable { viewModel.updateSearchQuery("") },
                 )
             }
@@ -135,36 +149,44 @@ fun SearchScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        if (query.isBlank()) {
-            SearchIdle(
-                recentLocal = recentLocal,
-                recentOnline = emptyList(),
-                onSelectQuery = { viewModel.updateSearchQuery(it) },
-                onRemoveQuery = { q -> recentLocal = recentLocal - q },
-                onClearAll = { recentLocal = emptyList() },
-            )
-        } else {
-            SearchResults(
-                query = query,
-                songs = songs,
-                artists = artists,
-                albums = albums,
-                playlists = playlists,
-                onlineTracks = onlineTracks,
-                currentSongId = playbackState.currentSong?.id,
-                isPlaying = playbackState.isPlaying,
-                onSongClick = { song ->
-                    val trimmed = query.trim()
-                    if (trimmed.isNotEmpty() && trimmed !in recentLocal) {
-                        recentLocal = (listOf(trimmed) + recentLocal).take(10)
-                    }
-                    viewModel.playSong(song, songs)
-                },
-                onFavoriteClick = { viewModel.toggleFavorite(it) },
-                onArtistClick = { onOpenCollection(CollectionType.ARTIST, it.name) },
-                onAlbumClick = { onOpenCollection(CollectionType.ALBUM, it.name) },
-                onOnlineTrackClick = { viewModel.playOnlineTrack(it) },
-            )
+        SubtleZoomSwap(
+            targetState = query.isBlank(),
+            durationMs = AppDurations.Short4,
+            enterScale = 0.978f,
+            exitScale = 1.015f,
+            label = "searchResultsSwap",
+        ) { isBlank ->
+            if (isBlank) {
+                SearchIdle(
+                    recentLocal = recentLocal,
+                    recentOnline = emptyList(),
+                    onSelectQuery = { viewModel.updateSearchQuery(it) },
+                    onRemoveQuery = { q -> recentLocal = recentLocal - q },
+                    onClearAll = { recentLocal = emptyList() },
+                )
+            } else {
+                SearchResults(
+                    query = query,
+                    songs = songs,
+                    artists = artists,
+                    albums = albums,
+                    playlists = playlists,
+                    onlineTracks = onlineTracks,
+                    currentSongId = playbackState.currentSong?.id,
+                    isPlaying = playbackState.isPlaying,
+                    onSongClick = { song ->
+                        val trimmed = query.trim()
+                        if (trimmed.isNotEmpty() && trimmed !in recentLocal) {
+                            recentLocal = (listOf(trimmed) + recentLocal).take(10)
+                        }
+                        viewModel.playSong(song, songs)
+                    },
+                    onFavoriteClick = { viewModel.toggleFavorite(it) },
+                    onArtistClick = { onOpenCollection(CollectionType.ARTIST, it.name) },
+                    onAlbumClick = { onOpenCollection(CollectionType.ALBUM, it.name) },
+                    onOnlineTrackClick = { viewModel.playOnlineTrack(it) },
+                )
+            }
         }
     }
 }

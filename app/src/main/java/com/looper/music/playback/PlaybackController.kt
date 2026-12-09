@@ -3,10 +3,13 @@ package com.looper.music.playback
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.looper.music.PlayerWidgetProvider
@@ -16,6 +19,9 @@ import com.looper.music.data.db.PlayEventEntity
 import com.looper.music.data.db.SongDao
 import com.looper.music.data.db.SongEntity
 import com.looper.music.data.settings.SettingsRepository
+import com.looper.music.features.online.OnlineApi
+import com.looper.music.features.online.OnlinePlayback
+import com.looper.music.features.online.OnlineSong
 import com.looper.music.features.online.OnlineTrack
 import com.looper.music.features.online.StreamResolver
 import com.looper.music.platform.AudioRouteEvent
@@ -36,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,6 +60,7 @@ data class PlaybackUiState(
     val lyrics: List<LyricLine> = emptyList(),
     val activeLyricIndex: Int = -1,
     val sleepTimerRemainingMs: Long? = null,
+    val errorMessage: String? = null,
 ) {
     val shuffleEnabled: Boolean get() = isShuffle
 }
@@ -67,13 +75,17 @@ class PlaybackController @Inject constructor(
     val equalizerEngine: EqualizerEngine,
     private val lyricsFetcher: LyricsFetcher,
     private val streamResolver: StreamResolver,
+    private val onlinePlayback: OnlinePlayback,
+    private val onlineApi: OnlineApi,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
     private var positionTickerJob: Job? = null
     private var sleepTimerJob: Job? = null
+    private var radioJob: Job? = null
     private var activePlayEventId: Long? = null
     private var lastTickWallMs: Long = 0L
+    private var retriedVideoId: String? = null
 
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
@@ -152,34 +164,126 @@ class PlaybackController @Inject constructor(
             val mc = controller ?: return
             val idx = mc.currentMediaItemIndex
             val song = _state.value.queue.getOrNull(idx)
+            retriedVideoId = null
             onTrackChanged(song, idx)
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+            Log.e("PlaybackController", "Player error: ${error.errorCodeName}", error)
+            val current = _state.value.currentSong
+            val vid = current?.videoId
+            val cause = error.cause
+            val is403 = cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403
+            if (current != null && vid != null && is403 && retriedVideoId != vid) {
+                retriedVideoId = vid
+                scope.launch {
+                    val lastUrl = onlinePlayback.sourceOf(vid)?.path.orEmpty()
+                    streamResolver.onForbidden(vid, lastUrl)
+                    val idx = _state.value.currentIndex.coerceAtLeast(0)
+                    val mc = controller ?: return@launch
+                    runCatching {
+                        val source = withContext(Dispatchers.IO) { onlinePlayback.sourceFor(current) }
+                        val item = toMediaItem(current, resolvedPath = source.path)
+                        mc.replaceMediaItem(idx, item)
+                        mc.prepare()
+                        mc.play()
+                    }.onFailure { t ->
+                        _state.update {
+                            it.copy(
+                                isBuffering = false,
+                                errorMessage = t.message ?: "Stream unavailable (403)",
+                            )
+                        }
+                    }
+                }
+                return
+            }
+            _state.update {
+                it.copy(
+                    isBuffering = false,
+                    errorMessage = error.localizedMessage ?: "Playback failed (${error.errorCodeName})",
+                )
+            }
+        }
+    }
+
+    fun clearError() {
+        _state.update { it.copy(errorMessage = null) }
+    }
+
+    private fun toMediaItem(song: SongEntity, resolvedPath: String? = null): MediaItem {
+        val artUri = song.artPath?.takeIf { it.isNotBlank() }?.let { art ->
+            if (art.startsWith("http", ignoreCase = true)) Uri.parse(art) else Uri.fromFile(File(art))
+        }
+        val metadata = MediaMetadata.Builder()
+            .setTitle(song.title)
+            .setArtist(song.artist)
+            .setAlbumTitle(song.album)
+            .setArtworkUri(artUri)
+            .build()
+        val mediaUri = when {
+            resolvedPath != null -> {
+                if (resolvedPath.startsWith("http", ignoreCase = true)) Uri.parse(resolvedPath)
+                else Uri.fromFile(File(resolvedPath))
+            }
+            song.isOnline -> Uri.parse("yt://${song.videoId}")
+            song.path.startsWith("http", ignoreCase = true) -> Uri.parse(song.path)
+            else -> Uri.fromFile(File(song.path))
+        }
+        return MediaItem.Builder()
+            .setMediaId(song.path)
+            .setUri(mediaUri)
+            .setMediaMetadata(metadata)
+            .build()
     }
 
     fun playQueue(songs: List<SongEntity>, startIndex: Int = 0) {
         if (songs.isEmpty()) return
         val mc = controller ?: return
         val safeIndex = startIndex.coerceIn(0, songs.lastIndex)
+        radioJob?.cancel()
 
-        val mediaItems = songs.map { song ->
-            val metadata = MediaMetadata.Builder()
-                .setTitle(song.title)
-                .setArtist(song.artist)
-                .setAlbumTitle(song.album)
-                .setArtworkUri(song.artPath?.let { Uri.fromFile(File(it)) })
-                .build()
-            MediaItem.Builder()
-                .setMediaId(song.id.toString())
-                .setUri(Uri.fromFile(File(song.path)))
-                .setMediaMetadata(metadata)
-                .build()
+        val firstSong = songs[safeIndex]
+        if (firstSong.isRemote) {
+            scope.launch {
+                _state.update { it.copy(isBuffering = true, errorMessage = null) }
+                try {
+                    val persistedQueue = withContext(Dispatchers.IO) { onlinePlayback.persist(songs) }
+                    val target = persistedQueue[safeIndex]
+                    val source = withContext(Dispatchers.IO) { onlinePlayback.sourceFor(target) }
+                    val mediaItems = persistedQueue.mapIndexed { index, song ->
+                        if (index == safeIndex) toMediaItem(song, resolvedPath = source.path) else toMediaItem(song)
+                    }
+                    _state.update {
+                        it.copy(
+                            queue = persistedQueue,
+                            currentIndex = safeIndex,
+                            errorMessage = null,
+                        )
+                    }
+                    mc.setMediaItems(mediaItems, safeIndex, 0L)
+                    mc.prepare()
+                    mc.play()
+                    onTrackChanged(target, safeIndex)
+                } catch (t: Throwable) {
+                    Log.e("PlaybackController", "Online queue playback failed", t)
+                    _state.update {
+                        it.copy(
+                            isBuffering = false,
+                            errorMessage = t.message ?: "Unable to stream track",
+                        )
+                    }
+                }
+            }
+            return
         }
 
-        _state.update { it.copy(queue = songs, currentIndex = safeIndex) }
+        val mediaItems = songs.map { toMediaItem(it) }
+        _state.update { it.copy(queue = songs, currentIndex = safeIndex, errorMessage = null) }
         mc.setMediaItems(mediaItems, safeIndex, 0L)
         mc.prepare()
         mc.play()
-        onTrackChanged(songs[safeIndex], safeIndex)
+        onTrackChanged(firstSong, safeIndex)
     }
 
     fun play() {
@@ -316,36 +420,75 @@ class PlaybackController @Inject constructor(
     }
 
     fun playOnlineTrack(track: OnlineTrack) {
+        val song = SongEntity(
+            path = "yt:${track.videoId}",
+            title = track.title,
+            artist = track.artist,
+            album = track.album,
+            durationMs = track.durationSeconds * 1000L,
+            artPath = track.thumbnailUrl,
+            dateAdded = System.currentTimeMillis(),
+        )
+        playOnlineSongAndRadio(song, track.videoId)
+    }
+
+    fun playOnlineSongs(songs: List<OnlineSong>, startIndex: Int = 0) {
+        if (songs.isEmpty()) return
+        playQueue(songs.map { it.toSongEntity() }, startIndex)
+    }
+
+    private fun playOnlineSongAndRadio(rawSong: SongEntity, videoId: String) {
         val mc = controller ?: return
+        radioJob?.cancel()
         scope.launch {
-            val resolved = streamResolver.resolve(track.videoId) ?: return@launch
-            val song = SongEntity(
-                path = "yt:${track.videoId}",
-                title = track.title,
-                artist = track.artist,
-                album = track.album,
-                durationMs = track.durationSeconds * 1000L,
-                artPath = track.thumbnailUrl,
-                dateAdded = System.currentTimeMillis(),
-                codec = if (resolved.mimeType.contains("opus", true)) "OPUS" else "AAC",
-                bitrateKbps = resolved.bitrateBps / 1000,
-            )
-            val metadata = MediaMetadata.Builder()
-                .setTitle(track.title)
-                .setArtist(track.artist)
-                .setAlbumTitle(track.album)
-                .setArtworkUri(track.thumbnailUrl?.let { Uri.parse(it) })
-                .build()
-            val item = MediaItem.Builder()
-                .setMediaId(song.path)
-                .setUri(Uri.parse(resolved.url))
-                .setMediaMetadata(metadata)
-                .build()
-            _state.update { it.copy(queue = listOf(song), currentIndex = 0) }
-            mc.setMediaItem(item)
-            mc.prepare()
-            mc.play()
-            onTrackChanged(song, 0)
+            _state.update { it.copy(isBuffering = true, errorMessage = null) }
+            try {
+                val persisted = withContext(Dispatchers.IO) { onlinePlayback.persist(rawSong) }
+                val source = withContext(Dispatchers.IO) { onlinePlayback.sourceFor(persisted) }
+                val updatedSong = persisted.copy(
+                    codec = source.codec ?: persisted.codec,
+                    bitrateKbps = source.bitrateKbps ?: persisted.bitrateKbps,
+                    sampleRateHz = source.sampleRateHz ?: persisted.sampleRateHz,
+                )
+                val item = toMediaItem(updatedSong, resolvedPath = source.path)
+                _state.update {
+                    it.copy(
+                        queue = listOf(updatedSong),
+                        currentIndex = 0,
+                        errorMessage = null,
+                    )
+                }
+                mc.setMediaItem(item)
+                mc.prepare()
+                mc.play()
+                onTrackChanged(updatedSong, 0)
+
+                radioJob = launch {
+                    val radioSongs = runCatching {
+                        withContext(Dispatchers.IO) {
+                            val fetched = onlineApi.radio(videoId, automatic = true).take(15)
+                            if (fetched.isEmpty()) emptyList()
+                            else onlinePlayback.persist(fetched.map { it.toSongEntity() })
+                        }
+                    }.getOrDefault(emptyList())
+                    if (radioSongs.isNotEmpty() && _state.value.currentSong?.videoId == videoId) {
+                        val existingPaths = _state.value.queue.mapTo(mutableSetOf()) { it.path }
+                        val toAppend = radioSongs.filter { existingPaths.add(it.path) }
+                        if (toAppend.isNotEmpty()) {
+                            _state.update { it.copy(queue = it.queue + toAppend) }
+                            mc.addMediaItems(toAppend.map { toMediaItem(it) })
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e("PlaybackController", "playOnlineTrack($videoId) failed", t)
+                _state.update {
+                    it.copy(
+                        isBuffering = false,
+                        errorMessage = t.message ?: "Unable to stream track",
+                    )
+                }
+            }
         }
     }
 

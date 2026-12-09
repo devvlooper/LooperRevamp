@@ -1,9 +1,11 @@
 package com.looper.music.ui.lyrics
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -51,6 +53,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -63,7 +66,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looper.music.core.defaults.LyricsStyle
+import com.looper.music.core.motion.SubtleZoomSwap
 import com.looper.music.core.theme.AppColors
+import com.looper.music.core.theme.AppCurves
+import com.looper.music.core.theme.AppDurations
 import com.looper.music.core.theme.AppFonts
 import com.looper.music.core.theme.AppRadius
 import com.looper.music.core.theme.AppSpacing
@@ -223,29 +229,38 @@ fun StyledLyricsScreen(
                     Text("No synced lyrics available", color = AppColors.White50, style = MaterialTheme.typography.bodyLarge)
                 }
             } else if (style == LyricsStyle.BigType) {
-                val cur = state.lyrics.getOrNull(state.activeLyricIndex.coerceAtLeast(0))
-                val next = state.lyrics.getOrNull(state.activeLyricIndex.coerceAtLeast(0) + 1)
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = AppSpacing.s24),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    if (cur != null) {
-                        val bigSize = style.baseFontSizeSp(isLandscape)
-                        WordHighlightedText(
-                            line = cur,
-                            positionMs = state.positionMs,
-                            activeColor = accent,
-                            upcomingColor = Color.White,
-                            fontSize = bigSize.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = spaceGrotesk,
-                            lineHeight = (bigSize * style.lineHeightMultiplier()).sp,
-                            letterSpacing = (-0.04f * bigSize).sp,
-                        )
-                    }
-                    if (next != null) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.14f))
-                        Text(next.text, fontSize = 16.sp, color = Color.White.copy(alpha = 0.42f))
+                SubtleZoomSwap(
+                    targetState = state.activeLyricIndex.coerceAtLeast(0),
+                    durationMs = AppDurations.Short4,
+                    enterScale = 0.95f,
+                    exitScale = 1.02f,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = "bigTypeLyricSwap",
+                ) { activeIdx ->
+                    val cur = state.lyrics.getOrNull(activeIdx)
+                    val next = state.lyrics.getOrNull(activeIdx + 1)
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = AppSpacing.s24),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        if (cur != null) {
+                            val bigSize = style.baseFontSizeSp(isLandscape)
+                            WordHighlightedText(
+                                line = cur,
+                                positionMs = state.positionMs,
+                                activeColor = accent,
+                                upcomingColor = Color.White,
+                                fontSize = bigSize.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = spaceGrotesk,
+                                lineHeight = (bigSize * style.lineHeightMultiplier()).sp,
+                                letterSpacing = (-0.04f * bigSize).sp,
+                            )
+                        }
+                        if (next != null) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.14f))
+                            Text(next.text, fontSize = 16.sp, color = Color.White.copy(alpha = 0.42f))
+                        }
                     }
                 }
             } else {
@@ -260,20 +275,38 @@ fun StyledLyricsScreen(
                         if (style == LyricsStyle.Zen && distance > 1) return@itemsIndexed
 
                         val activeSize = style.baseFontSizeSp(isLandscape)
-                        val inactiveSize = (activeSize * 0.84f).coerceAtLeast(16f)
                         val lineWeight = style.baseFontWeight()
                         val lineHeightMult = style.lineHeightMultiplier()
-                        val lineColor = when (style) {
+                        val targetLineColor = when (style) {
                             LyricsStyle.Oled -> if (isActive) Color.White else Color.White.copy(alpha = 0.18f)
                             LyricsStyle.Vinyl -> if (isActive) AppColors.Sand else AppColors.Sand.copy(alpha = 0.35f)
                             else -> if (isActive) accent else Color.White.copy(alpha = 0.32f)
                         }
+                        val lineColor by animateColorAsState(
+                            targetValue = targetLineColor,
+                            animationSpec = tween(240, easing = AppCurves.emphasized),
+                            label = "lyricLineColor",
+                        )
+                        val lineScale by animateFloatAsState(
+                            targetValue = if (isActive) 1.0f else 0.88f,
+                            animationSpec = tween(260, easing = AppCurves.emphasized),
+                            label = "lyricLineScale",
+                        )
                         val fontFamily = when (style) {
                             LyricsStyle.Vinyl, LyricsStyle.Editorial -> playfair
                             else -> spaceGrotesk
                         }
                         val modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = lineScale
+                                scaleY = lineScale
+                                transformOrigin = when {
+                                    style == LyricsStyle.Karaoke || style == LyricsStyle.Zen -> TransformOrigin(0.5f, 0.5f)
+                                    line.isOppositeSide -> TransformOrigin(1f, 0.5f)
+                                    else -> TransformOrigin(0f, 0.5f)
+                                }
+                            }
                             .clickable { onSeek(line.startMs) }
                             .let { m ->
                                 if (style == LyricsStyle.Spatial && !isActive) m.blur(1.6.dp) else m
@@ -318,12 +351,11 @@ fun StyledLyricsScreen(
                                         alignCenter = style == LyricsStyle.Karaoke || style == LyricsStyle.Zen,
                                     )
                                 } else {
-                                    val sz = if (isActive) activeSize else inactiveSize
                                     Text(
                                         text = line.text,
                                         fontFamily = fontFamily,
-                                        fontSize = sz.sp,
-                                        lineHeight = (sz * lineHeightMult).sp,
+                                        fontSize = activeSize.sp,
+                                        lineHeight = (activeSize * lineHeightMult).sp,
                                         fontWeight = if (isActive) lineWeight else FontWeight.Medium,
                                         color = lineColor,
                                         textAlign = when {
@@ -393,7 +425,7 @@ fun StyledLyricsScreen(
 }
 
 @Composable
-private fun WordHighlightedText(
+fun WordHighlightedText(
     line: LyricLine,
     positionMs: Long,
     activeColor: Color,

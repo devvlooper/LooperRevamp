@@ -31,7 +31,7 @@ import kotlin.math.tan
 fun SheetDragHandle(
     dragFraction: Float = 0f,
     modifier: Modifier = Modifier,
-    color: Color = AppColors.Grey4D,
+    color: Color = AppMenuTheme.DragHandleColor,
 ) {
     val animatedBend by animateFloatAsState(
         targetValue = dragFraction.coerceIn(0f, 1f),
@@ -42,22 +42,15 @@ fun SheetDragHandle(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 15.dp, bottom = 12.dp),
+            .padding(top = 15.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (animatedBend < 0.001f) {
             Box(
                 modifier = Modifier
-                    .width(85.dp)
-                    .height(7.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 1.17.dp,
-                            topEnd = 1.17.dp,
-                            bottomStart = 5.83.dp,
-                            bottomEnd = 5.83.dp,
-                        ),
-                    )
+                    .width(82.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(color),
             )
         } else {

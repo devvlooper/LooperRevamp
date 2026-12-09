@@ -105,7 +105,7 @@ half4 main(float2 fragCoord) {
     float grainStep = floor(uTime * 14.0);
     float g = hash(fragCoord * 0.6 + grainStep * 91.37) - 0.5;
     col = clamp(col + g * uGrain, 0.0, 1.0);
-    return half4(half3(col), 1.0h);
+    return half4(half3(col), 1.0);
 }
 """
 
@@ -155,7 +155,7 @@ half4 main(float2 fragCoord) {
     col *= (1.0 - clamp(uDarkness, 0.0, 1.0));
     float tri = ign(fragCoord) - ign(fragCoord + float2(17.0, 31.0));
     col = clamp(col + float3(tri * 0.015), 0.0, 1.0);
-    return half4(half3(col), 1.0h);
+    return half4(half3(col), 1.0);
 }
 """
 

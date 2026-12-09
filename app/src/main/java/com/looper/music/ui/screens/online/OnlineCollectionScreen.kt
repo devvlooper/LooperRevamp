@@ -24,9 +24,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.looper.music.ui.sheets.AppDropdownMenu
+import com.looper.music.ui.sheets.AppDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -203,18 +203,18 @@ private fun CollectionTrackRow(
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "More")
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("Play Next") },
-                    leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+            AppDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                AppDropdownMenuItem(
+                    text = "Play Next",
+                    icon = Icons.Rounded.PlayArrow,
                     onClick = {
                         menuExpanded = false
                         onPlayNext()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text("Add to Queue") },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null) },
+                AppDropdownMenuItem(
+                    text = "Add to Queue",
+                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                     onClick = {
                         menuExpanded = false
                         onAddToQueue()
