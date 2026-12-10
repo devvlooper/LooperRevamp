@@ -635,3 +635,178 @@ object CollectionNavigation {
         )
     }
 }
+
+/**
+ * Full 22-destination navigation item enum mirroring Dart's `NavItem` (`navigation_provider.dart`).
+ */
+enum class NavItem {
+    home,
+    songs,
+    albums,
+    artists,
+    playlists,
+    search,
+    favorites,
+    recentlyPlayed,
+    lyrics,
+    settings,
+    collectionDetail,
+    queue,
+    genres,
+    folders,
+    history,
+    mostPlayed,
+    downloads,
+    smartCollections,
+    library,
+    analyze,
+    settingsCategory,
+    account,
+    ;
+
+    fun toRootTabOrNull(): RootTab? = when (this) {
+        home -> RootTab.Home
+        search -> RootTab.Search
+        songs -> RootTab.Songs
+        library -> RootTab.Library
+        else -> null
+    }
+
+    companion object {
+        fun fromRootTab(tab: RootTab): NavItem = when (tab) {
+            RootTab.Home -> home
+            RootTab.Search -> search
+            RootTab.Songs -> songs
+            RootTab.Library -> library
+        }
+    }
+}
+
+/**
+ * Immutable navigation state mirroring Dart's `NavigationState` (`navigation_provider.dart`).
+ */
+data class NavigationState(
+    val activeItem: NavItem = NavItem.home,
+    val collectionTitle: String? = null,
+    val collectionSubtitle: String? = null,
+    val collectionArt: String? = null,
+    val collectionImageUrl: String? = null,
+    val collectionHeroTag: String? = null,
+    val collectionSongs: List<SongEntity> = emptyList(),
+    val activePlaylist: PlaylistEntity? = null,
+    val activeAlbum: AlbumEntity? = null,
+    val activeArtist: ArtistEntity? = null,
+    val settingsCategoryId: String? = null,
+    val settingsCategoryTitle: String? = null,
+    val history: List<NavigationState> = emptyList(),
+    val isPlayerExpanded: Boolean = false,
+)
+
+/**
+ * History-backed navigation controller mirroring Dart's `AppNavigation` (`navigation_provider.dart`).
+ */
+@Singleton
+class AppNavigation @Inject constructor() {
+    private val _state = MutableStateFlow(NavigationState())
+    val state: StateFlow<NavigationState> = _state.asStateFlow()
+
+    val current: NavigationState
+        get() = _state.value
+
+    fun setItem(item: NavItem) {
+        _state.update { current ->
+            if (current.activeItem == item) return@update current
+            if (item == NavItem.home) {
+                return@update NavigationState(activeItem = NavItem.home)
+            }
+            val newHistory = current.history + current.captureForHistory()
+            NavigationState(
+                activeItem = item,
+                history = newHistory,
+                isPlayerExpanded = current.isPlayerExpanded,
+            )
+        }
+    }
+
+    fun toggleItem(item: NavItem) {
+        if (_state.value.activeItem == item) {
+            goBack()
+        } else {
+            setItem(item)
+        }
+    }
+
+    fun showCollection(
+        title: String,
+        subtitle: String? = null,
+        art: String? = null,
+        imageUrl: String? = null,
+        heroTag: String? = null,
+        songs: List<SongEntity> = emptyList(),
+        playlist: PlaylistEntity? = null,
+        album: AlbumEntity? = null,
+        artist: ArtistEntity? = null,
+    ) {
+        _state.update { current ->
+            if (current.activeItem == NavItem.collectionDetail &&
+                current.collectionTitle == title
+            ) {
+                return@update current
+            }
+            val newHistory = current.history + current.captureForHistory()
+            NavigationState(
+                activeItem = NavItem.collectionDetail,
+                collectionTitle = title,
+                collectionSubtitle = subtitle,
+                collectionArt = art,
+                collectionImageUrl = imageUrl,
+                collectionHeroTag = heroTag,
+                collectionSongs = songs,
+                activePlaylist = playlist,
+                activeAlbum = album,
+                activeArtist = artist,
+                history = newHistory,
+                isPlayerExpanded = current.isPlayerExpanded,
+            )
+        }
+    }
+
+    fun showSettingsCategory(id: String, title: String) {
+        _state.update { current ->
+            if (current.activeItem == NavItem.settingsCategory &&
+                current.settingsCategoryId == id
+            ) {
+                return@update current
+            }
+            val newHistory = current.history + current.captureForHistory()
+            NavigationState(
+                activeItem = NavItem.settingsCategory,
+                settingsCategoryId = id,
+                settingsCategoryTitle = title,
+                history = newHistory,
+                isPlayerExpanded = current.isPlayerExpanded,
+            )
+        }
+    }
+
+    fun goBack() {
+        _state.update { current ->
+            if (current.history.isEmpty()) {
+                NavigationState(activeItem = NavItem.home)
+            } else {
+                val previous = current.history.last()
+                previous.copy(history = current.history.dropLast(1))
+            }
+        }
+    }
+
+    fun togglePlayerExpansion() {
+        _state.update { it.copy(isPlayerExpanded = !it.isPlayerExpanded) }
+    }
+
+    fun setPlayerExpansion(expanded: Boolean) {
+        _state.update { it.copy(isPlayerExpanded = expanded) }
+    }
+
+    private fun NavigationState.captureForHistory(): NavigationState = copy(history = emptyList())
+}

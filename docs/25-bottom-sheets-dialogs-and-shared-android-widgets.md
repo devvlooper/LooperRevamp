@@ -350,7 +350,7 @@ L105   letterSpacing: 1.5,
 
 ### `lib/ui/android/widgets/premium_section.dart`
 
-- **Size:** 2 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/sheets/PremiumSection.kt`
+- **Size:** 2 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/components/PremiumSection.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 

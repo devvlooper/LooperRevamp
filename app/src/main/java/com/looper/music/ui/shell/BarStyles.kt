@@ -1,13 +1,17 @@
 package com.looper.music.ui.shell
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.looper.music.core.defaults.AppDefaults
 import com.looper.music.core.defaults.MusicBarStyle
 import com.looper.music.core.defaults.NavbarStyle
 
-const val kNavbarBlurIntensity: Float = 3f
+const val kNavbarBlurIntensity: Float = AppDefaults.NAVBAR_BLUR_INTENSITY
+
+fun supportsPlatformBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
 fun isCompactShellHeight(): Boolean {

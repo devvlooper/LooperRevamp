@@ -9,7 +9,7 @@
 The main screen shell, back-stack and collection navigation, player expand/collapse state, all navbar styles, all music-bar styles, the 120 Hz fluid player motion, the blurred background art, smooth blur and the bottom scrim.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/shell`
-- **Source files:** 19 (6,241 lines) · **Public declarations found in Kotlin:** 10/27
+- **Source files:** 19 (6,241 lines) · **Public declarations found in Kotlin:** 23/27
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -153,10 +153,10 @@ When `settings.enableSlideGesture == true` (default):
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
 | `lib/core/providers/collection_navigation.dart` | 65 | ✅ `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt` |
-| `lib/core/providers/navigation_provider.dart` | 227 | ❌ missing |
+| `lib/core/providers/navigation_provider.dart` | 227 | ✅ `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt` |
 | `lib/core/providers/player_expand_focus.dart` | 22 | — (no public declaration) |
-| `lib/core/providers/player_expand_provider.dart` | 43 | ❌ missing |
-| `lib/core/utils/music_bar_motion_log.dart` | 491 | ❌ missing |
+| `lib/core/providers/player_expand_provider.dart` | 43 | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerState.kt` |
+| `lib/core/utils/music_bar_motion_log.dart` | 491 | ✅ `app/src/main/java/com/looper/music/ui/shell/MusicBarMotionLog.kt` |
 | `lib/ui/android/shell/android_main_screen.dart` | 1132 | ❌ missing |
 | `lib/ui/android/shell/bar_styles.dart` | 32 | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
 | `lib/ui/android/shell/blurred_background_art.dart` | 547 | ✅ `app/src/main/java/com/looper/music/ui/shell/BlurredBackgroundArt.kt` |
@@ -164,7 +164,7 @@ When `settings.enableSlideGesture == true` (default):
 | `lib/ui/android/shell/classic_navbar.dart` | 309 | ✅ `app/src/main/java/com/looper/music/ui/shell/Navbars.kt` |
 | `lib/ui/android/shell/dock_navbar.dart` | 137 | ✅ `app/src/main/java/com/looper/music/ui/shell/Navbars.kt` |
 | `lib/ui/android/shell/minimal_navbar.dart` | 123 | ✅ `app/src/main/java/com/looper/music/ui/shell/Navbars.kt` |
-| `lib/ui/android/shell/music_bar/fluid_player_motion.dart` | 402 | ❌ missing |
+| `lib/ui/android/shell/music_bar/fluid_player_motion.dart` | 402 | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
 | `lib/ui/android/shell/music_bar/mini_player_content.dart` | 520 | — (no public declaration) |
 | `lib/ui/android/shell/music_bar/premium_music_bar.dart` | 1692 | ❌ missing |
 | `lib/ui/android/shell/nav_depth_observer.dart` | 29 | — (no public declaration) |
@@ -186,14 +186,14 @@ When `settings.enableSlideGesture == true` (default):
 
 ### `lib/core/providers/navigation_provider.dart`
 
-- **Size:** 227 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/shell/NavigationProvider.kt`
+- **Size:** 227 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `NavItem` | enum | `` | ❌ missing |
-| `NavigationState` | class | `` | ❌ missing |
-| `AppNavigation` | class | `extends _$AppNavigation` | ❌ missing |
+| `NavItem` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt` |
+| `NavigationState` | class | `` | ✅ `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt` |
+| `AppNavigation` | class | `extends _$AppNavigation` | ✅ `app/src/main/java/com/looper/music/core/navigation/AppNavigation.kt` |
 
 - **enum `NavItem`** (22): `home`, `songs`, `albums`, `artists`, `playlists`, `search`, `favorites`, `recentlyPlayed`, `lyrics`, `settings`, `collectionDetail`, `queue`, `genres`, `folders`, `history`, `mostPlayed`, `downloads`, `smartCollections`, `library`, `analyze`, `settingsCategory`, `account`
 
@@ -205,13 +205,13 @@ When `settings.enableSlideGesture == true` (default):
 
 ### `lib/core/providers/player_expand_provider.dart`
 
-- **Size:** 43 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/shell/PlayerExpandProvider.kt`
+- **Size:** 43 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerState.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `PlayerArtworkRect` | class | `extends _$PlayerArtworkRect` | ❌ missing |
-| `PlayerCollapseTrigger` | class | `extends _$PlayerCollapseTrigger` | ❌ missing |
+| `PlayerArtworkRect` | class | `extends _$PlayerArtworkRect` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerState.kt` |
+| `PlayerCollapseTrigger` | class | `extends _$PlayerCollapseTrigger` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerState.kt` |
 
 
 ### `lib/core/utils/music_bar_motion_log.dart`
@@ -221,7 +221,7 @@ When `settings.enableSlideGesture == true` (default):
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MusicBarMotionLog` | class | `` | ❌ missing |
+| `MusicBarMotionLog` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/MusicBarMotionLog.kt` |
 | `_RecordedAction` | class | `` | — private, fold into owner |
 | `_ActiveMotion` | class | `` | — private, fold into owner |
 
@@ -332,7 +332,7 @@ L893   Colors.black.withValues( alpha: 0.95, )
 | `_BlurStyle` | typedef | `` | — private, fold into owner |
 | `_BlurredArtImage` | class | `extends StatefulWidget` | — private, fold into owner |
 | `_BlurredArtImageState` | class | `extends State<_BlurredArtImage> with SingleTickerProviderStateMixin` | — private, fold into owner |
-| `ArtAdjust` | typedef | `` | ❌ missing |
+| `ArtAdjust` | typedef | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/BlurredBackgroundArt.kt` |
 
 
 **Blur · gradient · shadow · shader effects** (3)
@@ -542,17 +542,17 @@ L102   borderRadius: BorderRadius.circular(AppRadius.xxs),
 
 ### `lib/ui/android/shell/music_bar/fluid_player_motion.dart`
 
-- **Size:** 402 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/shell/FluidPlayerMotion.kt`
+- **Size:** 402 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `FluidPlayerGeometry` | class | `` | ❌ missing |
-| `FluidSectionMotion` | class | `` | ❌ missing |
-| `FluidBarBlur` | class | `` | ❌ missing |
-| `FluidHorizontalSwipe` | class | `` | ❌ missing |
-| `FluidPlayerPanRecognizer` | class | `extends PanGestureRecognizer` | ❌ missing |
-| `FluidScrollKeepsDown` | class | `extends StatefulWidget` | ❌ missing |
+| `FluidPlayerGeometry` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
+| `FluidSectionMotion` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
+| `FluidBarBlur` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
+| `FluidHorizontalSwipe` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
+| `FluidPlayerPanRecognizer` | class | `extends PanGestureRecognizer` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
+| `FluidScrollKeepsDown` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/shell/musicbar/FluidPlayerMotion.kt` |
 | `_FluidScrollKeepsDownState` | class | `extends State<FluidScrollKeepsDown>` | — private, fold into owner |
 | `FluidSideSwipeRecognizer` | class | `extends HorizontalDragGestureRecognizer` | ❌ missing |
 

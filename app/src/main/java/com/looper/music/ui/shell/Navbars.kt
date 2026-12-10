@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,22 +37,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.R
 import com.looper.music.core.defaults.NavbarStyle
 import com.looper.music.core.motion.subtlePressScale
 import com.looper.music.core.navigation.RootTab
+import com.looper.music.core.theme.AppColors
+import com.looper.music.core.theme.AppCurves
 import com.looper.music.core.theme.AppDurations
 import com.looper.music.core.theme.AppFonts
 import com.looper.music.core.theme.AppIcons
+import com.looper.music.core.theme.AppRadius
+import com.looper.music.core.theme.AppSpacing
 import com.looper.music.core.theme.LooperAssetIcon
+import com.looper.music.core.theme.s
+import com.looper.music.core.theme.ts
 import com.looper.music.platform.TouchHaptics
 
 private fun iconForTab(tab: RootTab, active: Boolean): String {
@@ -67,11 +81,57 @@ private fun iconForTab(tab: RootTab, active: Boolean): String {
 }
 
 @Composable
+private fun labelForTab(tab: RootTab): String = when (tab) {
+    RootTab.Home -> stringResource(R.string.home)
+    RootTab.Search -> stringResource(R.string.search)
+    RootTab.Songs -> stringResource(R.string.songs)
+    RootTab.Library -> stringResource(R.string.library)
+}
+
+/**
+ * Renders a frosted/blurred background layer underneath crisp foreground content on API 31+,
+ * falling back cleanly to [fallbackColor] when blur is off or API < 31.
+ */
+@Composable
+private fun GlassBackdropSurface(
+    shape: Shape,
+    useBlur: Boolean,
+    blurSigma: Float,
+    blurFill: Color,
+    fallbackColor: Color,
+    borderColor: Color? = null,
+    borderWidth: Dp = 1.dp,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val activeBlur = useBlur && supportsPlatformBlur() && blurSigma > 0f
+    val fill = if (useBlur) blurFill else fallbackColor
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .then(
+                if (borderColor != null) Modifier.border(borderWidth, borderColor, shape)
+                else Modifier,
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (activeBlur) Modifier.blur(blurSigma.coerceIn(0f, 32f).dp) else Modifier)
+                .background(fill),
+        )
+        content()
+    }
+}
+
+@Composable
 fun LooperNavbar(
     style: NavbarStyle,
     selectedTab: RootTab,
     onSelectTab: (RootTab) -> Unit,
     blurEnabled: Boolean = true,
+    blurSigma: Float = kNavbarBlurIntensity,
     modifier: Modifier = Modifier,
 ) {
     val compact = isCompactShellHeight()
@@ -79,13 +139,17 @@ fun LooperNavbar(
 
     when (style) {
         NavbarStyle.Premium -> PremiumNavbar(selectedTab, onSelectTab, compact, modifier)
-        NavbarStyle.Classic -> ClassicNavbar(selectedTab, onSelectTab, compact, modifier)
-        NavbarStyle.Capsule -> CapsuleNavbar(selectedTab, onSelectTab, compact, shouldBlur, modifier)
-        NavbarStyle.Minimal -> MinimalNavbar(selectedTab, onSelectTab, compact, shouldBlur, modifier)
-        NavbarStyle.Dock -> DockNavbar(selectedTab, onSelectTab, compact, shouldBlur, modifier)
+        NavbarStyle.Classic -> ClassicNavbar(selectedTab, onSelectTab, compact, shouldBlur, blurSigma, modifier)
+        NavbarStyle.Capsule -> CapsuleNavbar(selectedTab, onSelectTab, compact, shouldBlur, blurSigma, modifier)
+        NavbarStyle.Minimal -> MinimalNavbar(selectedTab, onSelectTab, compact, shouldBlur, blurSigma, modifier)
+        NavbarStyle.Dock -> DockNavbar(selectedTab, onSelectTab, compact, shouldBlur, blurSigma, modifier)
     }
 }
 
+/**
+ * 01 · Premium navbar (`premium_navbar.dart`): transparent surface over bottom scrim,
+ * 4 tabs (`Home, Search, Songs, Library`).
+ */
 @Composable
 private fun PremiumNavbar(
     selectedTab: RootTab,
@@ -95,8 +159,8 @@ private fun PremiumNavbar(
 ) {
     val view = LocalView.current
     val tabs = RootTab.visibleTabs(NavbarStyle.Premium)
-    val iconSize = if (compact) 14.45.dp else 17.dp
-    val labelSize = if (compact) 10.2.sp else 11.9.sp
+    val iconSize = (if (compact) 17f else 20f).s
+    val labelSize = (if (compact) 12f else 14f).ts
 
     Row(
         modifier = modifier
@@ -114,25 +178,25 @@ private fun PremiumNavbar(
     ) {
         tabs.forEach { tab ->
             val active = tab == selectedTab
+            val label = labelForTab(tab)
             val tint by animateColorAsState(
                 targetValue = if (active) Color.White else Color(0xFF666666),
-                animationSpec = tween(AppDurations.short3),
+                animationSpec = tween(durationMillis = AppDurations.Medium1, easing = AppCurves.standard),
                 label = "premiumTint",
-            )
-            val iconScale by animateFloatAsState(
-                targetValue = if (active) 1.06f else 1f,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 460f),
-                label = "premiumScale",
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxHeight()
                     .subtlePressScale(pressedScale = 0.92f)
+                    .semantics { selected = active }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
+                        role = Role.Tab,
+                        onClickLabel = label,
                     ) {
-                        TouchHaptics.selection(view)
+                        TouchHaptics.tick(view)
                         onSelectTab(tab)
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,52 +206,69 @@ private fun PremiumNavbar(
                     assetPath = iconForTab(tab, active),
                     tint = tint,
                     size = iconSize,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    },
                 )
                 Spacer(Modifier.height(if (compact) 3.dp else 6.dp))
                 Text(
-                    text = tab.label,
+                    text = label,
                     fontFamily = AppFonts.family(AppFonts.JOST),
                     fontSize = labelSize,
+                    lineHeight = labelSize,
                     fontWeight = FontWeight.Medium,
                     color = tint,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
 }
 
+/**
+ * 02 · Classic navbar (`classic_navbar.dart`): 3 morphing pill tabs (`Home, Songs, Library`),
+ * `6.s` gaps, selected tab in its own pill with accent color.
+ */
 @Composable
 private fun ClassicNavbar(
     selectedTab: RootTab,
     onSelectTab: (RootTab) -> Unit,
     compact: Boolean,
+    shouldBlur: Boolean,
+    blurSigma: Float,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val primary = MaterialTheme.colorScheme.primary
+    val surfaceFallback = MaterialTheme.colorScheme.surfaceContainer
     val tabs = RootTab.visibleTabs(NavbarStyle.Classic) // Home, Songs, Library
-    val iconSize = if (compact) (19f * 0.78f * 0.85f).dp else (19f * 0.85f).dp
-    val fontSize = if (compact) (14f * 0.85f).sp else (17f * 0.85f).sp
-    val leftEnd = RoundedCornerShape(topStart = 36.dp, bottomStart = 36.dp, topEnd = 12.dp, bottomEnd = 12.dp)
-    val rightEnd = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 36.dp, bottomEnd = 36.dp)
-    val midShape = RoundedCornerShape(12.dp)
+    val iconSize = (if (compact) AppIcons.navbarIcon.value * 0.78f else AppIcons.navbarIcon.value).s
+    val fontSize = (if (compact) 14f else 17f).ts
+    val leftEnd = RoundedCornerShape(
+        topStart = AppRadius.x6l,
+        bottomStart = AppRadius.x6l,
+        topEnd = AppRadius.lg,
+        bottomEnd = AppRadius.lg,
+    )
+    val rightEnd = RoundedCornerShape(
+        topStart = AppRadius.lg,
+        bottomStart = AppRadius.lg,
+        topEnd = AppRadius.x6l,
+        bottomEnd = AppRadius.x6l,
+    )
+    val midShape = RoundedCornerShape(AppRadius.lg)
     val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
 
     @Composable
     fun NavItemContent(tab: RootTab, active: Boolean) {
+        val label = labelForTab(tab)
+        val targetColor = if (active) primary else Color.White.copy(alpha = 0.40f)
         val contentColor by animateColorAsState(
-            targetValue = if (active) primary else Color.White.copy(alpha = 0.40f),
-            animationSpec = tween(AppDurations.medium2),
+            targetValue = targetColor,
+            animationSpec = tween(durationMillis = AppDurations.medium2, easing = AppCurves.standard),
             label = "classicColor",
         )
         val iconScale by animateFloatAsState(
             targetValue = if (active) 1.05f else 1f,
-            animationSpec = tween(AppDurations.medium2),
+            animationSpec = tween(durationMillis = AppDurations.medium2, easing = AppCurves.standard),
             label = "classicScale",
         )
         Row(
@@ -204,16 +285,57 @@ private fun ClassicNavbar(
                     scaleY = iconScale
                 },
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AppSpacing.s8))
             Text(
-                text = tab.label,
+                text = label,
                 fontFamily = AppFonts.family(AppFonts.JOST),
                 fontSize = fontSize,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                 letterSpacing = 0.2.sp,
                 color = contentColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+
+    @Composable
+    fun ClassicPill(
+        shape: Shape,
+        isSelected: Boolean,
+        modifier: Modifier = Modifier,
+        onClick: (() -> Unit)? = null,
+        content: @Composable BoxScope.() -> Unit,
+    ) {
+        val blurFill = if (isSelected) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.05f)
+        val nonBlurFill = if (isSelected) AppColors.Grey1F else surfaceFallback
+        val baseMod = modifier
+            .fillMaxHeight()
+            .then(if (isSelected) Modifier.shadow(15.dp, shape, ambientColor = Color.Black.copy(alpha = 0.40f)) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .subtlePressScale(pressedScale = 0.95f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onClick,
+                        )
+                } else {
+                    Modifier
+                },
+            )
+        GlassBackdropSurface(
+            shape = shape,
+            useBlur = shouldBlur,
+            blurSigma = blurSigma,
+            blurFill = blurFill,
+            fallbackColor = nonBlurFill,
+            borderColor = Color.White.copy(alpha = 0.05f),
+            borderWidth = 0.8.dp,
+            modifier = baseMod,
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
         }
     }
 
@@ -228,96 +350,95 @@ private fun ClassicNavbar(
                 end = 16.dp,
                 bottom = if (compact) 8.dp else 16.dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy(5.1.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (selectedIndex) {
             0 -> {
-                // Home selected: Home isolated (flex 3), Songs + Library share pill (flex 6)
-                Box(
-                    modifier = Modifier
-                        .weight(3f)
-                        .fillMaxHeight()
-                        .clip(leftEnd)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.06f), leftEnd)
-                        .clickable {
-                            TouchHaptics.selection(view)
-                            onSelectTab(tabs[0])
-                        },
-                    contentAlignment = Alignment.Center,
+                ClassicPill(
+                    shape = leftEnd,
+                    isSelected = true,
+                    modifier = Modifier.weight(3f),
+                    onClick = {
+                        TouchHaptics.tick(view)
+                        onSelectTab(tabs[0])
+                    },
                 ) {
                     NavItemContent(tabs[0], active = true)
                 }
-                Row(
-                    modifier = Modifier
-                        .weight(6f)
-                        .fillMaxHeight()
-                        .clip(rightEnd)
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.06f), rightEnd),
-                    verticalAlignment = Alignment.CenterVertically,
+                ClassicPill(
+                    shape = rightEnd,
+                    isSelected = false,
+                    modifier = Modifier.weight(6f),
                 ) {
-                    for (idx in 1..2) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable {
-                                    TouchHaptics.selection(view)
-                                    onSelectTab(tabs[idx])
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            NavItemContent(tabs[idx], active = false)
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (idx in 1..2) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {
+                                        TouchHaptics.tick(view)
+                                        onSelectTab(tabs[idx])
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                NavItemContent(tabs[idx], active = false)
+                            }
                         }
                     }
                 }
             }
+
             2 -> {
-                // Library selected: Home + Songs share pill (flex 6), Library isolated (flex 3)
-                Row(
-                    modifier = Modifier
-                        .weight(6f)
-                        .fillMaxHeight()
-                        .clip(leftEnd)
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.06f), leftEnd),
-                    verticalAlignment = Alignment.CenterVertically,
+                ClassicPill(
+                    shape = leftEnd,
+                    isSelected = false,
+                    modifier = Modifier.weight(6f),
                 ) {
-                    for (idx in 0..1) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable {
-                                    TouchHaptics.selection(view)
-                                    onSelectTab(tabs[idx])
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            NavItemContent(tabs[idx], active = false)
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (idx in 0..1) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {
+                                        TouchHaptics.tick(view)
+                                        onSelectTab(tabs[idx])
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                NavItemContent(tabs[idx], active = false)
+                            }
                         }
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .weight(3f)
-                        .fillMaxHeight()
-                        .clip(rightEnd)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.06f), rightEnd)
-                        .clickable {
-                            TouchHaptics.selection(view)
-                            onSelectTab(tabs[2])
-                        },
-                    contentAlignment = Alignment.Center,
+                ClassicPill(
+                    shape = rightEnd,
+                    isSelected = true,
+                    modifier = Modifier.weight(3f),
+                    onClick = {
+                        TouchHaptics.tick(view)
+                        onSelectTab(tabs[2])
+                    },
                 ) {
                     NavItemContent(tabs[2], active = true)
                 }
             }
+
             else -> {
-                // Songs selected: all three stand alone (flex 3 each)
                 tabs.forEachIndexed { index, tab ->
                     val active = index == selectedIndex
                     val shape = when (index) {
@@ -325,18 +446,14 @@ private fun ClassicNavbar(
                         tabs.lastIndex -> rightEnd
                         else -> midShape
                     }
-                    Box(
-                        modifier = Modifier
-                            .weight(3f)
-                            .fillMaxHeight()
-                            .clip(shape)
-                            .background(Color.White.copy(alpha = if (active) 0.08f else 0.05f))
-                            .border(0.8.dp, Color.White.copy(alpha = 0.06f), shape)
-                            .clickable {
-                                TouchHaptics.selection(view)
-                                onSelectTab(tab)
-                            },
-                        contentAlignment = Alignment.Center,
+                    ClassicPill(
+                        shape = shape,
+                        isSelected = active,
+                        modifier = Modifier.weight(3f),
+                        onClick = {
+                            TouchHaptics.tick(view)
+                            onSelectTab(tab)
+                        },
                     ) {
                         NavItemContent(tab, active = active)
                     }
@@ -346,17 +463,23 @@ private fun ClassicNavbar(
     }
 }
 
+/**
+ * 03 · Floating Capsule navbar (`capsule_navbar.dart`): dark `#0A0A0A` pill with `#1F1F1F`
+ * active tab pill that expands its flex (2.2 vs 1.0) to reveal the label.
+ */
 @Composable
 private fun CapsuleNavbar(
     selectedTab: RootTab,
     onSelectTab: (RootTab) -> Unit,
     compact: Boolean,
     shouldBlur: Boolean,
+    blurSigma: Float,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val tabs = RootTab.visibleTabs(NavbarStyle.Capsule)
     val pillH = if (compact) 52.dp else 60.dp
+    val pillShape = RoundedCornerShape(AppRadius.x4l)
 
     Box(
         modifier = modifier
@@ -371,72 +494,96 @@ private fun CapsuleNavbar(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        GlassBackdropSurface(
+            shape = pillShape,
+            useBlur = shouldBlur,
+            blurSigma = blurSigma,
+            blurFill = Color(0x990A0A0A),
+            fallbackColor = AppColors.Grey0A,
+            borderColor = Color.White.copy(alpha = 0.07f),
+            borderWidth = 1.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(pillH)
-                .shadow(30.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.80f))
-                .clip(RoundedCornerShape(28.dp))
-                .background(if (shouldBlur) Color(0x990A0A0A) else Color(0xFF0A0A0A))
-                .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(28.dp))
-                .padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .shadow(
+                    elevation = 30.dp,
+                    shape = pillShape,
+                    ambientColor = Color.Black.copy(alpha = 0.80f),
+                    spotColor = Color.Black.copy(alpha = 0.80f),
+                ),
         ) {
-            tabs.forEach { tab ->
-                val active = tab == selectedTab
-                val weight by animateFloatAsState(
-                    targetValue = if (active) 2.2f else 1.0f,
-                    animationSpec = tween(AppDurations.medium3),
-                    label = "capsuleWeight",
-                )
-                val tint by animateColorAsState(
-                    targetValue = if (active) Color.White else Color(0xFF6B6B6B),
-                    animationSpec = tween(AppDurations.short4),
-                    label = "capsuleTint",
-                )
-                val pillColor by animateColorAsState(
-                    targetValue = if (active) Color(0xFF1F1F1F) else Color.Transparent,
-                    animationSpec = tween(AppDurations.short4),
-                    label = "capsuleBg",
-                )
-                Row(
-                    modifier = Modifier
-                        .weight(weight)
-                        .fillMaxHeight()
-                        .subtlePressScale(pressedScale = 0.94f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(pillColor)
-                        .animateContentSize(animationSpec = tween(AppDurations.medium3))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            TouchHaptics.selection(view)
-                            onSelectTab(tab)
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LooperAssetIcon(
-                        assetPath = iconForTab(tab, active),
-                        tint = tint,
-                        size = 20.dp,
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(AppSpacing.s6),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEach { tab ->
+                    val active = tab == selectedTab
+                    val label = labelForTab(tab)
+                    val weight by animateFloatAsState(
+                        targetValue = if (active) 2.2f else 1.0f,
+                        animationSpec = tween(AppDurations.medium3, easing = AppCurves.standard),
+                        label = "capsuleWeight",
                     )
-                    AnimatedVisibility(
-                        visible = active,
-                        enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.9f),
-                        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.9f),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                text = tab.label,
-                                fontFamily = AppFonts.family(AppFonts.JOST),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                maxLines = 1,
+                    val tint by animateColorAsState(
+                        targetValue = if (active) Color.White else Color(0xFF6B6B6B),
+                        animationSpec = tween(AppDurations.medium1, easing = AppCurves.standard),
+                        label = "capsuleTint",
+                    )
+                    val pillColor by animateColorAsState(
+                        targetValue = if (active) AppColors.Grey1F else Color.Transparent,
+                        animationSpec = tween(AppDurations.medium1, easing = AppCurves.standard),
+                        label = "capsuleBg",
+                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(weight)
+                            .fillMaxHeight()
+                            .subtlePressScale(pressedScale = 0.94f)
+                            .clip(RoundedCornerShape(AppRadius.xxxl))
+                            .background(pillColor)
+                            .animateContentSize(
+                                animationSpec = tween(AppDurations.medium3, easing = AppCurves.standard),
                             )
+                            .semantics { selected = active }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClickLabel = label,
+                            ) {
+                                TouchHaptics.tick(view)
+                                onSelectTab(tab)
+                            },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LooperAssetIcon(
+                            assetPath = iconForTab(tab, active),
+                            tint = tint,
+                            size = 20.dp,
+                        )
+                        AnimatedVisibility(
+                            visible = active,
+                            enter = fadeIn(tween(180, easing = AppCurves.standard)) +
+                                scaleIn(tween(180, easing = AppCurves.standard), initialScale = 0.9f),
+                            exit = fadeOut(tween(120, easing = AppCurves.exit)) +
+                                scaleOut(tween(120, easing = AppCurves.exit), targetScale = 0.9f),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(AppSpacing.s8))
+                                Text(
+                                    text = label,
+                                    fontFamily = AppFonts.family(AppFonts.JOST),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -445,100 +592,124 @@ private fun CapsuleNavbar(
     }
 }
 
+/**
+ * 04 · Minimal Line navbar (`minimal_navbar.dart`): 1dp hairline across top, icons only with
+ * an animated `16x3.dp` white indicator bar under the active tab.
+ */
 @Composable
 private fun MinimalNavbar(
     selectedTab: RootTab,
     onSelectTab: (RootTab) -> Unit,
     compact: Boolean,
     shouldBlur: Boolean,
+    blurSigma: Float,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val tabs = RootTab.visibleTabs(NavbarStyle.Minimal)
 
-    Column(
+    GlassBackdropSurface(
+        shape = RectangleShape,
+        useBlur = shouldBlur,
+        blurSigma = blurSigma,
+        blurFill = Color.Black.copy(alpha = 0.45f),
+        fallbackColor = Color.Transparent,
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .height(navbarHeight(NavbarStyle.Minimal, compact))
-            .background(if (shouldBlur) Color(0x73000000) else Color.Transparent),
+            .height(navbarHeight(NavbarStyle.Minimal, compact)),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.06f)),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = 24.dp,
-                    top = if (compact) 6.dp else 14.dp,
-                    end = 24.dp,
-                    bottom = if (compact) 6.dp else 20.dp,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            tabs.forEach { tab ->
-                val active = tab == selectedTab
-                val tint by animateColorAsState(
-                    targetValue = if (active) Color.White else Color(0xFF5C5C5C),
-                    animationSpec = tween(AppDurations.short3),
-                    label = "minimalTint",
-                )
-                val dotColor by animateColorAsState(
-                    targetValue = if (active) Color.White else Color.Transparent,
-                    animationSpec = tween(AppDurations.short4),
-                    label = "minimalDot",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .subtlePressScale(pressedScale = 0.92f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            TouchHaptics.selection(view)
-                            onSelectTab(tab)
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    LooperAssetIcon(
-                        assetPath = iconForTab(tab, active),
-                        tint = tint,
-                        size = 23.dp,
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.06f)),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = 24.dp,
+                        top = if (compact) 6.dp else 14.dp,
+                        end = 24.dp,
+                        bottom = if (compact) 6.dp else 20.dp,
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEach { tab ->
+                    val active = tab == selectedTab
+                    val label = labelForTab(tab)
+                    val tint by animateColorAsState(
+                        targetValue = if (active) Color.White else Color(0xFF5C5C5C),
+                        animationSpec = tween(AppDurations.medium2, easing = AppCurves.standard),
+                        label = "minimalTint",
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Box(
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (active) 16.dp else 0.dp,
+                        animationSpec = tween(AppDurations.medium2, easing = AppCurves.standard),
+                        label = "minimalPillWidth",
+                    )
+                    Column(
                         modifier = Modifier
-                            .width(16.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(dotColor),
-                    )
+                            .weight(1f)
+                            .height(48.dp)
+                            .subtlePressScale(pressedScale = 0.92f)
+                            .semantics { selected = active }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClickLabel = label,
+                            ) {
+                                TouchHaptics.tick(view)
+                                onSelectTab(tab)
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        LooperAssetIcon(
+                            assetPath = iconForTab(tab, active),
+                            tint = tint,
+                            size = 23.dp,
+                        )
+                        Spacer(Modifier.height(AppSpacing.s8))
+                        Box(
+                            modifier = Modifier
+                                .width(pillWidth)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(AppRadius.xxs))
+                                .background(Color.White),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * 05 · Dock navbar (`dock_navbar.dart`): 70dp `#181819` pill, 21dp from the sides, four icon-only
+ * tabs and a white-15% (`#D9D9D9 @ 0.15`) highlight (`slotW + 6.dp` wide) that slides behind
+ * the active tab in `320ms`.
+ */
 @Composable
 private fun DockNavbar(
     selectedTab: RootTab,
     onSelectTab: (RootTab) -> Unit,
     compact: Boolean,
     shouldBlur: Boolean,
+    blurSigma: Float,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val tabs = RootTab.visibleTabs(NavbarStyle.Dock)
     val pillH = if (compact) 54.dp else 70.dp
     val highlightH = if (compact) 40.dp else 51.dp
+    val iconSize = if (compact) 19.dp else 22.dp
     val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+    val pillShape = RoundedCornerShape(pillH / 2f)
 
     Box(
         modifier = modifier
@@ -553,61 +724,73 @@ private fun DockNavbar(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        BoxWithConstraints(
+        GlassBackdropSurface(
+            shape = pillShape,
+            useBlur = shouldBlur,
+            blurSigma = blurSigma,
+            blurFill = Color(0xCC181819),
+            fallbackColor = AppColors.Grey18,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(pillH)
-                .clip(RoundedCornerShape(pillH / 2f))
-                .background(if (shouldBlur) Color(0xCC181819) else Color(0xFF181818))
-                .padding(horizontal = 14.5.dp),
+                .height(pillH),
         ) {
-            val slotW = maxWidth / tabs.size
-            val offsetX: Dp by animateDpAsState(
-                targetValue = slotW * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
-                label = "dockSlide",
-            )
-
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = offsetX)
-                    .width(slotW)
-                    .height(highlightH)
-                    .clip(RoundedCornerShape(highlightH / 2f))
-                    .background(Color(0xFFD9D9D9).copy(alpha = 0.15f)),
-            )
-
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxSize()
+                    .padding(horizontal = 14.5.dp),
             ) {
-                tabs.forEach { tab ->
-                    val active = tab == selectedTab
-                    val tint by animateColorAsState(
-                        targetValue = if (active) Color.White else Color.White.copy(alpha = 0.30f),
-                        animationSpec = tween(AppDurations.short4),
-                        label = "dockTint",
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .subtlePressScale(pressedScale = 0.90f)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                TouchHaptics.selection(view)
-                                onSelectTab(tab)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LooperAssetIcon(
-                            assetPath = iconForTab(tab, active),
-                            tint = tint,
-                            size = if (compact) 19.dp else 22.dp,
+                val slotW = maxWidth / tabs.size
+                val offsetX: Dp by animateDpAsState(
+                    targetValue = slotW * selectedIndex - 3.dp,
+                    animationSpec = tween(durationMillis = 320, easing = AppCurves.standard),
+                    label = "dockSlide",
+                )
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = offsetX)
+                        .width(slotW + 6.dp)
+                        .height(highlightH)
+                        .clip(RoundedCornerShape(highlightH / 2f))
+                        .background(AppColors.GreyD9.copy(alpha = 0.15f)),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val active = tab == selectedTab
+                        val label = labelForTab(tab)
+                        val tint by animateColorAsState(
+                            targetValue = if (active) Color.White else Color.White.copy(alpha = 0.30f),
+                            animationSpec = tween(AppDurations.short4, easing = AppCurves.standard),
+                            label = "dockTint",
                         )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .subtlePressScale(pressedScale = 0.90f)
+                                .semantics { selected = active }
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClickLabel = label,
+                                ) {
+                                    TouchHaptics.tick(view)
+                                    onSelectTab(tab)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LooperAssetIcon(
+                                assetPath = iconForTab(tab, active),
+                                tint = tint,
+                                size = iconSize,
+                            )
+                        }
                     }
                 }
             }
