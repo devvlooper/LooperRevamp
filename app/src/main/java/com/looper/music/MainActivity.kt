@@ -19,15 +19,18 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.looper.music.core.services.OrientationPolicy
+import com.looper.music.data.scanner.MediaStoreWriteService
 import com.looper.music.platform.InAppUpdater
 import com.looper.music.platform.MicrogAuth
 import com.looper.music.playback.PlaybackActionDispatcher
 import com.looper.music.ui.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var mediaStoreWriteService: MediaStoreWriteService
     private val viewModel: MainViewModel by viewModels()
     private var hasAudioPermission by mutableStateOf(false)
 
@@ -58,7 +61,9 @@ class MainActivity : ComponentActivity() {
     private val mediaStoreConsentLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
-        if (result.resultCode == RESULT_OK) {
+        val granted = result.resultCode == RESULT_OK
+        mediaStoreWriteService.onConsentResult(granted)
+        if (granted) {
             viewModel.refreshLibrary()
         }
     }
@@ -79,6 +84,12 @@ class MainActivity : ComponentActivity() {
         hasAudioPermission = checkAudioPermission()
         if (hasAudioPermission) {
             viewModel.refreshLibrary()
+        }
+
+        lifecycleScope.launch {
+            mediaStoreWriteService.consentRequests.collect { sender ->
+                mediaStoreConsentLauncher.launch(IntentSenderRequest.Builder(sender).build())
+            }
         }
 
         lifecycleScope.launch {

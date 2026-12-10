@@ -1613,4 +1613,5 @@
     <string name="sendDislikesToYouTubeDesc">Tell YouTube when you tap Not interested on a song</string>
     <string name="pendingSyncChanges">%1$s pending YouTube changes</string>
     <string name="tapToSyncNow">Tap to sync now</string>
+    <string name="onlineMusicTurnedOff">Online music is turned off</string>
 </resources>

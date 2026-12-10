@@ -622,11 +622,47 @@ fun LooperApp(
                                                     viewModel = viewModel,
                                                     onOpenSearch = ::openSearch,
                                                     onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenAccount = { push(PushRoute.AccountSettings) },
                                                     onOpenSongsTab = { selectTab(RootTab.Songs) },
                                                     onOpenAnalyze = { push(PushRoute.Analyze) },
                                                     onOpenCollection = { type, id ->
                                                         push(PushRoute.CollectionDetail(type, id))
                                                     },
+                                                    onOpenPlaylists = { push(PushRoute.Playlists) },
+                                                    onOpenAlbums = { push(PushRoute.Albums) },
+                                                    onOpenArtists = { push(PushRoute.Artists) },
+                                                    onOpenGenres = { push(PushRoute.Genres) },
+                                                    onOpenHistory = { push(PushRoute.RecentlyPlayed) },
+                                                    onOpenOnlineSettings = {
+                                                        push(
+                                                            PushRoute.SettingsCategory(
+                                                                categoryId = "online",
+                                                                categoryTitle = context.getString(R.string.catNetwork),
+                                                            ),
+                                                        )
+                                                    },
+                                                    onOpenOnlineViewAll = { shelf ->
+                                                        val items = shelf.songs.map { s ->
+                                                            OnlineShelfItemUi(
+                                                                id = s.videoId,
+                                                                title = s.title,
+                                                                subtitle = s.artist.orEmpty(),
+                                                                artworkUrl = s.thumbnail,
+                                                            )
+                                                        } + shelf.collections.map { c ->
+                                                            OnlineShelfItemUi(
+                                                                id = c.browseId,
+                                                                title = c.title,
+                                                                subtitle = c.subtitle.orEmpty(),
+                                                                artworkUrl = c.thumbnail,
+                                                            )
+                                                        }
+                                                        push(PushRoute.OnlineViewAll(title = shelf.title, items = items))
+                                                    },
+                                                    onReorderActiveChanged = { cancel ->
+                                                        activeSelectionOrReorderCancel = cancel
+                                                    },
+                                                    snackbarHostState = snackbarHostState,
                                                 )
                                                 RootTab.Search -> SearchScreen(
                                                     viewModel = viewModel,
@@ -643,6 +679,9 @@ fun LooperApp(
                                                     },
                                                     onOpenSongInfo = { song ->
                                                         push(PushRoute.SongInfo(song))
+                                                    },
+                                                    onOpenEqualizer = {
+                                                        push(PushRoute.Equalizer)
                                                     },
                                                 )
                                                 RootTab.Library -> LibraryScreen(

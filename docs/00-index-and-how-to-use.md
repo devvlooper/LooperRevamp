@@ -46,8 +46,8 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [05](05-common-widgets-and-building-blocks.md) Common widgets & building blocks | 29 | 3,388 | 34 | 34 | 7 | 24 | 133 | 15 |
 | [06](06-shell-navigation-navbars-and-music-bar.md) Shell, navigation, 5 navbars, 4 music bars & fluid player | 19 | 6,241 | 27 | 23 | 26 | 56 | 152 | 25 |
 | [07](07-welcome-onboarding-and-first-scan.md) Welcome, onboarding, taste setup & first scan | 6 | 2,967 | 14 | 14 | 4 | 22 | 120 | 38 |
-| [08](08-home-tab.md) Home tab | 8 | 3,591 | 12 | 5 | 21 | 30 | 187 | 37 |
-| [09](09-songs-tab.md) Songs tab | 5 | 1,608 | 6 | 2 | 1 | 8 | 84 | 27 |
+| [08](08-home-tab.md) Home tab | 8 | 3,591 | 12 | 12 | 21 | 30 | 187 | 37 |
+| [09](09-songs-tab.md) Songs tab | 5 | 1,608 | 6 | 6 | 1 | 8 | 84 | 27 |
 | [10](10-library-tab-collections-and-playlists.md) Library tab, categories, collection detail, playlists & queue view | 26 | 9,696 | 40 | 13 | 12 | 16 | 481 | 121 |
 | [11](11-search-tab.md) Search tab | 15 | 3,299 | 6 | 2 | 0 | 10 | 214 | 71 |
 | [12](12-now-playing-player.md) Now Playing: every player style, background, shader, visualizer & control | 35 | 20,189 | 57 | 22 | 79 | 144 | 1203 | 143 |
@@ -58,12 +58,12 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [17](17-crossmix-transitions.md) Crossmix transitions | 6 | 1,331 | 10 | 10 | 0 | 22 | 0 | 0 |
 | [18](18-database-models-storage-and-backup.md) Database models, local storage, backup & import/export | 7 | 1,732 | 13 | 4 | 0 | 0 | 18 | 26 |
 | [19](19-library-scanning-artwork-and-metadata.md) Library scanning, artwork & metadata writing | 12 | 2,176 | 8 | 8 | 0 | 10 | 0 | 0 |
-| [20](20-online-youtube-music.md) Online: YouTube Music (InnerTube), feeds, taste & online screens | 29 | 16,810 | 101 | 51 | 10 | 59 | 428 | 131 |
+| [20](20-online-youtube-music.md) Online: YouTube Music (InnerTube), feeds, taste & online screens | 29 | 16,810 | 101 | 63 | 10 | 59 | 428 | 131 |
 | [21](21-microg-google-account-auth.md) microG / Google account auth | 9 | 942 | 12 | 7 | 0 | 4 | 28 | 32 |
 | [22](22-external-sources.md) External music sources | 28 | 6,007 | 61 | 33 | 0 | 29 | 68 | 0 |
 | [23](23-song-info-audio-analysis-and-animated-artwork.md) Song info, audio analysis & animated artwork | 12 | 4,964 | 19 | 16 | 8 | 38 | 109 | 56 |
 | [24](24-analyze-listening-insights.md) Analyze: listening insights dashboard | 14 | 2,888 | 23 | 16 | 4 | 23 | 233 | 44 |
-| [25](25-bottom-sheets-dialogs-and-shared-android-widgets.md) Bottom sheets, dialogs & shared Android widgets | 21 | 8,129 | 38 | 12 | 11 | 37 | 741 | 158 |
+| [25](25-bottom-sheets-dialogs-and-shared-android-widgets.md) Bottom sheets, dialogs & shared Android widgets | 21 | 8,129 | 38 | 15 | 11 | 37 | 741 | 158 |
 | [26](26-settings-model-defaults-and-visibility.md) Settings model: every field, default & visibility rule | 7 | 2,278 | 21 | 19 | 0 | 1 | 5 | 20 |
 | [27](27-settings-screens-tiles-and-search.md) Settings UI: categories, every tile, pickers, previews & search | 29 | 14,415 | 176 | 8 | 16 | 42 | 1020 | 688 |
 | [28](28-android-platform-native-widgets-and-updates.md) Android platform: native code, home-screen widgets, QuickPlay, updates & system UI | 7 | 1,016 | 13 | 8 | 0 | 6 | 7 | 8 |
@@ -73,4 +73,4 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [32](32-index-motion-durations-curves-springs-haptics.md) Index: every duration, curve, spring, tween & haptic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [33](33-index-network-storage-keys-and-channels.md) Index: network endpoints, storage keys & platform channels | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [34](34-verification-qa-and-acceptance.md) Verification, QA & acceptance gate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **446** | **147,327** | **847** | **413** | **234** | **833** | **6800** | **1957** |
+| **Total** | **446** | **147,327** | **847** | **439** | **234** | **833** | **6800** | **1957** |

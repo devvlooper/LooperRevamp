@@ -9,7 +9,7 @@
 Songs list, song tile, sort sheet, large tab header, shuffle button and multi-select.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/screens/songs`
-- **Source files:** 5 (1,608 lines) · **Public declarations found in Kotlin:** 2/6
+- **Source files:** 5 (1,608 lines) · **Public declarations found in Kotlin:** 6/6
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -36,10 +36,10 @@ Songs list, song tile, sort sheet, large tab header, shuffle button and multi-se
 
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
-| `lib/features/library/presentation/widgets/songs/song_tile.dart` | 496 | ❌ missing |
-| `lib/features/library/presentation/widgets/songs/songs_list.dart` | 557 | ❌ missing |
+| `lib/features/library/presentation/widgets/songs/song_tile.dart` | 496 | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/SongTile.kt` |
+| `lib/features/library/presentation/widgets/songs/songs_list.dart` | 557 | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/SongsList.kt` |
 | `lib/features/library/presentation/widgets/songs/sort_bottom_sheet.dart` | 96 | — (no public declaration) |
-| `lib/ui/android/tabs/songs/android_songs_tab.dart` | 228 | ❌ missing |
+| `lib/ui/android/tabs/songs/android_songs_tab.dart` | 228 | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/AndroidSongsTab.kt` |
 | `lib/ui/android/widgets/large_tab_header.dart` | 231 | ✅ `app/src/main/java/com/looper/music/ui/components/LargeTabHeader.kt` |
 
 ## 5. File-by-file inventory
@@ -51,7 +51,7 @@ Songs list, song tile, sort sheet, large tab header, shuffle button and multi-se
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `SongTile` | class | `extends ConsumerWidget` | ❌ missing |
+| `SongTile` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/SongTile.kt` |
 | `_SongTileBouncyTap` | class | `extends StatefulWidget` | — private, fold into owner |
 | `_SongTileBouncyTapState` | class | `extends State<_SongTileBouncyTap> with SingleTickerProviderStateMixin` | — private, fold into owner |
 
@@ -119,7 +119,7 @@ L396   color: Colors.grey,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `SongsList` | class | `extends ConsumerStatefulWidget` | ❌ missing |
+| `SongsList` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/SongsList.kt` |
 | `_SongsListState` | class | `extends ConsumerState<SongsList>` | — private, fold into owner |
 | `_RowReveal` | class | `extends StatefulWidget` | — private, fold into owner |
 | `_RowRevealState` | class | `extends State<_RowReveal> with SingleTickerProviderStateMixin` | — private, fold into owner |
@@ -190,7 +190,7 @@ L59    borderRadius: BorderRadius.circular(AppRadius.ml),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AndroidSongsTab` | class | `extends ConsumerStatefulWidget` | ❌ missing |
+| `AndroidSongsTab` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/AndroidSongsTab.kt` |
 | `_AndroidSongsTabState` | class | `extends ConsumerState<AndroidSongsTab>` | — private, fold into owner |
 
 - **Strings (l10n key → English):** `noSongsFound` “No songs found”; `allSongsEyebrow` “All”; `songs` “Songs”
@@ -225,7 +225,7 @@ L215   width: 40,
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `LargeTabHeader` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/LargeTabHeader.kt` |
-| `RoundIconButton` | class | `extends StatelessWidget` | ❌ missing |
+| `RoundIconButton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/LargeTabHeader.kt` |
 | `TabHeaderFade` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/LargeTabHeader.kt` |
 | `_TabHeaderFadeState` | class | `extends ConsumerState<TabHeaderFade>` | — private, fold into owner |
 

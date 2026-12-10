@@ -9,7 +9,7 @@
 App bottom sheet chrome (backdrop blur, drag handle), every sheet (song options, add to playlist, edit song/album/artist, sort menu, sleep timer, APK update, support us, queue, song details) and the shared Android widgets (premium section, empty/loading views, skeletons, enrichment indicator, dice button).
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/sheets`
-- **Source files:** 21 (8,129 lines) · **Public declarations found in Kotlin:** 12/38
+- **Source files:** 21 (8,129 lines) · **Public declarations found in Kotlin:** 15/38
 
 ## 2. Porting rules for this area
 
@@ -219,7 +219,7 @@ L159   color: Colors.white.withValues(alpha: 0.06),
 | `HomeHeaderSkeleton` | class | `extends StatelessWidget` | ❌ missing |
 | `OnlineMoodChipsSkeleton` | class | `extends StatelessWidget` | ❌ missing |
 | `OnlineCardSkeleton` | class | `extends StatelessWidget` | ❌ missing |
-| `OnlineShelfSkeleton` | class | `extends StatelessWidget` | ❌ missing |
+| `OnlineShelfSkeleton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `OnlineArtistsForYouSkeleton` | class | `extends StatelessWidget` | ❌ missing |
 | `QuickPicksSkeleton` | class | `extends StatelessWidget` | ❌ missing |
 | `OfflineCardRowSkeleton` | class | `extends StatelessWidget` | ❌ missing |
@@ -227,8 +227,8 @@ L159   color: Colors.white.withValues(alpha: 0.06),
 | `OfflineHomeSkeleton` | class | `extends StatelessWidget` | ❌ missing |
 | `HomeSkeleton` | class | `extends ConsumerWidget` | ❌ missing |
 | `SongsSkeleton` | class | `extends StatelessWidget` | ❌ missing |
-| `SongRowSkeleton` | class | `extends StatelessWidget` | ❌ missing |
-| `HomeCardRowSkeleton` | class | `extends StatelessWidget` | ❌ missing |
+| `SongRowSkeleton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/songs/SongsList.kt` |
+| `HomeCardRowSkeleton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeSections.kt` |
 | `LoadStateSwitcher` | class | `extends StatelessWidget` | ❌ missing |
 
 
