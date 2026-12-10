@@ -1,60 +1,82 @@
 package com.looper.music.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.core.theme.AppFonts
+import com.looper.music.core.theme.AppRadius
+import com.looper.music.core.theme.AppSpacing
 import com.looper.music.data.db.SongEntity
+import com.looper.music.platform.TouchHaptics
 
 @Composable
 fun RecentSongPills(
     songs: List<SongEntity>,
     onSongClick: (SongEntity) -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
+    currentSongId: Long? = null,
+    isPlaying: Boolean = false,
 ) {
     if (songs.isEmpty()) return
-    val topRow = songs.filterIndexed { idx, _ -> idx % 2 == 0 }
-    val bottomRow = songs.filterIndexed { idx, _ -> idx % 2 == 1 }
+    val row1Songs = songs.filterIndexed { idx, _ -> idx % 2 == 0 }
+    val row2Songs = songs.filterIndexed { idx, _ -> idx % 2 == 1 }
+    val hasTwoRows = songs.size > 1
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
+            .height(if (hasTwoRows) 100.dp else 50.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                topRow.forEach { song ->
-                    RecentSongPillItem(song = song, onClick = { onSongClick(song) })
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = horizontalPadding),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.s8)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    row1Songs.forEach { song ->
+                        RecentSongPillItem(
+                            song = song,
+                            isCurrent = song.id == currentSongId,
+                            isPlaying = isPlaying && song.id == currentSongId,
+                            onClick = { onSongClick(song) },
+                        )
+                    }
                 }
-            }
-            if (bottomRow.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    bottomRow.forEach { song ->
-                        RecentSongPillItem(song = song, onClick = { onSongClick(song) })
+                if (hasTwoRows) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        row2Songs.forEach { song ->
+                            RecentSongPillItem(
+                                song = song,
+                                isCurrent = song.id == currentSongId,
+                                isPlaying = isPlaying && song.id == currentSongId,
+                                onClick = { onSongClick(song) },
+                            )
+                        }
                     }
                 }
             }
@@ -65,32 +87,45 @@ fun RecentSongPills(
 @Composable
 private fun RecentSongPillItem(
     song: SongEntity,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .widthIn(max = 220.dp)
-            .clip(RoundedCornerShape(36.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(0.8.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(36.dp))
-            .clickable(onClick = onClick)
-            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ArtworkBox(
-            artPath = song.artPath,
-            contentDescription = song.title,
-            size = 24.dp,
-            cornerRadius = 12.dp,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = song.title,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    val view = LocalView.current
+    Box(modifier = Modifier.padding(end = AppSpacing.s8)) {
+        PremiumSection(
+            borderRadius = RoundedCornerShape(AppRadius.x6l),
+            useCenter = false,
+            onTap = {
+                TouchHaptics.light(view)
+                onClick()
+            },
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 240.dp)
+                    .padding(horizontal = AppSpacing.s12, vertical = AppSpacing.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SongArtwork(
+                    artPath = song.artPath,
+                    isCurrent = isCurrent,
+                    isPlaying = isPlaying,
+                    size = 24.dp,
+                    borderRadius = RoundedCornerShape(AppRadius.xs),
+                    indicatorSize = 16.dp,
+                )
+                Spacer(Modifier.width(AppSpacing.s6))
+                Text(
+                    text = song.title,
+                    fontFamily = AppFonts.family(AppFonts.JOST),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

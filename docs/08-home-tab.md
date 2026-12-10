@@ -9,7 +9,7 @@
 Home hero cards, top bar, ordered sections (`defaultHomeSectionOrder`), hold-to-bloom reorder, genre cards, recent pills, home design kit, and the online shelves shown on Home.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/screens/home`
-- **Source files:** 8 (3,591 lines) · **Public declarations found in Kotlin:** 5/12
+- **Source files:** 8 (3,591 lines) · **Public declarations found in Kotlin:** 12/12
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -76,14 +76,14 @@ Render strictly in `settings.homeSectionOrder` (default: `['quick_picks', 'onlin
 
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
-| `lib/ui/android/tabs/home/android_home_tab.dart` | 933 | ❌ missing |
-| `lib/ui/android/tabs/home/hold_bloom.dart` | 172 | ❌ missing |
+| `lib/ui/android/tabs/home/android_home_tab.dart` | 933 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/AndroidHomeTab.kt` |
+| `lib/ui/android/tabs/home/hold_bloom.dart` | 172 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HoldBloom.kt` |
 | `lib/ui/android/tabs/home/home_hero.dart` | 1099 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeHero.kt` |
 | `lib/ui/android/tabs/home/home_reorder.dart` | 341 | — (no public declaration) |
 | `lib/ui/android/tabs/home/home_sections.dart` | 402 | — (no public declaration) |
 | `lib/ui/android/widgets/genre_card.dart` | 173 | ✅ `app/src/main/java/com/looper/music/ui/components/GenreCard.kt` |
 | `lib/ui/android/widgets/recent_song_pills.dart` | 110 | ✅ `app/src/main/java/com/looper/music/ui/components/RecentSongPills.kt` |
-| `lib/ui/widgets/common/home_design_kit.dart` | 361 | ❌ missing |
+| `lib/ui/widgets/common/home_design_kit.dart` | 361 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
 
 ## 5. File-by-file inventory
 
@@ -94,7 +94,7 @@ Render strictly in `settings.homeSectionOrder` (default: `['quick_picks', 'onlin
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AndroidHomeTab` | class | `extends ConsumerStatefulWidget` | ❌ missing |
+| `AndroidHomeTab` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/AndroidHomeTab.kt` |
 | `_AndroidHomeTabState` | class | `extends ConsumerState<AndroidHomeTab> with TickerProviderStateMixin` | — private, fold into owner |
 
 - **Strings (l10n key → English):** `unknown` “Unknown”; `noSongsFound` “No songs found”; `homePicksLabel` “Picks”; `homeForYou` “For You”; `playAll` “Play All”; `songs` “Songs”; `library` “Library”; `homeYourOwn` “Your Own”; `viewAll` “View All”; `artists` “Artists”; `albums` “Albums”; `genres` “Genres”; `recentPlayed` “Recent Played”; `onlineLoadFailed` “Couldn't load online music. Tap Refresh to try again.”
@@ -147,7 +147,7 @@ L842   orderedSlivers.add(const SliverToBoxAdapter(child: SizedBox(height: 200))
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `HoldDrop` | class | `extends StatelessWidget` | ❌ missing |
+| `HoldDrop` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HoldBloom.kt` |
 | `_DropPainter` | class | `extends CustomPainter` | — private, fold into owner |
 
 
@@ -188,7 +188,7 @@ L160   )!.withValues(alpha: 0.9 * strength),
 | `_TickerModeReporterState` | class | `extends State<_TickerModeReporter>` | — private, fold into owner |
 | `_DiceButton` | class | `extends StatefulWidget` | — private, fold into owner |
 | `_DiceButtonState` | class | `extends State<_DiceButton> with TickerProviderStateMixin` | — private, fold into owner |
-| `HomeTopBar` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeSections.kt` |
+| `HomeTopBar` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeHero.kt` |
 | `_HeaderRow` | class | `extends ConsumerWidget` | — private, fold into owner |
 | `_HeroPage` | class | `extends StatelessWidget` | — private, fold into owner |
 | `_PlayPill` | class | `extends StatelessWidget` | — private, fold into owner |
@@ -502,12 +502,12 @@ L99    fontWeight: FontWeight.w500,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `HomeIcons` | class | `` | ❌ missing |
-| `HomeRoundButton` | class | `extends StatelessWidget` | ❌ missing |
-| `HomeViewAllPill` | class | `extends StatelessWidget` | ❌ missing |
-| `HomeSectionHeader` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeSections.kt` |
-| `HomeRowArrows` | class | `extends StatelessWidget` | ❌ missing |
-| `ScrollControllerScope` | class | `extends StatefulWidget` | ❌ missing |
+| `HomeIcons` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
+| `HomeRoundButton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
+| `HomeViewAllPill` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
+| `HomeSectionHeader` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
+| `HomeRowArrows` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
+| `ScrollControllerScope` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeDesignKit.kt` |
 | `_ScrollControllerScopeState` | class | `extends State<ScrollControllerScope>` | — private, fold into owner |
 
 - **URLs:** `http://www.w3.org/2000/svg`

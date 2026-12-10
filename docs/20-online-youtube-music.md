@@ -9,7 +9,7 @@
 InnerTube client and parsers, streams, cache, downloader, account sync, guest feed and taste engines, recommendations, not-interested store, online settings tiles, collection/view-all/taste-profile screens and shelf styles. `github` flavor only.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/features/online`
-- **Source files:** 29 (16,810 lines) · **Public declarations found in Kotlin:** 51/101
+- **Source files:** 29 (16,810 lines) · **Public declarations found in Kotlin:** 63/101
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -105,9 +105,9 @@ InnerTube client and parsers, streams, cache, downloader, account sync, guest fe
 | `lib/features/online/presentation/online_collection_screen.dart` | 1130 | ✅ `app/src/main/java/com/looper/music/ui/screens/online/OnlineCollectionScreen.kt` |
 | `lib/features/online/presentation/online_providers.dart` | 1146 | ❌ missing |
 | `lib/features/online/presentation/online_settings_tiles.dart` | 1165 | ❌ missing |
-| `lib/features/online/presentation/online_shelf_styles.dart` | 917 | ❌ missing |
+| `lib/features/online/presentation/online_shelf_styles.dart` | 917 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `lib/features/online/presentation/online_view_all_screen.dart` | 768 | ✅ `app/src/main/java/com/looper/music/ui/screens/online/OnlineViewAllScreen.kt` |
-| `lib/features/online/presentation/online_widgets.dart` | 2425 | ❌ missing |
+| `lib/features/online/presentation/online_widgets.dart` | 2425 | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `lib/features/online/presentation/taste_profiles_screen.dart` | 227 | ✅ `app/src/main/java/com/looper/music/ui/screens/online/TasteProfilesScreen.kt` |
 
 ## 5. File-by-file inventory
@@ -711,23 +711,23 @@ L1147  style: AppFonts.settingsStyle(color: Colors.redAccent),
 
 ### `lib/features/online/presentation/online_shelf_styles.dart`
 
-- **Size:** 917 lines · **Kotlin target:** `app/src/main/java/com/looper/music/features/online/OnlineShelfStyles.kt`
+- **Size:** 917 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `OnlinePlayButton` | class | `extends StatelessWidget` | ❌ missing |
-| `TrackShelfActions` | class | `extends ConsumerWidget` | ❌ missing |
-| `SpeedDialShelf` | class | `extends ConsumerStatefulWidget` | ❌ missing |
+| `OnlinePlayButton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
+| `TrackShelfActions` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
+| `SpeedDialShelf` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `_SpeedDialShelfState` | class | `extends ConsumerState<SpeedDialShelf>` | — private, fold into owner |
 | `_SpeedDialTile` | class | `extends ConsumerWidget` | — private, fold into owner |
-| `VideoCardShelf` | class | `extends ConsumerWidget` | ❌ missing |
-| `DiscoverCardShelf` | class | `extends ConsumerWidget` | ❌ missing |
-| `FeaturedReleaseShelf` | class | `extends StatelessWidget` | ❌ missing |
-| `PlaylistPreviewShelf` | class | `extends StatelessWidget` | ❌ missing |
+| `VideoCardShelf` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
+| `DiscoverCardShelf` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
+| `FeaturedReleaseShelf` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
+| `PlaylistPreviewShelf` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `_PlaylistPreviewCard` | class | `extends ConsumerWidget` | — private, fold into owner |
 | `_PreviewRow` | class | `extends ConsumerWidget` | — private, fold into owner |
-| `MixCardShelf` | class | `extends ConsumerWidget` | ❌ missing |
+| `MixCardShelf` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 
 - **Strings (l10n key → English):** `playAll` “Play All”
 
@@ -892,19 +892,19 @@ L760   style: homeCardSub(size: 12),
 
 ### `lib/features/online/presentation/online_widgets.dart`
 
-- **Size:** 2425 lines · **Kotlin target:** `app/src/main/java/com/looper/music/features/online/OnlineWidgets.kt`
+- **Size:** 2425 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `OnlineArt` | class | `extends StatelessWidget` | ❌ missing |
+| `OnlineArt` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `_Card` | class | `extends StatelessWidget` | — private, fold into owner |
 | `OnlineSongCard` | class | `extends ConsumerWidget` | ❌ missing |
 | `OnlineCollectionCard` | class | `extends StatelessWidget` | ❌ missing |
-| `OnlineSectionTitle` | class | `extends StatelessWidget` | ❌ missing |
+| `OnlineSectionTitle` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `ViewAllHeaderButton` | class | `extends StatelessWidget` | ❌ missing |
 | `_ViewAllCircleItem` | class | `extends StatelessWidget` | — private, fold into owner |
-| `OnlineShelfView` | class | `extends StatelessWidget` | ❌ missing |
+| `OnlineShelfView` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 | `_HeroSpotlightShelf` | class | `extends ConsumerWidget` | — private, fold into owner |
 | `_MultiRowTrackShelf` | class | `extends ConsumerWidget` | — private, fold into owner |
 | `CardSnapPhysics` | class | `extends ScrollPhysics` | ❌ missing |
@@ -928,7 +928,7 @@ L760   style: homeCardSub(size: 12),
 | `_OnlineSearchSliverState` | class | `extends ConsumerState<OnlineSearchSliver>` | — private, fold into owner |
 | `_SearchCollectionCard` | class | `extends StatelessWidget` | — private, fold into owner |
 | `OnlineStatusIndicator` | class | `extends ConsumerWidget` | ❌ missing |
-| `OnlineDisabledHomeFooter` | class | `extends ConsumerWidget` | ❌ missing |
+| `OnlineDisabledHomeFooter` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/screens/home/HomeOnlineShelves.kt` |
 
 - **Strings (l10n key → English):** `onlineDiscover` “Discover new”; `onlineGuestQuickPicks` “Quick picks from your library”; `onlineGuestRadio` “Radio: based on {song}”; `onlineGuestBecause` “Because you listen to {artist}”; `onlineGuestSimilar` “Similar to {artist}”; `onlineGuestMoreFrom` “More from {artist}”; `onlineGuestTrending` “Trending in {genre}”; `onlineMixSongRadio` “Radio based on this song”; `onlineMixArtistRadio` “Artist radio”; `onlineMixPersonal` “Made for you”; `onlineMixPlaylistRadio` “Radio based on this playlist”; `viewAll` “View All”; `onlineRadioStation` “Radio station”; `artists` “Artists”; `songs` “Songs”; `albums` “Albums”; `onlineRefresh` “Refresh”; `onlineStatusOffline` “Online music: offline”; `onlineLoadFailed` “Couldn't load online music. Tap Refresh to try again.”; `onlineLoadMore` “Load more”; `artistsForYou` “Artists for you”; `onlinePersonalizeTitle` “Make it yours”; `onlinePersonalizeBody` “Pick genres and artists you like for better suggestions.”; `onlineNoResults` “No online results”; `searchMatchingEyebrow` “Matching”; `onlineMusic` “Online music”; `playlists` “Playlists”; `onlineStatusOn` “Online music: on”; `onlineStatusLimited` “Online music: limited”; `onlineRefreshed` “Online music refreshed”; `catNetwork` “Network & Internet”
 
