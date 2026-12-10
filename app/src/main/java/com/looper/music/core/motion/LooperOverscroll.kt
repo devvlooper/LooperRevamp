@@ -23,7 +23,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
-import com.looper.music.core.theme.AppMotion
+import com.looper.music.core.utils.Motion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -64,6 +64,45 @@ fun rubberBandSlope(x: Float, dimension: Float, c: Float = kRubberBandC): Float 
     if (x <= 0f) return c
     val denom = dimension + c * x
     return (c * dimension * dimension) / (denom * denom)
+}
+
+/**
+ * Looper scroll physics constants and finger/display mapping helpers matching Dart's
+ * `LooperScrollPhysics` (`maxStretchFraction = 0.12f`, `c = 0.55f`, spring settle
+ * `stiffness = 380f`, `dampingRatio = 0.92f`).
+ */
+object LooperScrollPhysics {
+    const val RUBBER_BAND_C: Float = kRubberBandC
+    const val MAX_STRETCH_FRACTION: Float = kLooperMaxStretchFraction
+    const val SETTLE_STIFFNESS: Float = 380f
+    const val SETTLE_DAMPING_RATIO: Float = 0.92f
+
+    fun rubberBand(x: Float, dimension: Float, c: Float = RUBBER_BAND_C): Float =
+        com.looper.music.core.motion.rubberBand(x, dimension, c)
+
+    fun inverseRubberBand(y: Float, dimension: Float, c: Float = RUBBER_BAND_C): Float =
+        com.looper.music.core.motion.inverseRubberBand(y, dimension, c)
+
+    fun rubberBandSlope(x: Float, dimension: Float, c: Float = RUBBER_BAND_C): Float =
+        com.looper.music.core.motion.rubberBandSlope(x, dimension, c)
+
+    fun toFinger(pixels: Float, min: Float, max: Float, maxStretchPx: Float): Float = when {
+        pixels < min -> min - inverseRubberBand(min - pixels, maxStretchPx)
+        pixels > max -> max + inverseRubberBand(pixels - max, maxStretchPx)
+        else -> pixels
+    }
+
+    fun toDisplay(finger: Float, min: Float, max: Float, maxStretchPx: Float): Float = when {
+        finger < min -> min - rubberBand(min - finger, maxStretchPx)
+        finger > max -> max + rubberBand(finger - max, maxStretchPx)
+        else -> finger
+    }
+
+    fun slopeAt(finger: Float, min: Float, max: Float, maxStretchPx: Float): Float = when {
+        finger < min -> rubberBandSlope(min - finger, maxStretchPx)
+        finger > max -> rubberBandSlope(finger - max, maxStretchPx)
+        else -> 1f
+    }
 }
 
 /**
@@ -236,7 +275,7 @@ class LooperOverscrollEffect(
 fun rememberLooperOverscrollEffect(
     orientation: Orientation = Orientation.Vertical,
     maxStretchFraction: Float = kLooperMaxStretchFraction,
-    enabled: Boolean = !AppMotion.isReducedMotion(),
+    enabled: Boolean = !Motion.reducedOf(),
 ): LooperOverscrollEffect {
     val scope = rememberCoroutineScope()
     return remember(scope, orientation, maxStretchFraction, enabled) {
@@ -257,4 +296,20 @@ fun rememberLooperOverscrollEffect(
 @Composable
 fun DisableSystemOverscroll(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalOverscrollConfiguration provides null, content = content)
+}
+
+/**
+ * App scroll behavior wrapper matching Dart's `LooperScrollBehavior`: suppresses the
+ * default Android stretch/glow indicator so [LooperOverscrollEffect] owns all overscroll.
+ */
+@Composable
+fun LooperScrollBehavior(
+    disableSystemOverscroll: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    if (disableSystemOverscroll) {
+        DisableSystemOverscroll(content = content)
+    } else {
+        content()
+    }
 }

@@ -9,7 +9,7 @@
 Rubber-band overscroll, momentum scroll, list wave, reorder lift, scroll stage, route transitions, and the haptics service and haptic snackbar.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/core/motion`
-- **Source files:** 11 (1,089 lines) · **Public declarations found in Kotlin:** 2/12
+- **Source files:** 11 (1,089 lines) · **Public declarations found in Kotlin:** 12/12
 
 ## 2. Porting rules for this area
 
@@ -54,16 +54,16 @@ Expand `TouchHaptics` with `HapticStrength` multipliers `[1.0f, 1.6f, 2.3f]` and
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
 | `lib/core/motion/app_routes.dart` | 185 | — (no public declaration) |
-| `lib/core/motion/list_wave.dart` | 178 | ❌ missing |
-| `lib/core/motion/looper_scroll_physics.dart` | 150 | ❌ missing |
-| `lib/core/motion/pause_when_offscreen.dart` | 170 | ❌ missing |
+| `lib/core/motion/list_wave.dart` | 178 | ✅ `app/src/main/java/com/looper/music/core/motion/ListWave.kt` |
+| `lib/core/motion/looper_scroll_physics.dart` | 150 | ✅ `app/src/main/java/com/looper/music/core/motion/LooperOverscroll.kt` |
+| `lib/core/motion/pause_when_offscreen.dart` | 170 | ✅ `app/src/main/java/com/looper/music/core/motion/PauseWhenOffscreen.kt` |
 | `lib/core/motion/reorder_lift.dart` | 31 | — (no public declaration) |
 | `lib/core/motion/rubber_band.dart` | 31 | — (no public declaration) |
 | `lib/core/motion/scroll_settler.dart` | 29 | ✅ `app/src/main/java/com/looper/music/core/motion/ScrollStage.kt` |
 | `lib/core/motion/scroll_stage.dart` | 96 | ✅ `app/src/main/java/com/looper/music/core/motion/ScrollStage.kt` |
-| `lib/core/services/haptics/app_haptics.dart` | 180 | ❌ missing |
-| `lib/core/services/haptics/haptic_snack_bar.dart` | 19 | ❌ missing |
-| `lib/core/utils/motion.dart` | 20 | ❌ missing |
+| `lib/core/services/haptics/app_haptics.dart` | 180 | ✅ `app/src/main/java/com/looper/music/platform/TouchHaptics.kt` |
+| `lib/core/services/haptics/haptic_snack_bar.dart` | 19 | ✅ `app/src/main/java/com/looper/music/core/motion/HapticSnackBar.kt` |
+| `lib/core/utils/motion.dart` | 20 | ✅ `app/src/main/java/com/looper/music/core/utils/Motion.kt` |
 
 ## 5. File-by-file inventory
 
@@ -109,10 +109,10 @@ L177   Tween<Offset>( begin: Offset(0, distance), end: Offset.zero, )
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ListWave` | class | `extends StatefulWidget` | ❌ missing |
+| `ListWave` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/core/motion/ListWave.kt` |
 | `_ListWaveState` | class | `extends State<ListWave> with SingleTickerProviderStateMixin` | — private, fold into owner |
 | `_WaveScope` | class | `extends InheritedWidget` | — private, fold into owner |
-| `WaveItem` | class | `extends StatefulWidget` | ❌ missing |
+| `WaveItem` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/core/motion/ListWave.kt` |
 | `_WaveItemState` | class | `extends State<WaveItem>` | — private, fold into owner |
 
 
@@ -124,15 +124,15 @@ L135   Curves.standard.transform(t)
 
 ### `lib/core/motion/looper_scroll_physics.dart`
 
-- **Size:** 150 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/motion/LooperScrollPhysics.kt`
+- **Size:** 150 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/motion/LooperOverscroll.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LooperScrollPhysics` | class | `extends BouncingScrollPhysics` | ❌ missing |
+| `LooperScrollPhysics` | class | `extends BouncingScrollPhysics` | ✅ `app/src/main/java/com/looper/music/core/motion/LooperOverscroll.kt` |
 | `_Band` | class | `` | — private, fold into owner |
 | `_BandedSimulation` | class | `extends Simulation` | — private, fold into owner |
-| `LooperScrollBehavior` | class | `extends MaterialScrollBehavior` | ❌ missing |
+| `LooperScrollBehavior` | class | `extends MaterialScrollBehavior` | ✅ `app/src/main/java/com/looper/music/core/motion/LooperOverscroll.kt` |
 
 
 ### `lib/core/motion/pause_when_offscreen.dart`
@@ -142,9 +142,9 @@ L135   Curves.standard.transform(t)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `PauseWhenOffscreen` | class | `extends StatefulWidget` | ❌ missing |
+| `PauseWhenOffscreen` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/core/motion/PauseWhenOffscreen.kt` |
 | `_PauseWhenOffscreenState` | class | `extends State<PauseWhenOffscreen>` | — private, fold into owner |
-| `FreezeWhileMoving` | class | `extends StatefulWidget` | ❌ missing |
+| `FreezeWhileMoving` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/core/motion/PauseWhenOffscreen.kt` |
 | `_FreezeWhileMovingState` | class | `extends State<FreezeWhileMoving>` | — private, fold into owner |
 
 
@@ -195,7 +195,7 @@ L22    Duration(milliseconds: 350)
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `StagePhase` | class | `` | ✅ `app/src/main/java/com/looper/music/core/motion/ScrollStage.kt` |
-| `ScrollStage` | class | `extends StatelessWidget` | ❌ missing |
+| `ScrollStage` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/core/motion/ScrollStage.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (2)
@@ -206,12 +206,12 @@ L49    Curves.exit.transform(fade)
 
 ### `lib/core/services/haptics/app_haptics.dart`
 
-- **Size:** 180 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/motion/AppHaptics.kt`
+- **Size:** 180 lines · **Kotlin target:** `app/src/main/java/com/looper/music/platform/TouchHaptics.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AppHaptics` | class | `` | ❌ missing |
+| `AppHaptics` | class | `` | ✅ `app/src/main/java/com/looper/music/platform/TouchHaptics.kt` |
 | `_Pulse` | class | `` | — private, fold into owner |
 
 - **Platform channels:** `com.looper.music/haptics`
@@ -232,14 +232,14 @@ L122   HapticFeedback.selectionClick()
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `HapticSnackBar` | extension | `` | ❌ missing |
+| `HapticSnackBar` | extension | `` | ✅ `app/src/main/java/com/looper/music/core/motion/HapticSnackBar.kt` |
 
 
 ### `lib/core/utils/motion.dart`
 
-- **Size:** 20 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/motion/Motion.kt`
+- **Size:** 20 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/utils/Motion.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `Motion` | class | `` | ❌ missing |
+| `Motion` | class | `` | ✅ `app/src/main/java/com/looper/music/core/utils/Motion.kt` |

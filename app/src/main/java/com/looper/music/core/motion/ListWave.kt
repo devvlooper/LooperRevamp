@@ -3,6 +3,7 @@ package com.looper.music.core.motion
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.looper.music.core.theme.AppCurves
 import com.looper.music.core.theme.AppDurations
-import com.looper.music.core.theme.AppMotion
+import com.looper.music.core.utils.Motion
 import kotlin.math.roundToInt
 
 object ListWaveDefaults {
@@ -57,7 +58,7 @@ fun ListWaveHost(
     routeSettled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val reduced = AppMotion.isReducedMotion()
+    val reduced = Motion.reducedOf()
     val scope = remember(key, enabled, routeSettled, reduced) {
         ListWaveScope(
             startedAtMs = SystemClock.uptimeMillis(),
@@ -65,6 +66,48 @@ fun ListWaveHost(
         )
     }
     CompositionLocalProvider(LocalListWaveScope provides scope, content = content)
+}
+
+/**
+ * Staggers [WaveItem] descendants into view as one 1000ms diagonal entrance wave
+ * (`itemShare = 0.45f`, `distance = 18.dp`, [AppCurves.standard]).
+ */
+@Composable
+fun ListWave(
+    key: Any? = Unit,
+    enabled: Boolean = true,
+    routeSettled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    ListWaveHost(
+        key = key,
+        enabled = enabled,
+        routeSettled = routeSettled,
+        content = content,
+    )
+}
+
+/**
+ * One item of a [ListWave]. Outside a wave (or once it has finished, or below the fold) it
+ * renders at rest.
+ */
+@Composable
+fun WaveItem(
+    index: Int = 0,
+    enabled: Boolean = true,
+    reducedMotion: Boolean = false,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier.listWaveItem(
+            index = index,
+            enabled = enabled,
+            reducedMotion = reducedMotion,
+        ),
+    ) {
+        content()
+    }
 }
 
 /**
@@ -79,7 +122,7 @@ fun Modifier.listWaveItem(
     enabled: Boolean = true,
     reducedMotion: Boolean = false,
 ): Modifier = composed {
-    val sysReduced = AppMotion.isReducedMotion()
+    val sysReduced = Motion.reducedOf()
     val waveScope = LocalListWaveScope.current
     val scopeExpired = waveScope?.isWaveExpired() == true
 

@@ -189,11 +189,14 @@ object TouchHaptics {
     fun tick(view: View) = tick(view.context, view)
     fun medium(view: View) = medium(view.context, view)
     fun selection(view: View) = selection(view.context, view)
+    fun detent(view: View, force: Float) = detent(view.context, force, view)
     fun snap(view: View) = snap(view.context, view)
     fun soft(view: View) = soft(view.context, view)
     fun success(view: View) = success(view.context, view)
     fun warning(view: View) = warning(view.context, view)
     fun error(view: View) = error(view.context, view)
+    fun heartbeat(view: View) = heartbeat(view.context, view)
+    fun giggle(view: View) = giggle(view.context, view)
     fun lightTap(view: View) = lightTap(view.context, view)
 
     fun playScaled(
@@ -284,6 +287,8 @@ object TouchHaptics {
         }
     }
 }
+
+typealias AppHaptics = TouchHaptics
 
 /**
  * Cancels any currently displayed snackbar and fires [haptic] on the same frame as showing

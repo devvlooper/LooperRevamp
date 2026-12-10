@@ -2,6 +2,7 @@ package com.looper.music.core.motion
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,7 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.looper.music.core.theme.AppCurves
-import com.looper.music.core.theme.AppMotion
+import com.looper.music.core.utils.Motion
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,7 @@ fun Modifier.scrollStage(
     endScale: Float = ScrollStageDefaults.END_SCALE,
     reducedMotion: Boolean = false,
 ): Modifier = composed {
-    if (reducedMotion || AppMotion.isReducedMotion()) {
+    if (reducedMotion || Motion.reducedOf()) {
         return@composed this
     }
     this.graphicsLayer {
@@ -149,6 +150,79 @@ fun Modifier.scrollStage(
         endScale = endScale,
         reducedMotion = reducedMotion,
     )
+}
+
+/**
+ * Sticky scroll-driven stage composable matching Dart's `ScrollStage`: scales toward
+ * [endScale] (`0.86f`), lags by [lag] (`0.45f`), and fades out over the final 60% of [length].
+ */
+@Composable
+fun ScrollStage(
+    length: Dp,
+    scrollOffset: () -> Float,
+    modifier: Modifier = Modifier,
+    lag: Float = ScrollStageDefaults.LAG,
+    endScale: Float = ScrollStageDefaults.END_SCALE,
+    reducedMotion: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier.scrollStage(
+            length = length,
+            scrollOffset = scrollOffset,
+            lag = lag,
+            endScale = endScale,
+            reducedMotion = reducedMotion,
+        ),
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun ScrollStage(
+    scrollState: ScrollState,
+    length: Dp,
+    modifier: Modifier = Modifier,
+    lag: Float = ScrollStageDefaults.LAG,
+    endScale: Float = ScrollStageDefaults.END_SCALE,
+    reducedMotion: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier.scrollStage(
+            scrollState = scrollState,
+            length = length,
+            lag = lag,
+            endScale = endScale,
+            reducedMotion = reducedMotion,
+        ),
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun ScrollStage(
+    lazyListState: LazyListState,
+    length: Dp,
+    modifier: Modifier = Modifier,
+    lag: Float = ScrollStageDefaults.LAG,
+    endScale: Float = ScrollStageDefaults.END_SCALE,
+    reducedMotion: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier.scrollStage(
+            lazyListState = lazyListState,
+            length = length,
+            lag = lag,
+            endScale = endScale,
+            reducedMotion = reducedMotion,
+        ),
+    ) {
+        content()
+    }
 }
 
 /**

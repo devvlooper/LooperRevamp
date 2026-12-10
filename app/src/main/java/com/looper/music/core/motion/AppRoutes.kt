@@ -3,6 +3,7 @@ package com.looper.music.core.motion
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +24,46 @@ data class DialogTransitionSpec(
     val enter: EnterTransition,
     val exit: ExitTransition,
 )
+
+@Immutable
+data class RouteTransitionSpec(
+    val enter: EnterTransition,
+    val exit: ExitTransition,
+    val popEnter: EnterTransition,
+    val popExit: ExitTransition,
+)
+
+/**
+ * Maps a sub-interval `[start, end]` of `[0, 1]` through [curve], matching Flutter's
+ * `Interval(start, end, curve: ...)`.
+ */
+fun intervalEasing(start: Float, end: Float, curve: Easing): Easing = Easing { t ->
+    if (t <= start) {
+        0f
+    } else if (t >= end || end <= start) {
+        1f
+    } else {
+        curve.transform(((t - start) / (end - start)).coerceIn(0f, 1f))
+    }
+}
+
+/**
+ * Dialog transition configuration equivalent to Dart's `_RiseDialogRoute` (`260ms` vertical
+ * `0.04f -> 0f` + fade, or `100ms` crossfade under reduced motion).
+ */
+@Immutable
+data class RiseDialogRoute(
+    val reducedMotion: Boolean = false,
+) {
+    val transitionDurationMs: Int
+        get() = if (reducedMotion) AppRoutes.DIALOG_REDUCED_MS else AppRoutes.DIALOG_MS
+
+    val enter: EnterTransition
+        get() = dialogEnterTransition(reducedMotion)
+
+    val exit: ExitTransition
+        get() = dialogExitTransition(reducedMotion)
+}
 
 /**
  * Motion vocabulary for Compose Navigation routes and dialogs:
@@ -47,6 +88,24 @@ object AppRoutes {
     const val DIALOG_MS: Int = 260
     const val DIALOG_REDUCED_MS: Int = 100
     const val DIALOG_SLIDE_FRACTION: Float = 0.04f
+
+    val drillBackdropReverseEasing: Easing = intervalEasing(0.5f, 1.0f, AppCurves.emphasizedExit)
+    val drillContentReverseEasing: Easing = intervalEasing(0.4f, 1.0f, AppCurves.emphasizedExit)
+    val drillCoveredReverseEasing: Easing = intervalEasing(0.0f, 0.6f, AppCurves.emphasizedExit)
+
+    fun drillRoute(reducedMotion: Boolean = false): RouteTransitionSpec = RouteTransitionSpec(
+        enter = drillRouteEnter(reducedMotion),
+        exit = drillRouteExit(reducedMotion),
+        popEnter = drillRoutePopEnter(reducedMotion),
+        popExit = drillRoutePopExit(reducedMotion),
+    )
+
+    fun riseRoute(reducedMotion: Boolean = false): RouteTransitionSpec = RouteTransitionSpec(
+        enter = riseRouteEnter(reducedMotion),
+        exit = riseRouteExit(reducedMotion),
+        popEnter = riseRoutePopEnter(reducedMotion),
+        popExit = riseRoutePopExit(reducedMotion),
+    )
 
     fun drillRouteEnter(reducedMotion: Boolean = false): EnterTransition =
         com.looper.music.core.motion.drillRouteEnter(reducedMotion)
@@ -161,19 +220,19 @@ fun drillRoutePopEnter(reducedMotion: Boolean = false): EnterTransition {
     return slideInHorizontally(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
-            easing = AppCurves.emphasized,
+            easing = AppRoutes.drillCoveredReverseEasing,
         ),
         initialOffsetX = { -(it * AppRoutes.DRILL_SLIDE_FRACTION).roundToInt() },
     ) + scaleIn(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
-            easing = AppCurves.emphasized,
+            easing = AppRoutes.drillCoveredReverseEasing,
         ),
         initialScale = 0.975f,
     ) + fadeIn(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
-            easing = AppCurves.emphasized,
+            easing = AppRoutes.drillCoveredReverseEasing,
         ),
     )
 }
@@ -197,7 +256,7 @@ fun drillRoutePopExit(reducedMotion: Boolean = false): ExitTransition {
     ) + fadeOut(
         animationSpec = tween(
             durationMillis = AppRoutes.DRILL_POP_MS,
-            easing = AppCurves.emphasizedExit,
+            easing = AppRoutes.drillContentReverseEasing,
         ),
     )
 }

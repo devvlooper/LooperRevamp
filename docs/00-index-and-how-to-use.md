@@ -40,9 +40,9 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [00](00-index-and-how-to-use.md) Index & how to use this doc set | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [01](01-execution-plan.md) Execution plan (phases, tasks, gates) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [02](02-architecture-build-and-dependencies.md) Architecture, build, dependencies & app bootstrap | 9 | 1,344 | 12 | 1 | 1 | 3 | 44 | 8 |
+| [02](02-architecture-build-and-dependencies.md) Architecture, build, dependencies & app bootstrap | 9 | 1,344 | 12 | 12 | 1 | 3 | 44 | 8 |
 | [03](03-design-system-theme-colors-fonts.md) Design system: theme, colors, fonts, scale | 9 | 1,148 | 16 | 8 | 0 | 31 | 85 | 0 |
-| [04](04-motion-scroll-physics-and-haptics.md) Motion system, scroll physics & haptics | 11 | 1,089 | 12 | 2 | 0 | 22 | 3 | 0 |
+| [04](04-motion-scroll-physics-and-haptics.md) Motion system, scroll physics & haptics | 11 | 1,089 | 12 | 12 | 0 | 22 | 3 | 0 |
 | [05](05-common-widgets-and-building-blocks.md) Common widgets & building blocks | 29 | 3,388 | 34 | 5 | 7 | 24 | 133 | 15 |
 | [06](06-shell-navigation-navbars-and-music-bar.md) Shell, navigation, 5 navbars, 4 music bars & fluid player | 19 | 6,241 | 27 | 10 | 26 | 56 | 152 | 25 |
 | [07](07-welcome-onboarding-and-first-scan.md) Welcome, onboarding, taste setup & first scan | 6 | 2,967 | 14 | 13 | 4 | 22 | 120 | 38 |
@@ -73,4 +73,4 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [32](32-index-motion-durations-curves-springs-haptics.md) Index: every duration, curve, spring, tween & haptic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [33](33-index-network-storage-keys-and-channels.md) Index: network endpoints, storage keys & platform channels | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [34](34-verification-qa-and-acceptance.md) Verification, QA & acceptance gate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **446** | **147,327** | **847** | **310** | **234** | **833** | **6800** | **1957** |
+| **Total** | **446** | **147,327** | **847** | **331** | **234** | **833** | **6800** | **1957** |
