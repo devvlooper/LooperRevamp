@@ -37,6 +37,33 @@ object LrcParser {
         return m.groupValues[1]
     }
 
+    fun isTimed(raw: String?): Boolean {
+        if (raw.isNullOrBlank()) return false
+        return lrcRegex.containsMatchIn(raw)
+    }
+
+    fun plainText(raw: String?): String {
+        val cleaned = stripSourceTag(raw).orEmpty()
+        if (cleaned.isBlank()) return ""
+        return cleaned.lines()
+            .mapNotNull { line ->
+                val trimmed = line.trim()
+                if (trimmed.isEmpty() ||
+                    trimmed.startsWith("[w:") ||
+                    trimmed.startsWith("[v:") ||
+                    trimmed.startsWith("[bg:") ||
+                    trimmed.startsWith("[tr:") ||
+                    trimmed.startsWith("[ro:")
+                ) {
+                    return@mapNotNull null
+                }
+                val m = lrcRegex.find(trimmed)
+                val body = (m?.groupValues?.get(3) ?: trimmed).replace(htmlTagRegex, "").trim()
+                body.takeIf { it.isNotEmpty() }
+            }
+            .joinToString("\n")
+    }
+
     fun parse(lrcContent: String): List<LyricLine> {
         val cleaned = stripSourceTag(lrcContent).orEmpty()
         if (cleaned.isBlank()) return emptyList()

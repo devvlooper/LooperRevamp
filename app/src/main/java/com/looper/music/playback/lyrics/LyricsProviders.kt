@@ -114,57 +114,19 @@ object LyricsLevel {
 }
 
 object LyricsProviderRegistry {
-    val all: List<LyricsProviderMeta> = listOf(
-        LyricsProviderMeta("LRC.RED", "lrc.red", 4),
-        LyricsProviderMeta("LYRICSPLUS", "LyricsPlus", 4),
-        LyricsProviderMeta("AMLL", "AMLL", 4),
-        LyricsProviderMeta("NETEASE", "NetEase", 3),
-        LyricsProviderMeta("KUGOU", "KuGou", 3),
-        LyricsProviderMeta("MUSIXMATCH", "Musixmatch", 3),
-        LyricsProviderMeta("LYRICIFY", "Lyricify", 4),
-        LyricsProviderMeta("BETTERLYRICS", "BetterLyrics", 4),
-        LyricsProviderMeta("SIMPMUSIC", "SimpMusic", 3),
-        LyricsProviderMeta("PAXSENIX", "Paxsenix", 4),
-        LyricsProviderMeta("BINILYRICS", "BiniLyrics", 3),
-        LyricsProviderMeta("UNISON", "Unison", 3),
-        LyricsProviderMeta("BETTERLYRICS_QQ", "BetterLyrics QQ", 3),
-        LyricsProviderMeta("LRCLIB", "LRCLIB", 2),
-        LyricsProviderMeta("YTMUSIC", "YouTube Music", 1, plainOnly = true),
-        LyricsProviderMeta("YT_CAPTIONS", "YouTube Captions", 2),
-        LyricsProviderMeta("GENIUS", "Genius", 1, plainOnly = true),
-        LyricsProviderMeta("AZLYRICS", "AZLyrics", 1, plainOnly = true),
-        LyricsProviderMeta("LYRICSMINT", "LyricsMint", 1, plainOnly = true),
-        LyricsProviderMeta("LYRICFIND", "LyricFind", 1, plainOnly = true),
-        LyricsProviderMeta("LYRICSOVH", "Lyrics.ovh", 1, plainOnly = true),
-    )
+    val all: List<LyricsProviderMeta> = LyricsProviderInfo.all.map { info ->
+        LyricsProviderMeta(
+            id = info.id,
+            displayName = info.label,
+            bestLevel = info.bestLevel,
+            plainOnly = info.plainOnly,
+        )
+    }
 
     fun byId(id: String): LyricsProviderMeta? = all.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
-    fun resolveOrder(stored: List<String>, legacyPrimary: String? = null): List<String> {
-        val known = all.map { it.id }
-        val result = stored.map { it.uppercase() }.filter { it in known }.distinct().toMutableList()
-        if (result.isEmpty()) {
-            val primary = legacyPrimary?.uppercase()
-            return buildList {
-                if (primary != null && primary in known) add(primary)
-                known.filterTo(this) { it != primary }
-            }
-        }
-        for (i in known.indices) {
-            val id = known[i]
-            if (id in result) continue
-            var insertAt = 0
-            for (j in i - 1 downTo 0) {
-                val idx = result.indexOf(known[j])
-                if (idx != -1) {
-                    insertAt = idx + 1
-                    break
-                }
-            }
-            result.add(insertAt, id)
-        }
-        return result
-    }
+    fun resolveOrder(stored: List<String>, legacyPrimary: String? = null): List<String> =
+        LyricsProviderInfo.order(stored, legacyPrimary)
 }
 
 @Singleton
@@ -490,6 +452,53 @@ class LyricsFetcher @Inject constructor(
         if (lrc.isNullOrBlank()) return false
         if (cache.isProtected(lrc)) return false
         return level in LyricsLevel.PLAIN..LyricsLevel.LINE
+    }
+
+    /**
+     * "Find word-synced lyrics" in the lyrics menu: the best word-timed
+     * lyrics the switched-on services have.
+     */
+    suspend fun findWordSynced(song: SongEntity): LyricsFetchResult? =
+        findAbove(song, LyricsLevel.LINE)
+
+    /**
+     * "Find synced lyrics" in the lyrics menu: asks the switched-on services
+     * for synced lyrics (line or better).
+     */
+    suspend fun findSynced(song: SongEntity): LyricsFetchResult? =
+        findAbove(song, LyricsLevel.PLAIN)
+
+    private suspend fun findAbove(song: SongEntity, minLevelExclusive: Int): LyricsFetchResult? =
+        withContext(Dispatchers.IO) {
+            val settings = settingsRepository.settings.first()
+            if (!settings.enableInternet) return@withContext null
+            val chain = resolveEffectiveChain(settings, null, null)
+            val durationSec = ((song.durationMs ?: 0L) / 1000L).toInt()
+            val (best, _) = raceProviderChain(
+                chain = chain,
+                title = song.title,
+                artist = song.artist,
+                album = song.album,
+                durationSeconds = durationSec,
+                videoId = song.videoId,
+                isrc = null,
+                networkAllowed = true,
+                minLevelExclusive = minLevelExclusive,
+            )
+            if (best == null || best.lrc.isNullOrBlank() || best.level <= minLevelExclusive) {
+                return@withContext null
+            }
+            val tagged = tagWithSource(best.lrc, best.providerId)
+            cache.putActive(song.artist, song.title, tagged)
+            songDao.updateLyrics(song.id, tagged, song.lyricsOffsetMs)
+            best.copy(lrc = tagged)
+        }
+
+    fun isReportable(source: String?): Boolean {
+        if (source.isNullOrBlank()) return false
+        val lower = source.trim().lowercase()
+        if (lower in setOf("embedded", "local", "custom_file", "not_found", "user")) return false
+        return LyricsProviderInfo.of(source) != null
     }
 
     private fun launchSilentUpgrade(

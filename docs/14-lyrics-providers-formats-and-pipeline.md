@@ -9,7 +9,7 @@
 Every lyrics provider in `defaultLyricsProviderOrder`, every format parser, the fetcher/service/cache, LRC parser, lyric models, and the lyrics, search and selection notifiers.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/playback/lyrics`
-- **Source files:** 33 (6,326 lines) · **Public declarations found in Kotlin:** 18/46
+- **Source files:** 33 (6,326 lines) · **Public declarations found in Kotlin:** 30/46
 
 ## 2. Porting rules for this area
 
@@ -49,9 +49,9 @@ Every lyrics provider in `defaultLyricsProviderOrder`, every format parser, the 
 | `lib/features/playback/data/lyrics_providers/kugou_client.dart` | 144 | ❌ missing |
 | `lib/features/playback/data/lyrics_providers/lrc_red_client.dart` | 199 | ❌ missing |
 | `lib/features/playback/data/lyrics_providers/lyricify_client.dart` | 107 | ❌ missing |
-| `lib/features/playback/data/lyrics_providers/lyrics_http.dart` | 153 | ❌ missing |
+| `lib/features/playback/data/lyrics_providers/lyrics_http.dart` | 153 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsHttp.kt` |
 | `lib/features/playback/data/lyrics_providers/lyrics_plus_client.dart` | 73 | ❌ missing |
-| `lib/features/playback/data/lyrics_providers/lyrics_provider_info.dart` | 212 | ❌ missing |
+| `lib/features/playback/data/lyrics_providers/lyrics_provider_info.dart` | 212 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsProviderInfo.kt` |
 | `lib/features/playback/data/lyrics_providers/lyrics_query.dart` | 98 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/TimedLyrics.kt` |
 | `lib/features/playback/data/lyrics_providers/musicbrainz_isrc.dart` | 122 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/MusicBrainzIsrc.kt` |
 | `lib/features/playback/data/lyrics_providers/musixmatch_client.dart` | 180 | ❌ missing |
@@ -61,11 +61,11 @@ Every lyrics provider in `defaultLyricsProviderOrder`, every format parser, the 
 | `lib/features/playback/data/lyrics_providers/unison_client.dart` | 71 | ❌ missing |
 | `lib/features/playback/data/lyrics_providers/yt_captions_client.dart` | 113 | ❌ missing |
 | `lib/features/playback/data/lyrics_providers/ytmusic_client.dart` | 51 | ❌ missing |
-| `lib/features/playback/data/lyrics_service.dart` | 578 | ❌ missing |
+| `lib/features/playback/data/lyrics_service.dart` | 578 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsService.kt` |
 | `lib/features/playback/domain/lyric_models.dart` | 624 | ✅ `app/src/main/java/com/looper/music/playback/LrcParser.kt` |
-| `lib/features/playback/presentation/providers/lyrics/lyrics_notifier.dart` | 293 | ❌ missing |
-| `lib/features/playback/presentation/providers/lyrics/lyrics_search_provider.dart` | 14 | ❌ missing |
-| `lib/features/playback/presentation/providers/lyrics/lyrics_selection_notifier.dart` | 78 | ❌ missing |
+| `lib/features/playback/presentation/providers/lyrics/lyrics_notifier.dart` | 293 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsNotifier.kt` |
+| `lib/features/playback/presentation/providers/lyrics/lyrics_search_provider.dart` | 14 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsSearchProvider.kt` |
+| `lib/features/playback/presentation/providers/lyrics/lyrics_selection_notifier.dart` | 78 | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsSelectionNotifier.kt` |
 
 ## 5. File-by-file inventory
 
@@ -301,9 +301,9 @@ L46    Duration(lines, durationSeconds)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsCancelToken` | class | `` | ❌ missing |
-| `LyricsHttp` | class | `` | ❌ missing |
-| `LyricsLookupReport` | class | `` | ❌ missing |
+| `LyricsCancelToken` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsHttp.kt` |
+| `LyricsHttp` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsHttp.kt` |
+| `LyricsLookupReport` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsHttp.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (2)
@@ -329,7 +329,7 @@ L139   Duration(seconds: seconds)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsProviderInfo` | class | `` | ❌ missing |
+| `LyricsProviderInfo` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsProviderInfo.kt` |
 
 
 ### `lib/features/playback/data/lyrics_providers/lyrics_query.dart`
@@ -466,8 +466,8 @@ L13    Duration(seconds: 8)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsResponse` | class | `` | ❌ missing |
-| `LyricsService` | class | `` | ❌ missing |
+| `LyricsResponse` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsService.kt` |
+| `LyricsService` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsService.kt` |
 
 - **URLs:** `https://html.duckduckgo.com/html/`, `https://lrclib.net/api`, `https://www.azlyrics.com/lyrics/`
 
@@ -522,10 +522,10 @@ L588   Duration( milliseconds: _toMs( tags[i + 1].group(1)!, tags[i + 1].group(2
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsState` | class | `` | ❌ missing |
+| `LyricsState` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsNotifier.kt` |
 | `Lyrics` | class | `extends _$Lyrics` | ✅ `app/src/main/java/com/looper/music/ui/LooperApp.kt` |
-| `LyricsManualScroll` | class | `extends _$LyricsManualScroll` | ❌ missing |
-| `LyricsActiveLineVisible` | class | `extends _$LyricsActiveLineVisible` | ❌ missing |
+| `LyricsManualScroll` | class | `extends _$LyricsManualScroll` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsNotifier.kt` |
+| `LyricsActiveLineVisible` | class | `extends _$LyricsActiveLineVisible` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsNotifier.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (2)
@@ -541,7 +541,7 @@ L248   Duration(milliseconds: -lyricsShiftMs(song.lyricsOffsetMs))
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsSearchQuery` | class | `extends _$LyricsSearchQuery` | ❌ missing |
+| `LyricsSearchQuery` | class | `extends _$LyricsSearchQuery` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsSearchProvider.kt` |
 
 
 ### `lib/features/playback/presentation/providers/lyrics/lyrics_selection_notifier.dart`
@@ -551,5 +551,5 @@ L248   Duration(milliseconds: -lyricsShiftMs(song.lyricsOffsetMs))
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LyricsSelectionState` | class | `` | ❌ missing |
-| `LyricsSelection` | class | `extends _$LyricsSelection` | ❌ missing |
+| `LyricsSelectionState` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsSelectionNotifier.kt` |
+| `LyricsSelection` | class | `extends _$LyricsSelection` | ✅ `app/src/main/java/com/looper/music/playback/lyrics/LyricsSelectionNotifier.kt` |

@@ -56,6 +56,7 @@ object LrcLyricsParser {
 
         data class RawParsed(
             val startMs: Long,
+            val rawContent: String,
             val text: String,
             val words: List<TimedSyllable>,
             val bgWords: List<TimedSyllable>,
@@ -153,6 +154,7 @@ object LrcLyricsParser {
 
                 rawEntries += RawParsed(
                     startMs = ts,
+                    rawContent = content,
                     text = finalMainText,
                     words = explicitWords,
                     bgWords = explicitBg,
@@ -194,7 +196,7 @@ object LrcLyricsParser {
 
             val words = when {
                 entry.words.isNotEmpty() -> entry.words
-                else -> parseInlineEnhancedWords(entry.text, entry.startMs, endMs)
+                else -> parseInlineEnhancedWords(entry.rawContent, entry.startMs, endMs)
             }
             val bgWords = when {
                 entry.bgWords.isNotEmpty() -> entry.bgWords
@@ -291,7 +293,108 @@ object TtmlLyricsParser {
         if (!xml.contains("<tt", ignoreCase = true) && !xml.contains("<p", ignoreCase = true)) {
             return emptyList()
         }
-        return runCatching { parseXml(xml) }.getOrDefault(emptyList())
+        return runCatching { parseXml(xml) }
+            .recoverCatching { parseDom(xml) }
+            .getOrDefault(emptyList())
+    }
+
+    private fun parseDom(xml: String): List<TimedLyricLine> {
+        val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+        }
+        val doc = factory.newDocumentBuilder().parse(org.xml.sax.InputSource(StringReader(xml)))
+        val groupAgents = mutableSetOf<String>()
+        val agentNodes = doc.getElementsByTagNameNS("*", "agent")
+        for (i in 0 until agentNodes.length) {
+            val el = agentNodes.item(i) as? org.w3c.dom.Element ?: continue
+            val id = el.getAttributeNS("http://www.w3.org/XML/1998/namespace", "id")
+                .ifEmpty { el.getAttribute("xml:id") }
+                .ifEmpty { el.getAttribute("id") }
+            if (el.getAttribute("type") == "group" && id.isNotEmpty()) {
+                groupAgents += id
+            }
+        }
+
+        val parsedLines = mutableListOf<TimedLyricLine>()
+        val lineAgents = mutableListOf<String?>()
+        val pNodes = doc.getElementsByTagNameNS("*", "p")
+        for (i in 0 until pNodes.length) {
+            val p = pNodes.item(i) as? org.w3c.dom.Element ?: continue
+            val pBegin = parseTimeMs(p.getAttribute("begin")) ?: continue
+            val pEnd = parseTimeMs(p.getAttribute("end")) ?: (pBegin + 5_000L)
+            val pAgent = p.getAttributeNS("http://www.w3.org/ns/ttml#metadata", "agent")
+                .ifEmpty { p.getAttribute("ttm:agent") }
+                .ifEmpty { null }
+            val pText = StringBuilder()
+            val pWords = mutableListOf<TimedSyllable>()
+            val pBgWords = mutableListOf<TimedSyllable>()
+
+            fun walk(node: org.w3c.dom.Node, inBg: Boolean) {
+                val children = node.childNodes
+                for (c in 0 until children.length) {
+                    val child = children.item(c)
+                    when (child.nodeType) {
+                        org.w3c.dom.Node.TEXT_NODE, org.w3c.dom.Node.CDATA_SECTION_NODE -> {
+                            val txt = child.nodeValue.orEmpty()
+                            if (txt.isEmpty()) continue
+                            if (inBg) {
+                                // handled on span leaf
+                            } else {
+                                if (txt.isBlank() && pWords.isNotEmpty() && !pWords.last().text.endsWith(" ")) {
+                                    appendTrailingSpace(pWords)
+                                }
+                                pText.append(txt)
+                            }
+                        }
+                        org.w3c.dom.Node.ELEMENT_NODE -> {
+                            val el = child as org.w3c.dom.Element
+                            val local = el.localName ?: el.tagName.substringAfter(':')
+                            if (local.equals("span", ignoreCase = true)) {
+                                val role = el.getAttributeNS("http://www.w3.org/ns/ttml#metadata", "role")
+                                    .ifEmpty { el.getAttribute("ttm:role") }
+                                val isBg = inBg || role == "x-bg"
+                                val hasChildSpan = (0 until el.childNodes.length).any { idx ->
+                                    val n = el.childNodes.item(idx) as? org.w3c.dom.Element
+                                    (n?.localName ?: n?.tagName?.substringAfter(':'))?.equals("span", ignoreCase = true) == true
+                                }
+                                if (hasChildSpan) {
+                                    walk(el, isBg)
+                                } else {
+                                    val sBegin = parseTimeMs(el.getAttribute("begin"))
+                                    val sEnd = parseTimeMs(el.getAttribute("end"))
+                                    val raw = el.textContent.orEmpty()
+                                    val txt = if (isBg) stripBgParens(raw) else raw
+                                    if (txt.isNotEmpty()) {
+                                        if (sBegin != null && sEnd != null) {
+                                            val syl = TimedSyllable(sBegin, maxOf(sBegin, sEnd), txt)
+                                            if (isBg) pBgWords += syl else pWords += syl
+                                        }
+                                        if (!isBg) pText.append(txt)
+                                    }
+                                }
+                            } else {
+                                walk(el, inBg)
+                            }
+                        }
+                    }
+                }
+            }
+
+            walk(p, false)
+            val lineText = pText.toString().trim()
+            if (lineText.isNotEmpty() || pBgWords.isNotEmpty()) {
+                parsedLines += TimedLyricLine(
+                    startMs = pBegin,
+                    endMs = maxOf(pBegin, pEnd),
+                    text = lineText,
+                    words = pWords,
+                    background = pBgWords,
+                    isInstrumental = isInstrumentalText(lineText),
+                )
+                lineAgents += pAgent
+            }
+        }
+        return assignDuetSides(parsedLines.sortedBy { it.startMs }, lineAgents, groupAgents)
     }
 
     private fun parseXml(xml: String): List<TimedLyricLine> {
