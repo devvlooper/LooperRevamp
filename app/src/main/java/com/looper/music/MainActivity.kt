@@ -18,10 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.looper.music.core.services.OrientationPolicy
 import com.looper.music.platform.InAppUpdater
 import com.looper.music.platform.MicrogAuth
 import com.looper.music.playback.PlaybackActionDispatcher
-import com.looper.music.ui.LooperApp
 import com.looper.music.ui.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -67,6 +67,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        OrientationPolicy.init(this)
+        ActivityLog.attachToWindow(window)
+        preferHighestRefreshRate()
+
         inAppUpdater = InAppUpdater(this) {}
         microgAuth = MicrogAuth(this)
 
@@ -91,13 +95,30 @@ class MainActivity : ComponentActivity() {
         handleWidgetIntent(intent)
 
         setContent {
-            LooperApp(
+            MyApp(
                 viewModel = viewModel,
                 hasAudioPermission = hasAudioPermission,
                 onRequestAudioPermission = {
                     permissionLauncher.launch(audioPermissionName())
                 },
             )
+        }
+    }
+
+    private fun preferHighestRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val bestMode = activeDisplay.supportedModes.maxByOrNull { it.refreshRate } ?: return
+            val attrs = window.attributes
+            if (attrs.preferredDisplayModeId != bestMode.modeId) {
+                attrs.preferredDisplayModeId = bestMode.modeId
+                window.attributes = attrs
+            }
         }
     }
 

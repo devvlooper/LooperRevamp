@@ -2,6 +2,10 @@ package com.looper.music.di
 
 import android.content.Context
 import androidx.room.Room
+import com.looper.music.BuildConfig
+import com.looper.music.ForceWelcome
+import com.looper.music.OverlayMode
+import com.looper.music.StartupPermissionsGranted
 import com.looper.music.data.db.AlbumDao
 import com.looper.music.data.db.ArtistDao
 import com.looper.music.data.db.LooperDatabase
@@ -16,11 +20,33 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+    @Provides
+    @Singleton
+    fun overlayMode(): OverlayMode = OverlayMode()
+
+    @Provides
+    @Singleton
+    fun startupPermissionsGranted(): StartupPermissionsGranted = StartupPermissionsGranted()
+
+    @Provides
+    @Singleton
+    fun forceWelcome(startupPermissionsGranted: StartupPermissionsGranted): ForceWelcome =
+        ForceWelcome(startupPermissionsGranted)
+
+    @Provides
+    @Named("startupFile")
+    fun startupFile(): String? = null
+
+    @Provides
+    @Named("appVersion")
+    fun appVersion(): String = BuildConfig.VERSION_NAME
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): LooperDatabase =

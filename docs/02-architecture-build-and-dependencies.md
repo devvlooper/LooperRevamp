@@ -9,7 +9,7 @@
 Covers the app's entry point (`main.dart`), utilities (`core/utils`), app-wide services (logging, crash reporting, memory) and the map from every pubspec dependency to its Kotlin replacement. `main.dart` boot order (DB open → settings load → theme → orientation/refresh-rate → runApp) becomes `LooperApplication.onCreate` plus `MainActivity.onCreate` in the same order.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music`
-- **Source files:** 9 (1,344 lines) · **Public declarations found in Kotlin:** 1/12
+- **Source files:** 9 (1,344 lines) · **Public declarations found in Kotlin:** 12/12
 
 ## 2. Porting rules for this area
 
@@ -222,15 +222,15 @@ app/src/main/java/com/looper/music/
 
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
-| `lib/core/providers/providers.dart` | 60 | ❌ missing |
-| `lib/core/services/appambit_reporter.dart` | 105 | ❌ missing |
-| `lib/core/services/memory_manager.dart` | 37 | ❌ missing |
-| `lib/core/utils/activity_log.dart` | 174 | ❌ missing |
+| `lib/core/providers/providers.dart` | 60 | ✅ `app/src/main/java/com/looper/music/Providers.kt` |
+| `lib/core/services/appambit_reporter.dart` | 105 | ✅ `app/src/main/java/com/looper/music/AppambitReporter.kt` |
+| `lib/core/services/memory_manager.dart` | 37 | ✅ `app/src/main/java/com/looper/music/MemoryManager.kt` |
+| `lib/core/utils/activity_log.dart` | 174 | ✅ `app/src/main/java/com/looper/music/ActivityLog.kt` |
 | `lib/core/utils/app_links.dart` | 118 | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
-| `lib/core/utils/logger_helper.dart` | 323 | ❌ missing |
+| `lib/core/utils/logger_helper.dart` | 323 | ✅ `app/src/main/java/com/looper/music/LoggerHelper.kt` |
 | `lib/core/utils/refresh_slot.dart` | 10 | — (no public declaration) |
 | `lib/core/utils/song_metadata.dart` | 32 | — (no public declaration) |
-| `lib/main.dart` | 485 | ❌ missing |
+| `lib/main.dart` | 485 | ✅ `app/src/main/java/com/looper/music/Main.kt` |
 
 ## 5. File-by-file inventory
 
@@ -241,8 +241,8 @@ app/src/main/java/com/looper/music/
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `OverlayMode` | class | `extends _$OverlayMode` | ❌ missing |
-| `ForceWelcome` | class | `extends _$ForceWelcome` | ❌ missing |
+| `OverlayMode` | class | `extends _$OverlayMode` | ✅ `app/src/main/java/com/looper/music/Providers.kt` |
+| `ForceWelcome` | class | `extends _$ForceWelcome` | ✅ `app/src/main/java/com/looper/music/Providers.kt` |
 
 
 ### `lib/core/services/appambit_reporter.dart`
@@ -252,7 +252,7 @@ app/src/main/java/com/looper/music/
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AppAmbitReporter` | class | `` | ❌ missing |
+| `AppAmbitReporter` | class | `` | ✅ `app/src/main/java/com/looper/music/AppambitReporter.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (2)
@@ -268,7 +268,7 @@ L22    Duration(hours: 1)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MemoryManager` | class | `` | ❌ missing |
+| `MemoryManager` | class | `` | ✅ `app/src/main/java/com/looper/music/MemoryManager.kt` |
 | `_PressureObserver` | class | `with WidgetsBindingObserver` | — private, fold into owner |
 
 
@@ -279,9 +279,9 @@ L22    Duration(hours: 1)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ActivityLog` | class | `` | ❌ missing |
-| `ActivityNavObserver` | class | `extends NavigatorObserver` | ❌ missing |
-| `LogProviderObserver` | class | `extends ProviderObserver` | ❌ missing |
+| `ActivityLog` | class | `` | ✅ `app/src/main/java/com/looper/music/ActivityLog.kt` |
+| `ActivityNavObserver` | class | `extends NavigatorObserver` | ✅ `app/src/main/java/com/looper/music/ActivityLog.kt` |
+| `LogProviderObserver` | class | `extends ProviderObserver` | ✅ `app/src/main/java/com/looper/music/ActivityLog.kt` |
 
 
 **Routes · sheets · dialogs** (1)
@@ -312,7 +312,7 @@ L49    Duration(milliseconds: 500)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LoggerHelper` | class | `` | ❌ missing |
+| `LoggerHelper` | class | `` | ✅ `app/src/main/java/com/looper/music/LoggerHelper.kt` |
 
 
 ### `lib/core/utils/refresh_slot.dart`
@@ -335,9 +335,9 @@ L49    Duration(milliseconds: 500)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MyApp` | class | `extends ConsumerWidget` | ❌ missing |
-| `PreAppLoadingScreenContent` | class | `extends StatelessWidget` | ❌ missing |
-| `CrashRecoveryScreen` | class | `extends StatefulWidget` | ❌ missing |
+| `MyApp` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/Main.kt` |
+| `PreAppLoadingScreenContent` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/Main.kt` |
+| `CrashRecoveryScreen` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/Main.kt` |
 | `_CrashRecoveryScreenState` | class | `extends State<CrashRecoveryScreen>` | — private, fold into owner |
 
 - **Strings (l10n key → English):** `appCrashedTitle` “Looper Music Crashed”; `appCrashedDesc` “An unexpected initialization error occurred. A diagnostic crash repor…”; `appCrashedDetails` “An error occurred during app database or service initialization. This…”; `crashReportSaved` “Diagnostic crash report saved to application support folder.”; `shareLog` “Share Log”; `restartApp` “Restart App”
