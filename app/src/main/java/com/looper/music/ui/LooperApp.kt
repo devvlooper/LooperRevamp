@@ -3,17 +3,24 @@ package com.looper.music.ui
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,27 +29,54 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.looper.music.R
+import com.looper.music.core.defaults.MusicBarStyle
 import com.looper.music.core.defaults.NavbarStyle
+import com.looper.music.core.defaults.RepeatMode
 import com.looper.music.core.motion.AppRoutes
 import com.looper.music.core.motion.SubtleZoomSwap
 import com.looper.music.core.navigation.CollectionType
 import com.looper.music.core.navigation.RootTab
+import com.looper.music.core.theme.AppColors
+import com.looper.music.core.theme.AppCurves
 import com.looper.music.core.theme.AppDurations
-import com.looper.music.core.theme.AppMotion
+import com.looper.music.core.theme.AppSpacing
 import com.looper.music.core.theme.LooperTheme
+import com.looper.music.core.utils.Motion
 import com.looper.music.data.db.SongEntity
+import com.looper.music.data.settings.appBackgroundMode
+import com.looper.music.data.settings.appBlurStyle
+import com.looper.music.data.settings.musicBarBlurSigma
+import com.looper.music.data.settings.musicBarShouldBlur
+import com.looper.music.data.settings.navbarBlurSigma
+import com.looper.music.data.settings.navbarShouldBlur
+import com.looper.music.platform.TouchHaptics
+import com.looper.music.platform.showHapticSnackbar
 import com.looper.music.ui.lyrics.AndroidLyricsScreen
 import com.looper.music.ui.lyrics.LyricsStylePickerScreen
+import com.looper.music.ui.player.ArtworkVisualizerType
 import com.looper.music.ui.player.PlayerStylePickerScreen
 import com.looper.music.ui.screens.EqualizerScreen
 import com.looper.music.ui.screens.NowPlayingScreen
 import com.looper.music.ui.screens.analyze.AnalyzeScreen
 import com.looper.music.ui.screens.home.HomeScreen
+import com.looper.music.ui.screens.library.AlbumsGrid
+import com.looper.music.ui.screens.library.ArtistsGrid
 import com.looper.music.ui.screens.library.CollectionDetailScreen
+import com.looper.music.ui.screens.library.FoldersList
+import com.looper.music.ui.screens.library.GenresGrid
 import com.looper.music.ui.screens.library.LibraryScreen
+import com.looper.music.ui.screens.library.PlaylistsScreen
+import com.looper.music.ui.screens.library.SmartSongsView
 import com.looper.music.ui.screens.online.AccountManagementScreen
 import com.looper.music.ui.screens.online.MusicSourceUi
 import com.looper.music.ui.screens.online.OnlineCollectionScreen
@@ -60,15 +94,30 @@ import com.looper.music.ui.screens.songs.SongsScreen
 import com.looper.music.ui.sheets.LocalSheetBackdropState
 import com.looper.music.ui.sheets.SheetBackdropState
 import com.looper.music.ui.shell.AndroidShell
+import com.looper.music.ui.shell.isCompactShellHeight
+import com.looper.music.ui.shell.musicBarHeight
 import com.looper.music.ui.shell.musicbar.MiniPlayerData
 import com.looper.music.ui.shell.musicbar.rememberFluidPlayerState
+import com.looper.music.ui.shell.navbarHeight
+import com.looper.music.ui.welcome.WelcomeBypassed
+import com.looper.music.ui.welcome.WelcomeEntryPoint
 import com.looper.music.ui.welcome.WelcomeScreen
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.launch
 import java.io.File
 
 private sealed interface PushRoute {
     data object Search : PushRoute
     data class CollectionDetail(val type: CollectionType, val idOrName: String) : PushRoute
+    data object Favorites : PushRoute
+    data object Albums : PushRoute
+    data object Artists : PushRoute
+    data object Genres : PushRoute
+    data object Folders : PushRoute
+    data object RecentlyPlayed : PushRoute
+    data object Downloads : PushRoute
+    data object Playlists : PushRoute
+    data object Queue : PushRoute
     data class SongInfo(val song: SongEntity) : PushRoute
     data object Equalizer : PushRoute
     data object Analyze : PushRoute
@@ -93,7 +142,7 @@ private sealed interface PushRoute {
 }
 
 private sealed interface AppScreenDest {
-    data class Tab(val tab: RootTab) : AppScreenDest
+    data object RootTabs : AppScreenDest
     data class Push(val route: PushRoute, val depth: Int) : AppScreenDest
 }
 
@@ -105,7 +154,111 @@ private fun isRisePushRoute(route: PushRoute): Boolean = when (route) {
     PushRoute.PlayerStylePicker,
     PushRoute.LyricsStylePicker,
     PushRoute.Lyrics -> true
+    is PushRoute.SongInfo -> true
     else -> false
+}
+
+private val TabFadeOutEasing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+
+/**
+ * Keeps root tabs mounted across switches and runs the 300ms Material fade-through
+ * (`outgoing 1->0` over first 30%, `incoming 0->1` + `0.96->1.0` scale over last 70%).
+ */
+@Composable
+private fun RootTabFadeStack(
+    activeTab: RootTab,
+    classicNavbar: Boolean,
+    reducedMotion: Boolean,
+    tabContent: @Composable (RootTab) -> Unit,
+) {
+    val visibleTabs = remember(classicNavbar) {
+        if (classicNavbar) {
+            listOf(RootTab.Home, RootTab.Songs, RootTab.Library)
+        } else {
+            listOf(RootTab.Home, RootTab.Search, RootTab.Songs, RootTab.Library)
+        }
+    }
+    var currentTab by remember { mutableStateOf(activeTab) }
+    var previousTab by remember { mutableStateOf<RootTab?>(null) }
+    val fadeAnim = remember { Animatable(1f) }
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != currentTab) {
+            previousTab = currentTab
+            currentTab = activeTab
+            fadeAnim.snapTo(0f)
+            fadeAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = if (reducedMotion) 100 else AppDurations.medium2,
+                ),
+            )
+            previousTab = null
+        }
+    }
+
+    val t = fadeAnim.value
+    Box(modifier = Modifier.fillMaxSize()) {
+        visibleTabs.forEach { tab ->
+            key(tab) {
+                val isCurrent = tab == currentTab
+                val isPrevious = tab == previousTab
+                val participates = isCurrent || isPrevious
+
+                val opacity = when {
+                    isCurrent -> {
+                        if (t <= 0.3f) 0f
+                        else {
+                            val local = ((t - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                            AppCurves.emphasized.transform(local)
+                        }
+                    }
+                    isPrevious -> {
+                        if (t >= 0.3f) 0f
+                        else {
+                            val local = (t / 0.3f).coerceIn(0f, 1f)
+                            1f - TabFadeOutEasing.transform(local)
+                        }
+                    }
+                    else -> 0f
+                }
+                val scale = if (isCurrent && !reducedMotion) {
+                    if (t <= 0.3f) 0.96f
+                    else {
+                        val local = ((t - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                        0.96f + 0.04f * AppCurves.emphasized.transform(local)
+                    }
+                } else {
+                    1f
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = opacity
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .drawWithContent {
+                            if (participates && opacity > 0.001f) drawContent()
+                        }
+                        .pointerInput(isCurrent) {
+                            if (!isCurrent) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial)
+                                            .changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        },
+                ) {
+                    tabContent(tab)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -115,6 +268,7 @@ fun LooperApp(
     onRequestAudioPermission: () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val sheetBackdropState = remember { SheetBackdropState() }
@@ -122,6 +276,11 @@ fun LooperApp(
     val settings by viewModel.settings.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
     val songs by viewModel.songs.collectAsState()
+    val favoriteSongs by viewModel.favoriteSongs.collectAsState()
+    val recentSongs by viewModel.recentSongs.collectAsState()
+    val albums by viewModel.albums.collectAsState()
+    val artists by viewModel.artists.collectAsState()
+    val playlists by viewModel.playlists.collectAsState()
     val analyzeSnapshot by viewModel.analyzeSnapshot.collectAsState()
     val palette by viewModel.artworkPalette.collectAsState()
     val audioInfo by viewModel.audioSystemInfo.collectAsState()
@@ -131,10 +290,20 @@ fun LooperApp(
     val latestRelease by viewModel.latestRelease.collectAsState()
     val onlineError by viewModel.onlineError.collectAsState()
 
+    SideEffect {
+        TouchHaptics.enabled = !settings.disableHaptics
+        TouchHaptics.strength = settings.hapticStrength
+    }
+
     LaunchedEffect(playbackState.errorMessage) {
         val msg = playbackState.errorMessage
         if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
+            snackbarHostState.showHapticSnackbar(
+                context = context,
+                message = msg,
+                haptic = TouchHaptics::warning,
+                view = view,
+            )
             viewModel.clearPlaybackError()
         }
     }
@@ -142,17 +311,32 @@ fun LooperApp(
     LaunchedEffect(onlineError) {
         val msg = onlineError
         if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
+            snackbarHostState.showHapticSnackbar(
+                context = context,
+                message = msg,
+                haptic = TouchHaptics::warning,
+                view = view,
+            )
             viewModel.clearOnlineError()
         }
     }
 
-    val showWelcome = !(
-        settings.welcomeCompleted ||
-            settings.onlineEnabled ||
-            settings.libraryFolders.isNotEmpty() ||
-            songs.isNotEmpty()
-        )
+    val forceWelcomeHandle = remember(context.applicationContext) {
+        runCatching {
+            EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                WelcomeEntryPoint::class.java,
+            ).forceWelcome()
+        }.getOrNull()
+    }
+    val forceWelcomeActive = forceWelcomeHandle?.state?.collectAsState()?.value ?: false
+    val showWelcome = !WelcomeBypassed.evaluate(
+        forceWelcome = forceWelcomeActive,
+        welcomeCompleted = settings.welcomeCompleted,
+        onlineEnabled = settings.onlineEnabled,
+        libraryFolders = settings.libraryFolders,
+        songs = songs,
+    )
     var playHomeReveal by remember { mutableStateOf(false) }
 
     var selectedTab by remember { mutableStateOf(RootTab.Home) }
@@ -160,11 +344,20 @@ fun LooperApp(
     val backStack = remember { mutableStateListOf<PushRoute>() }
     var isPopTransition by remember { mutableStateOf(false) }
     val fluidState = rememberFluidPlayerState()
+    var isClassicPlayerExpanded by remember { mutableStateOf(false) }
+    var activeSelectionOrReorderCancel by remember { mutableStateOf<(() -> Unit)?>(null) }
     var lastBackPressMs by remember { mutableLongStateOf(0L) }
+
+    val unknownLabel = stringResource(R.string.unknown)
+    val pressBackExitLabel = stringResource(R.string.pressBackExit)
 
     fun selectTab(tab: RootTab) {
         isPopTransition = false
-        if (tab != selectedTab) {
+        if (tab == RootTab.Home) {
+            tabHistory.clear()
+            selectedTab = RootTab.Home
+        } else if (tab != selectedTab) {
+            tabHistory.removeAll { it == tab }
             tabHistory.add(selectedTab)
             selectedTab = tab
         }
@@ -192,14 +385,23 @@ fun LooperApp(
     }
 
     val currentSong = playbackState.currentSong
+    LaunchedEffect(currentSong?.id) {
+        if (currentSong == null) {
+            isClassicPlayerExpanded = false
+        }
+    }
+
     val miniPlayerData = remember(
         currentSong?.id,
         currentSong?.title,
         currentSong?.artist,
         currentSong?.artPath,
         playbackState.isPlaying,
+        playbackState.isBuffering,
         playbackState.positionMs,
         playbackState.durationMs,
+        palette.primary,
+        unknownLabel,
     ) {
         currentSong?.let { song ->
             val progress = if (playbackState.durationMs > 0L) {
@@ -212,17 +414,24 @@ fun LooperApp(
             }
             MiniPlayerData(
                 title = song.title,
-                artist = song.artist ?: "Unknown Artist",
+                artist = song.artist?.takeIf { it.isNotBlank() } ?: unknownLabel,
                 artworkModel = artModel,
                 isPlaying = playbackState.isPlaying,
+                isBuffering = playbackState.isBuffering,
                 progress = progress,
+                primaryColor = palette.primary,
             )
         }
     }
 
+    val hasNext = playbackState.repeatMode == RepeatMode.All ||
+        (playbackState.currentIndex >= 0 && playbackState.currentIndex < playbackState.queue.lastIndex)
+    val hasPrev = playbackState.repeatMode == RepeatMode.All ||
+        playbackState.currentIndex > 0
+
     LooperTheme(
-        accentColor = if (settings.enableDynamicTheming) palette.primary else com.looper.music.core.theme.AppColors.Lime,
-        tertiaryColor = if (settings.enableDynamicTheming) palette.secondary else com.looper.music.core.theme.AppColors.Sand,
+        accentColor = if (settings.enableDynamicTheming) palette.primary else AppColors.Lime,
+        tertiaryColor = if (settings.enableDynamicTheming) palette.secondary else AppColors.Sand,
     ) {
         CompositionLocalProvider(LocalSheetBackdropState provides sheetBackdropState) {
             SubtleZoomSwap(
@@ -236,27 +445,34 @@ fun LooperApp(
                     WelcomeScreen(
                         onEnableOnlineAndScan = {
                             viewModel.setEnableInternet(true)
-                            if (hasAudioPermission) {
-                                viewModel.refreshLibrary()
-                            } else {
-                                onRequestAudioPermission()
-                            }
+                            viewModel.setOnlineEnabled(true)
                         },
                         onComplete = {
                             viewModel.completeWelcome()
+                            viewModel.refreshOnlineFeed(force = true)
                             playHomeReveal = true
                         },
                     )
                 } else {
-                    val reducedMotion = AppMotion.isReducedMotion()
+                    val reducedMotion = Motion.reducedOf()
+                    val isAtRoot = backStack.isEmpty()
                     val currentDest: AppScreenDest = backStack.lastOrNull()?.let { route ->
                         AppScreenDest.Push(route = route, depth = backStack.size)
-                    } ?: AppScreenDest.Tab(selectedTab)
+                    } ?: AppScreenDest.RootTabs
 
                     BackHandler {
                         when {
-                            fluidState.expandProgress.value > 0.01f -> {
-                                scope.launch { fluidState.collapse() }
+                            settings.enableSlideGesture && fluidState.expandProgress.value > 0.01f -> {
+                                lastBackPressMs = 0L
+                                fluidState.bumpCollapseTrigger()
+                            }
+                            !settings.enableSlideGesture && isClassicPlayerExpanded -> {
+                                lastBackPressMs = 0L
+                                isClassicPlayerExpanded = false
+                            }
+                            activeSelectionOrReorderCancel != null -> {
+                                activeSelectionOrReorderCancel?.invoke()
+                                activeSelectionOrReorderCancel = null
                             }
                             backStack.isNotEmpty() -> {
                                 pop()
@@ -265,6 +481,10 @@ fun LooperApp(
                                 isPopTransition = true
                                 selectedTab = tabHistory.removeAt(tabHistory.lastIndex)
                             }
+                            selectedTab != RootTab.Home -> {
+                                isPopTransition = true
+                                selectedTab = RootTab.Home
+                            }
                             else -> {
                                 val now = System.currentTimeMillis()
                                 if (now - lastBackPressMs <= 2000L) {
@@ -272,27 +492,66 @@ fun LooperApp(
                                 } else {
                                     lastBackPressMs = now
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("Press back again to exit")
+                                        snackbarHostState.showHapticSnackbar(
+                                            context = context,
+                                            message = pressBackExitLabel,
+                                            haptic = TouchHaptics::tick,
+                                            view = view,
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
+                    val compact = isCompactShellHeight()
+                    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val navH = navbarHeight(settings.navbarStyle, compact) + navBottomInset
+                    val barH = if (compact && !settings.enableSlideGesture) {
+                        56.dp
+                    } else {
+                        musicBarHeight(settings.musicBarStyle, compact)
+                    }
+                    val barsTop = if (miniPlayerData != null) {
+                        (if (isAtRoot) navH + 4.dp else 16.dp + navBottomInset) + barH
+                    } else {
+                        if (isAtRoot) navH else navBottomInset
+                    }
+                    val snackbarBottomPadding = (barsTop + 10.dp).coerceAtLeast(navBottomInset + 16.dp)
+
                     Box(modifier = Modifier.fillMaxSize()) {
                         AndroidShell(
                             selectedTab = selectedTab,
                             onSelectTab = ::selectTab,
+                            isAtRoot = isAtRoot,
                             navbarStyle = settings.navbarStyle,
                             musicBarStyle = settings.musicBarStyle,
+                            blurEnabled = settings.navbarShouldBlur,
+                            musicBarShouldBlur = settings.musicBarShouldBlur,
                             frostedMusicBar = settings.frostedMusicBar,
+                            navbarBlurIntensity = settings.navbarBlurSigma,
+                            musicBarBlurIntensity = settings.musicBarBlurSigma,
                             enableSlideGesture = settings.enableSlideGesture,
+                            backgroundMode = settings.appBackgroundMode,
+                            blurStyle = settings.appBlurStyle,
                             enableDynamicTheming = settings.enableDynamicTheming,
                             keepBackgroundGradient = settings.keepBackgroundGradient,
+                            animateBackgroundGradient = settings.animateBackgroundGradient,
+                            homeDarkness = settings.homeDarkness,
+                            songsDarkness = settings.songsDarkness,
+                            libraryDarkness = settings.libraryDarkness,
+                            musicDarkness = settings.musicDarkness,
+                            secondaryColor = palette.secondary,
                             playHomeReveal = playHomeReveal,
                             sheetProgress = sheetBackdropState.progress,
                             miniPlayerData = miniPlayerData,
                             fluidState = fluidState,
+                            hasNext = hasNext,
+                            hasPrev = hasPrev,
+                            isClassicPlayerExpanded = isClassicPlayerExpanded,
+                            onOpenClassicExpanded = { isClassicPlayerExpanded = true },
+                            onDismissClassicExpanded = { isClassicPlayerExpanded = false },
+                            onDismissMiniBar = { viewModel.playback.clearQueue() },
                             onPlayPause = { viewModel.playback.togglePlayPause() },
                             onNext = { viewModel.playback.skipNext() },
                             onPrevious = { viewModel.playback.skipPrevious() },
@@ -303,7 +562,13 @@ fun LooperApp(
                                     lyricsStyle = settings.lyricsStyle,
                                     tertiaryColor = palette.secondary,
                                     expandProgress = expandProgress,
-                                    onDismiss = { scope.launch { fluidState.collapse() } },
+                                    onDismiss = {
+                                        if (settings.enableSlideGesture) {
+                                            fluidState.bumpCollapseTrigger()
+                                        } else {
+                                            isClassicPlayerExpanded = false
+                                        }
+                                    },
                                     onPlayPause = { viewModel.playback.togglePlayPause() },
                                     onNext = { viewModel.playback.skipNext() },
                                     onPrevious = { viewModel.playback.skipPrevious() },
@@ -316,9 +581,9 @@ fun LooperApp(
                                         if (idx >= 0) viewModel.playback.playQueue(playbackState.queue, idx)
                                     },
                                     onSetSleepTimer = { mins -> viewModel.playback.startSleepTimer(mins) },
-                                    visualizerType = com.looper.music.ui.player.ArtworkVisualizerType.entries.getOrElse(
+                                    visualizerType = ArtworkVisualizerType.entries.getOrElse(
                                         settings.artworkVisualizerType,
-                                    ) { com.looper.music.ui.player.ArtworkVisualizerType.NONE },
+                                    ) { ArtworkVisualizerType.NONE },
                                     onSelectPlayerStyle = { viewModel.setPlayerStyle(it) },
                                 )
                             },
@@ -329,7 +594,7 @@ fun LooperApp(
                                     val destInitial = initialState
                                     val destTarget = targetState
                                     when {
-                                        destInitial is AppScreenDest.Tab && destTarget is AppScreenDest.Tab -> {
+                                        destInitial is AppScreenDest.RootTabs && destTarget is AppScreenDest.RootTabs -> {
                                             AppRoutes.tabContentTransform(reducedMotion = reducedMotion)
                                         }
                                         !isPopTransition && destTarget is AppScreenDest.Push && isRisePushRoute(destTarget.route) -> {
@@ -346,43 +611,49 @@ fun LooperApp(
                                 label = "appScreenTransition",
                             ) { dest ->
                                 when (dest) {
-                                    is AppScreenDest.Tab -> {
-                                        when (dest.tab) {
-                                            RootTab.Home -> HomeScreen(
-                                                viewModel = viewModel,
-                                                onOpenSearch = ::openSearch,
-                                                onOpenSettings = { push(PushRoute.SettingsRoot) },
-                                                onOpenSongsTab = { selectTab(RootTab.Songs) },
-                                                onOpenAnalyze = { push(PushRoute.Analyze) },
-                                                onOpenCollection = { type, id ->
-                                                    push(PushRoute.CollectionDetail(type, id))
-                                                },
-                                            )
-                                            RootTab.Search -> SearchScreen(
-                                                viewModel = viewModel,
-                                                onOpenCollection = { type, id ->
-                                                    push(PushRoute.CollectionDetail(type, id))
-                                                },
-                                            )
-                                            RootTab.Songs -> SongsScreen(
-                                                viewModel = viewModel,
-                                                onOpenSearch = ::openSearch,
-                                                onOpenSettings = { push(PushRoute.SettingsRoot) },
-                                                onOpenArtist = { artist ->
-                                                    push(PushRoute.CollectionDetail(CollectionType.ARTIST, artist))
-                                                },
-                                                onOpenSongInfo = { song ->
-                                                    push(PushRoute.SongInfo(song))
-                                                },
-                                            )
-                                            RootTab.Library -> LibraryScreen(
-                                                viewModel = viewModel,
-                                                onOpenSearch = ::openSearch,
-                                                onOpenSettings = { push(PushRoute.SettingsRoot) },
-                                                onOpenCollection = { type, id ->
-                                                    push(PushRoute.CollectionDetail(type, id))
-                                                },
-                                            )
+                                    is AppScreenDest.RootTabs -> {
+                                        RootTabFadeStack(
+                                            activeTab = selectedTab,
+                                            classicNavbar = settings.navbarStyle == NavbarStyle.Classic,
+                                            reducedMotion = reducedMotion,
+                                        ) { tab ->
+                                            when (tab) {
+                                                RootTab.Home -> HomeScreen(
+                                                    viewModel = viewModel,
+                                                    onOpenSearch = ::openSearch,
+                                                    onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenSongsTab = { selectTab(RootTab.Songs) },
+                                                    onOpenAnalyze = { push(PushRoute.Analyze) },
+                                                    onOpenCollection = { type, id ->
+                                                        push(PushRoute.CollectionDetail(type, id))
+                                                    },
+                                                )
+                                                RootTab.Search -> SearchScreen(
+                                                    viewModel = viewModel,
+                                                    onOpenCollection = { type, id ->
+                                                        push(PushRoute.CollectionDetail(type, id))
+                                                    },
+                                                )
+                                                RootTab.Songs -> SongsScreen(
+                                                    viewModel = viewModel,
+                                                    onOpenSearch = ::openSearch,
+                                                    onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenArtist = { artist ->
+                                                        push(PushRoute.CollectionDetail(CollectionType.ARTIST, artist))
+                                                    },
+                                                    onOpenSongInfo = { song ->
+                                                        push(PushRoute.SongInfo(song))
+                                                    },
+                                                )
+                                                RootTab.Library -> LibraryScreen(
+                                                    viewModel = viewModel,
+                                                    onOpenSearch = ::openSearch,
+                                                    onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenCollection = { type, id ->
+                                                        push(PushRoute.CollectionDetail(type, id))
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
 
@@ -400,6 +671,99 @@ fun LooperApp(
                                             viewModel = viewModel,
                                             onBack = ::pop,
                                             onOpenSongInfo = { song -> push(PushRoute.SongInfo(song)) },
+                                        )
+
+                                        PushRoute.Favorites -> SmartSongsView(
+                                            title = stringResource(R.string.favorites),
+                                            songs = favoriteSongs,
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            onSongClick = { viewModel.playSong(it, favoriteSongs) },
+                                            onFavoriteClick = { viewModel.toggleFavorite(it) },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.RecentlyPlayed -> SmartSongsView(
+                                            title = stringResource(R.string.recentlyPlayed),
+                                            songs = recentSongs,
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            onSongClick = { viewModel.playSong(it, recentSongs) },
+                                            onFavoriteClick = { viewModel.toggleFavorite(it) },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Downloads -> SmartSongsView(
+                                            title = "Downloads",
+                                            songs = emptyList(),
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            onSongClick = { viewModel.playSong(it) },
+                                            onFavoriteClick = { viewModel.toggleFavorite(it) },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Queue -> SmartSongsView(
+                                            title = stringResource(R.string.queue),
+                                            songs = playbackState.queue,
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            onSongClick = { song ->
+                                                val idx = playbackState.queue.indexOfFirst { it.id == song.id }
+                                                if (idx >= 0) viewModel.playback.playQueue(playbackState.queue, idx)
+                                            },
+                                            onFavoriteClick = { viewModel.toggleFavorite(it) },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Playlists -> PlaylistsScreen(
+                                            playlists = playlists,
+                                            songsById = remember(songs) { songs.associateBy { it.id } },
+                                            onPlaylistClick = { playlist ->
+                                                push(PushRoute.CollectionDetail(CollectionType.PLAYLIST, playlist.id.toString()))
+                                            },
+                                            onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Albums -> AlbumsGrid(
+                                            albums = albums,
+                                            onAlbumClick = { album ->
+                                                push(PushRoute.CollectionDetail(CollectionType.ALBUM, album.name))
+                                            },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Artists -> ArtistsGrid(
+                                            artists = artists,
+                                            onArtistClick = { artist ->
+                                                push(PushRoute.CollectionDetail(CollectionType.ARTIST, artist.name))
+                                            },
+                                            onBack = ::pop,
+                                        )
+
+                                        PushRoute.Genres -> {
+                                            val genres = remember(songs) {
+                                                songs.groupBy { it.genre?.takeIf { g -> g.isNotBlank() } ?: "Other" }
+                                                    .entries
+                                                    .sortedByDescending { it.value.size }
+                                                    .map { it.key to it.value }
+                                            }
+                                            GenresGrid(
+                                                genres = genres,
+                                                onGenreClick = { genre ->
+                                                    push(PushRoute.CollectionDetail(CollectionType.GENRE, genre))
+                                                },
+                                                onBack = ::pop,
+                                            )
+                                        }
+
+                                        PushRoute.Folders -> FoldersList(
+                                            songs = songs,
+                                            onFolderClick = { folder ->
+                                                push(PushRoute.CollectionDetail(CollectionType.FOLDER, folder))
+                                            },
+                                            onBack = ::pop,
                                         )
 
                                         is PushRoute.SongInfo -> SongInfoScreen(
@@ -573,8 +937,11 @@ fun LooperApp(
                             hostState = snackbarHostState,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(bottom = 140.dp),
+                                .padding(
+                                    start = AppSpacing.s16,
+                                    end = AppSpacing.s16,
+                                    bottom = snackbarBottomPadding,
+                                ),
                         )
                     }
                 }

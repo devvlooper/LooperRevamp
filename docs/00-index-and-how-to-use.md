@@ -43,9 +43,9 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [02](02-architecture-build-and-dependencies.md) Architecture, build, dependencies & app bootstrap | 9 | 1,344 | 12 | 12 | 1 | 3 | 44 | 8 |
 | [03](03-design-system-theme-colors-fonts.md) Design system: theme, colors, fonts, scale | 9 | 1,148 | 16 | 14 | 0 | 31 | 85 | 0 |
 | [04](04-motion-scroll-physics-and-haptics.md) Motion system, scroll physics & haptics | 11 | 1,089 | 12 | 12 | 0 | 22 | 3 | 0 |
-| [05](05-common-widgets-and-building-blocks.md) Common widgets & building blocks | 29 | 3,388 | 34 | 5 | 7 | 24 | 133 | 15 |
-| [06](06-shell-navigation-navbars-and-music-bar.md) Shell, navigation, 5 navbars, 4 music bars & fluid player | 19 | 6,241 | 27 | 10 | 26 | 56 | 152 | 25 |
-| [07](07-welcome-onboarding-and-first-scan.md) Welcome, onboarding, taste setup & first scan | 6 | 2,967 | 14 | 13 | 4 | 22 | 120 | 38 |
+| [05](05-common-widgets-and-building-blocks.md) Common widgets & building blocks | 29 | 3,388 | 34 | 34 | 7 | 24 | 133 | 15 |
+| [06](06-shell-navigation-navbars-and-music-bar.md) Shell, navigation, 5 navbars, 4 music bars & fluid player | 19 | 6,241 | 27 | 23 | 26 | 56 | 152 | 25 |
+| [07](07-welcome-onboarding-and-first-scan.md) Welcome, onboarding, taste setup & first scan | 6 | 2,967 | 14 | 14 | 4 | 22 | 120 | 38 |
 | [08](08-home-tab.md) Home tab | 8 | 3,591 | 12 | 5 | 21 | 30 | 187 | 37 |
 | [09](09-songs-tab.md) Songs tab | 5 | 1,608 | 6 | 2 | 1 | 8 | 84 | 27 |
 | [10](10-library-tab-collections-and-playlists.md) Library tab, categories, collection detail, playlists & queue view | 26 | 9,696 | 40 | 13 | 12 | 16 | 481 | 121 |
@@ -73,4 +73,4 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [32](32-index-motion-durations-curves-springs-haptics.md) Index: every duration, curve, spring, tween & haptic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [33](33-index-network-storage-keys-and-channels.md) Index: network endpoints, storage keys & platform channels | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [34](34-verification-qa-and-acceptance.md) Verification, QA & acceptance gate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **446** | **147,327** | **847** | **370** | **234** | **833** | **6800** | **1957** |
+| **Total** | **446** | **147,327** | **847** | **413** | **234** | **833** | **6800** | **1957** |

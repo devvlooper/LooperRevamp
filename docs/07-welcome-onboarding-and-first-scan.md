@@ -9,7 +9,7 @@
 First-run flow: welcome steps, permission prompts, community step, taste setup (online), first scan stage, exit transition into home, and the setup kit design.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/welcome`
-- **Source files:** 6 (2,967 lines) · **Public declarations found in Kotlin:** 13/14
+- **Source files:** 6 (2,967 lines) · **Public declarations found in Kotlin:** 14/14
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -57,7 +57,7 @@ Otherwise set `cameFromWelcome = true` and render `WelcomeScreen`.
 | --- | --- | --- |
 | `lib/features/online/presentation/taste_setup_screen.dart` | 1127 | ✅ `app/src/main/java/com/looper/music/ui/welcome/TasteSetupScreen.kt` |
 | `lib/ui/welcome/setup_exit_transition.dart` | 63 | ✅ `app/src/main/java/com/looper/music/ui/welcome/SetupExitTransition.kt` |
-| `lib/ui/welcome/welcome_screen.dart` | 581 | ❌ missing |
+| `lib/ui/welcome/welcome_screen.dart` | 581 | ✅ `app/src/main/java/com/looper/music/ui/welcome/WelcomeScreen.kt` |
 | `lib/ui/widgets/common/first_scan_stage.dart` | 135 | ✅ `app/src/main/java/com/looper/music/ui/welcome/FirstScanStage.kt` |
 | `lib/ui/widgets/common/setup_kit.dart` | 664 | ✅ `app/src/main/java/com/looper/music/ui/welcome/SetupKit.kt` |
 | `lib/ui/widgets/common/setup_logo_shapes.dart` | 397 | — (no public declaration) |
@@ -171,7 +171,7 @@ L31    Curves.standard)); @override void initState()
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `WelcomeBypassed` | class | `extends _$WelcomeBypassed` | ❌ missing |
+| `WelcomeBypassed` | class | `extends _$WelcomeBypassed` | ✅ `app/src/main/java/com/looper/music/ui/welcome/WelcomeScreen.kt` |
 | `WelcomeScreen` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/welcome/WelcomeScreen.kt` |
 | `_Page` | enum | `` | — private, fold into owner |
 | `_WelcomeScreenState` | class | `extends ConsumerState<WelcomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin` | — private, fold into owner |

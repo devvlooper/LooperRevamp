@@ -1,6 +1,7 @@
 package com.looper.music.ui.welcome
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.looper.music.core.theme.AppCurves
 import com.looper.music.core.theme.AppDurations
+import com.looper.music.core.theme.rememberReducedMotion
 
 /**
  * Brings [content] in after setup: it fades up from the setup's dark
@@ -25,30 +27,35 @@ fun HomeReveal(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember { Animatable(if (play) 0f else 1f) }
+    val reducedMotion = rememberReducedMotion()
+    val progress = remember { Animatable(if (play && !reducedMotion) 0f else 1f) }
 
-    LaunchedEffect(play) {
-        if (play) {
+    LaunchedEffect(play, reducedMotion) {
+        if (play && !reducedMotion) {
             progress.snapTo(0f)
             progress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
                     durationMillis = AppDurations.long3, // 550ms
-                    easing = AppCurves.standard,
+                    easing = LinearEasing,
                 ),
             )
+        } else {
+            progress.snapTo(1f)
         }
     }
 
-    val t = progress.value
-    val scale = 0.96f + (0.04f * t)
+    val raw = progress.value
+    val fade = AppCurves.easeOut.transform(raw).coerceIn(0f, 1f)
+    val zoom = AppCurves.standard.transform(raw)
+    val scale = 0.96f + (0.04f * zoom)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(kSetupBg)
             .graphicsLayer {
-                alpha = t.coerceIn(0f, 1f)
+                alpha = fade
                 scaleX = scale
                 scaleY = scale
             },
@@ -68,17 +75,20 @@ fun SetupExitTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val reducedMotion = rememberReducedMotion()
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(exiting) {
+    LaunchedEffect(exiting, reducedMotion) {
         if (exiting) {
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = AppDurations.medium4, // 400ms
-                    easing = AppCurves.exit,
-                ),
-            )
+            if (!reducedMotion) {
+                progress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = AppDurations.medium4, // 400ms
+                        easing = AppCurves.exit,
+                    ),
+                )
+            }
             onExited()
         } else {
             progress.snapTo(0f)
@@ -91,12 +101,18 @@ fun SetupExitTransition(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer {
-                alpha = (1f - p).coerceIn(0f, 1f)
-                scaleX = scale
-                scaleY = scale
-            },
+            .background(kSetupBg),
     ) {
-        content()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = (1f - p).coerceIn(0f, 1f)
+                    scaleX = scale
+                    scaleY = scale
+                },
+        ) {
+            content()
+        }
     }
 }

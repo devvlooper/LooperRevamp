@@ -99,7 +99,7 @@ InnerTube client and parsers, streams, cache, downloader, account sync, guest fe
 | `lib/features/online/data/sync_queue.dart` | 340 | ✅ `app/src/main/java/com/looper/music/features/online/SyncQueue.kt` |
 | `lib/features/online/data/taste_profile_engine.dart` | 981 | ✅ `app/src/main/java/com/looper/music/features/online/SongTraits.kt` |
 | `lib/features/online/data/taste_profile_store.dart` | 278 | ✅ `app/src/main/java/com/looper/music/features/online/TasteProfileEngine.kt` |
-| `lib/features/online/data/taste_store.dart` | 144 | ✅ `app/src/main/java/com/looper/music/features/online/AccountDataSync.kt` |
+| `lib/features/online/data/taste_store.dart` | 144 | ✅ `app/src/main/java/com/looper/music/ui/welcome/TasteSetupScreen.kt` |
 | `lib/features/online/data/ytm_activity.dart` | 412 | ✅ `app/src/main/java/com/looper/music/features/online/YtmActivity.kt` |
 | `lib/features/online/domain/guest_taste_profile.dart` | 116 | ✅ `app/src/main/java/com/looper/music/features/online/OfflineOnlineResolver.kt` |
 | `lib/features/online/presentation/online_collection_screen.dart` | 1130 | ✅ `app/src/main/java/com/looper/music/ui/screens/online/OnlineCollectionScreen.kt` |
@@ -452,12 +452,12 @@ L174   Duration(minutes: 30 * (i + 1))
 
 ### `lib/features/online/data/taste_store.dart`
 
-- **Size:** 144 lines · **Kotlin target:** `app/src/main/java/com/looper/music/features/online/AccountDataSync.kt`
+- **Size:** 144 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/welcome/TasteSetupScreen.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `TasteArtist` | class | `` | ✅ `app/src/main/java/com/looper/music/features/online/AccountDataSync.kt` |
+| `TasteArtist` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/welcome/TasteSetupScreen.kt` |
 | `Taste` | class | `` | ❌ missing |
 | `TasteNotifier` | class | `extends Notifier<Taste>` | ❌ missing |
 

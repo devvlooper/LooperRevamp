@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,6 +43,9 @@ import kotlin.math.sin
  * The first-scan animation (welcome scan and the first library scan),
  * shown on a tilted 3D stage: leaned back in perspective, swaying slowly,
  * with a soft glow on the "floor" below it.
+ *
+ * Sizes itself to the space it gets (never wider than [maxWidth] or taller
+ * than 36% of the screen). Respects Reduce Motion.
  */
 @Composable
 fun FirstScanStage(
@@ -51,7 +58,7 @@ fun FirstScanStage(
     val screenH = LocalConfiguration.current.screenHeightDp.dp
 
     val swayPhase by if (reducedMotion) {
-        androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        remember { mutableFloatStateOf(0f) }
     } else {
         val transition = rememberInfiniteTransition(label = "firstScanSway")
         transition.animateFloat(
@@ -70,12 +77,15 @@ fun FirstScanStage(
         val height = min(width.value * 0.75f, screenH.value * 0.36f).dp
         val density = LocalDensity.current
         val widthPx = with(density) { width.toPx() }
-        val cameraDistancePx = with(density) { 12.dp.toPx() } // ~0.0014 perspective
+        // Match Flutter Matrix4..setEntry(3, 2, 0.0014) in dp:
+        // Android RenderNode uses 72px per cameraDistance unit -> 1 / (0.0014 * 72) * density.
+        val perspectiveCameraDistance = (1f / (0.0014f * 72f)) * density.density
 
         val tiltDeg = (tiltRadians * 180f / PI.toFloat())
         val rotXDeg = tiltDeg + (0.035f * sin(swayPhase) * 180f / PI.toFloat())
         val rotYDeg = (0.12f * sin(swayPhase + (PI / 3.0).toFloat()) * 180f / PI.toFloat())
         val glowOffsetX = (widthPx * 0.04f * sin(swayPhase)).roundToInt()
+        val glowDiameter = width * 0.7f
 
         Box(
             modifier = Modifier
@@ -86,28 +96,35 @@ fun FirstScanStage(
             // Floor glow just under the art, drifting with the sway.
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(BiasAlignment(0f, 0.8f))
                     .offset { IntOffset(glowOffsetX, 0) }
-                    .width(width * 0.7f)
-                    .height(width * 0.7f * 0.22f)
-                    .graphicsLayer {
-                        scaleY = 0.22f
-                    }
-                    .background(
-                        brush = Brush.radialGradient(
-                            0.0f to accent.copy(alpha = 0.34f),
-                            0.5f to accent.copy(alpha = 0.10f),
-                            1.0f to Color.Transparent,
+                    .width(glowDiameter)
+                    .height(glowDiameter * 0.22f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .requiredSize(glowDiameter)
+                        .graphicsLayer {
+                            scaleY = 0.22f
+                        }
+                        .background(
+                            brush = Brush.radialGradient(
+                                0.0f to accent.copy(alpha = 0.34f),
+                                0.5f to accent.copy(alpha = 0.10f),
+                                1.0f to Color.Transparent,
+                            ),
+                            shape = CircleShape,
                         ),
-                    ),
-            )
+                )
+            }
 
-            // 3D tilted Lottie stage
+            // 3D tilted Lottie stage (scaled 1.45x to crop canvas margins)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        cameraDistance = cameraDistancePx * 8f
+                        cameraDistance = perspectiveCameraDistance
                         rotationX = rotXDeg
                         rotationY = rotYDeg
                         transformOrigin = TransformOrigin.Center
@@ -115,7 +132,13 @@ fun FirstScanStage(
                 contentAlignment = Alignment.Center,
             ) {
                 LooperLottieLoading(
-                    modifier = Modifier.size(min(width.value, height.value).dp),
+                    isPlaying = !reducedMotion,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.45f
+                            scaleY = 1.45f
+                        },
                 )
             }
         }
