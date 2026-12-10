@@ -9,7 +9,7 @@
 Audio service (mpv → Media3 ExoPlayer), player setup, playback notifier/state, listen tracking, maintenance, online hooks, related songs, audio focus, normalization, metadata, quality check, device audio info, audio analyzer, volume fader.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/playback`
-- **Source files:** 15 (5,544 lines) · **Public declarations found in Kotlin:** 4/16
+- **Source files:** 15 (5,544 lines) · **Public declarations found in Kotlin:** 15/16
 
 ## 2. Porting rules for this area
 
@@ -21,19 +21,19 @@ Audio service (mpv → Media3 ExoPlayer), player setup, playback notifier/state,
 | --- | --- | --- |
 | `lib/core/services/audio/android_audio_focus_manager.dart` | 79 | ≈ `app/src/main/java/com/looper/music/platform/AudioFocusManager.kt` |
 | `lib/core/services/audio/audio_normalization.dart` | 90 | ✅ `app/src/main/java/com/looper/music/playback/dsp/AudioNormalization.kt` |
-| `lib/core/services/audio/audio_service.dart` | 718 | ❌ missing |
+| `lib/core/services/audio/audio_service.dart` | 718 | ✅ `app/src/main/java/com/looper/music/playback/AudioService.kt` |
 | `lib/core/services/audio/player_setup.dart` | 58 | — (no public declaration) |
-| `lib/features/playback/data/audio_analyzer.dart` | 437 | ❌ missing |
-| `lib/features/playback/data/device_audio_info.dart` | 132 | ❌ missing |
-| `lib/features/playback/data/metadata_service.dart` | 40 | ❌ missing |
-| `lib/features/playback/data/quality_check_service.dart` | 119 | ❌ missing |
+| `lib/features/playback/data/audio_analyzer.dart` | 437 | ✅ `app/src/main/java/com/looper/music/playback/AudioAnalyzer.kt` |
+| `lib/features/playback/data/device_audio_info.dart` | 132 | ✅ `app/src/main/java/com/looper/music/playback/DeviceAudioInfo.kt` |
+| `lib/features/playback/data/metadata_service.dart` | 40 | ✅ `app/src/main/java/com/looper/music/playback/MetadataService.kt` |
+| `lib/features/playback/data/quality_check_service.dart` | 119 | ✅ `app/src/main/java/com/looper/music/playback/QualityCheckService.kt` |
 | `lib/features/playback/domain/volume_fader.dart` | 76 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/VolumeFader.kt` |
 | `lib/features/playback/presentation/providers/playback/listen_tracking.dart` | 66 | — (no public declaration) |
 | `lib/features/playback/presentation/providers/playback/maintenance.dart` | 94 | — (no public declaration) |
 | `lib/features/playback/presentation/providers/playback/online_hooks.dart` | 136 | — (no public declaration) |
 | `lib/features/playback/presentation/providers/playback/playback_notifier.dart` | 3191 | ❌ missing |
 | `lib/features/playback/presentation/providers/playback/playback_state.dart` | 132 | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
-| `lib/features/playback/presentation/providers/playback/related_songs_provider.dart` | 176 | ❌ missing |
+| `lib/features/playback/presentation/providers/playback/related_songs_provider.dart` | 176 | ✅ `app/src/main/java/com/looper/music/playback/RelatedSongsProvider.kt` |
 
 ## 5. File-by-file inventory
 
@@ -71,7 +71,7 @@ L46    Duration(milliseconds: 800)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AudioService` | class | `` | ❌ missing |
+| `AudioService` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/AudioService.kt` |
 
 - **Strings (l10n key → English):** `unknownArtist` “Unknown Artist”; `unknownAlbum` “Unknown Album”
 - **URLs:** `http://***`
@@ -102,8 +102,8 @@ L582   Duration( milliseconds: int.tryParse(metadata?['duration']?.toString() ??
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AudioAnalysis` | class | `` | ❌ missing |
-| `AudioAnalyzer` | class | `` | ❌ missing |
+| `AudioAnalysis` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/AudioAnalyzer.kt` |
+| `AudioAnalyzer` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/AudioAnalyzer.kt` |
 | `_TechnicalAudioInfo` | class | `` | — private, fold into owner |
 
 
@@ -114,9 +114,9 @@ L582   Duration( milliseconds: int.tryParse(metadata?['duration']?.toString() ??
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `OutputDeviceKind` | enum | `` | ❌ missing |
-| `OutputDeviceInfo` | class | `` | ❌ missing |
-| `DeviceAudioInfo` | class | `` | ❌ missing |
+| `OutputDeviceKind` | enum | `` | ✅ `app/src/main/java/com/looper/music/playback/DeviceAudioInfo.kt` |
+| `OutputDeviceInfo` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/DeviceAudioInfo.kt` |
+| `DeviceAudioInfo` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/DeviceAudioInfo.kt` |
 
 - **enum `OutputDeviceKind`** (7): `speaker`, `wired`, `bluetooth`, `usb`, `hdmi`, `hearingAid`, `dock`
 - **Platform channels:** `com.looper.music/audio_info`
@@ -129,7 +129,7 @@ L582   Duration( milliseconds: int.tryParse(metadata?['duration']?.toString() ??
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MetadataService` | class | `` | ❌ missing |
+| `MetadataService` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/MetadataService.kt` |
 
 - **Platform channels:** `com.looper.music/broadcast`
 - **Native methods invoked:** `getEmbeddedLyrics`
@@ -146,7 +146,7 @@ L33    Duration(seconds: 6)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `QualityCheckService` | class | `` | ❌ missing |
+| `QualityCheckService` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/QualityCheckService.kt` |
 
 - **Strings (l10n key → English):** `qualityCheckClean` “No trace of lossy encoding found”; `qualityCheckLossyCodecCutoff` “Likely from a lossy source ({codec}, cut-off at {cutoff})”; `qualityCheckLossyCodec` “Likely from a lossy source ({codec})”; `qualityCheckSuspect` “Suspected upscaled or lossy source”; `qualityCheckPadded24` “16-bit audio stored as 24-bit”; `qualityCheckLimitedCutoff` “Bandwidth limited (cut-off at {cutoff})”; `qualityCheckLimited` “Bandwidth limited”; `qualityCheckCorrupt` “File integrity error”; `qualityCheckInconclusive` “Inconclusive”
 - **JSON store:** `read('quality_reports')`, `write('quality_reports')`
@@ -271,8 +271,8 @@ L3182  Duration(milliseconds: settings.playPauseStopFadeLength)
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `RepeatMode` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
-| `FileActionResult` | enum | `` | ❌ missing |
-| `PlaybackState` | class | `` | ❌ missing |
+| `FileActionResult` | enum | `` | ✅ `app/src/main/java/com/looper/music/playback/PlaybackState.kt` |
+| `PlaybackState` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/PlaybackState.kt` |
 
 - **enum `RepeatMode`** (3): `off`, `all`, `one`
 - **enum `FileActionResult`** (3): `success`, `dbOnly`, `failure`
@@ -284,4 +284,4 @@ L3182  Duration(milliseconds: settings.playPauseStopFadeLength)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `RelatedSongQuery` | class | `` | ❌ missing |
+| `RelatedSongQuery` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/RelatedSongsProvider.kt` |

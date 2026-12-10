@@ -53,11 +53,11 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [12](12-now-playing-player.md) Now Playing: every player style, background, shader, visualizer & control | 35 | 20,189 | 57 | 22 | 79 | 144 | 1203 | 143 |
 | [13](13-lyrics-screen-styles-editor-and-share.md) Lyrics screen: all styles, chrome, rendering, editor & share card | 25 | 11,721 | 23 | 9 | 31 | 90 | 1041 | 184 |
 | [14](14-lyrics-providers-formats-and-pipeline.md) Lyrics providers, formats & pipeline | 33 | 6,326 | 46 | 30 | 0 | 60 | 0 | 0 |
-| [15](15-playback-engine-queue-and-audio-services.md) Playback engine, queue & audio services | 15 | 5,544 | 16 | 4 | 0 | 40 | 4 | 21 |
+| [15](15-playback-engine-queue-and-audio-services.md) Playback engine, queue & audio services | 15 | 5,544 | 16 | 15 | 0 | 40 | 4 | 21 |
 | [16](16-equalizer-dsp-and-audio-lab.md) Equalizer, DSP engine, AutoEQ, bit-perfect & audio lab | 18 | 6,131 | 19 | 11 | 3 | 6 | 392 | 104 |
 | [17](17-crossmix-transitions.md) Crossmix transitions | 6 | 1,331 | 10 | 9 | 0 | 22 | 0 | 0 |
 | [18](18-database-models-storage-and-backup.md) Database models, local storage, backup & import/export | 7 | 1,732 | 13 | 4 | 0 | 0 | 18 | 26 |
-| [19](19-library-scanning-artwork-and-metadata.md) Library scanning, artwork & metadata writing | 12 | 2,176 | 8 | 7 | 0 | 10 | 0 | 0 |
+| [19](19-library-scanning-artwork-and-metadata.md) Library scanning, artwork & metadata writing | 12 | 2,176 | 8 | 8 | 0 | 10 | 0 | 0 |
 | [20](20-online-youtube-music.md) Online: YouTube Music (InnerTube), feeds, taste & online screens | 29 | 16,810 | 101 | 51 | 10 | 59 | 428 | 131 |
 | [21](21-microg-google-account-auth.md) microG / Google account auth | 9 | 942 | 12 | 7 | 0 | 4 | 28 | 32 |
 | [22](22-external-sources.md) External music sources | 28 | 6,007 | 61 | 33 | 0 | 29 | 68 | 0 |
@@ -73,4 +73,4 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [32](32-index-motion-durations-curves-springs-haptics.md) Index: every duration, curve, spring, tween & haptic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [33](33-index-network-storage-keys-and-channels.md) Index: network endpoints, storage keys & platform channels | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [34](34-verification-qa-and-acceptance.md) Verification, QA & acceptance gate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **446** | **147,327** | **847** | **354** | **234** | **833** | **6800** | **1957** |
+| **Total** | **446** | **147,327** | **847** | **366** | **234** | **833** | **6800** | **1957** |

@@ -60,6 +60,10 @@ data class PlaybackUiState(
     val lyrics: List<LyricLine> = emptyList(),
     val activeLyricIndex: Int = -1,
     val sleepTimerRemainingMs: Long? = null,
+    val sleepTimerSongsRemaining: Int? = null,
+    val isRestoredSession: Boolean = false,
+    val isStreaming: Boolean = false,
+    val queueSourceKey: Int? = null,
     val errorMessage: String? = null,
 ) {
     val shuffleEnabled: Boolean get() = isShuffle
@@ -77,14 +81,19 @@ class PlaybackController @Inject constructor(
     private val streamResolver: StreamResolver,
     private val onlinePlayback: OnlinePlayback,
     private val onlineApi: OnlineApi,
+    private val audioService: AudioService,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val playbackQueue = PlaybackQueue()
     private var controller: MediaController? = null
     private var positionTickerJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var radioJob: Job? = null
+    private var bufferingDebounceJob: Job? = null
     private var activePlayEventId: Long? = null
     private var lastTickWallMs: Long = 0L
+    private var lastProgressSaveWallMs: Long = 0L
+    private var lastBecomingNoisyWallMs: Long? = null
     private var retriedVideoId: String? = null
 
     private val _state = MutableStateFlow(PlaybackUiState())
@@ -114,14 +123,17 @@ class PlaybackController @Inject constructor(
                     mc.addListener(playerListener)
                     scope.launch {
                         val settings = settingsRepository.settings.first()
+                        playbackQueue.setRepeatMode(settings.repeatMode)
                         mc.shuffleModeEnabled = settings.shuffle
                         mc.repeatMode = toMedia3Repeat(settings.repeatMode)
+                        mc.volume = settings.volume * settings.volume
                         _state.update {
                             it.copy(
                                 isShuffle = settings.shuffle,
                                 repeatMode = settings.repeatMode,
                             )
                         }
+                        restoreSavedSession(mc, settings)
                     }
                     startPositionTicker()
                 }
@@ -140,9 +152,25 @@ class PlaybackController @Inject constructor(
         scope.launch {
             audioRouteMonitor.events.collect { event ->
                 when (event) {
-                    AudioRouteEvent.BecomingNoisy -> pause()
-                    AudioRouteEvent.BluetoothConnected -> play()
-                    AudioRouteEvent.OutputDevicesChanged -> Unit
+                    AudioRouteEvent.BecomingNoisy -> {
+                        lastBecomingNoisyWallMs = System.currentTimeMillis()
+                        pause()
+                    }
+                    AudioRouteEvent.BluetoothConnected -> {
+                        val noisyAt = lastBecomingNoisyWallMs
+                        if (noisyAt != null &&
+                            System.currentTimeMillis() - noisyAt <= BECOMING_NOISY_RESUME_WINDOW_MS
+                        ) {
+                            lastBecomingNoisyWallMs = null
+                            play()
+                        } else if (noisyAt == null) {
+                            play()
+                        }
+                    }
+                    AudioRouteEvent.OutputDevicesChanged -> {
+                        delay(AudioService.AUDIO_ROUTE_SETTLE_DELAY_MS)
+                        equalizerEngine.applyDeviceProfile()
+                    }
                 }
             }
         }
@@ -157,7 +185,15 @@ class PlaybackController @Inject constructor(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             val buffering = playbackState == Player.STATE_BUFFERING
-            _state.update { it.copy(isBuffering = buffering) }
+            bufferingDebounceJob?.cancel()
+            if (buffering) {
+                bufferingDebounceJob = scope.launch {
+                    delay(BUFFERING_DEBOUNCE_MS)
+                    _state.update { it.copy(isBuffering = true) }
+                }
+            } else {
+                _state.update { it.copy(isBuffering = false) }
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -279,14 +315,31 @@ class PlaybackController @Inject constructor(
         }
 
         val mediaItems = songs.map { toMediaItem(it) }
-        _state.update { it.copy(queue = songs, currentIndex = safeIndex, errorMessage = null) }
+        playbackQueue.setQueue(songs, safeIndex, shuffle = false)
+        _state.update {
+            it.copy(
+                queue = playbackQueue.queue,
+                currentIndex = playbackQueue.currentIndex,
+                queueSourceKey = collectionKey(playbackQueue.queue),
+                isRestoredSession = false,
+                isStreaming = firstSong.isRemote,
+                errorMessage = null,
+            )
+        }
         mc.setMediaItems(mediaItems, safeIndex, 0L)
         mc.prepare()
-        mc.play()
+        if (!audioService.isOnCall()) mc.play()
         onTrackChanged(firstSong, safeIndex)
     }
 
     fun play() {
+        if (audioService.isOnCall()) {
+            _state.update {
+                it.copy(errorMessage = "Playback blocked: Cannot play music during an active call")
+            }
+            return
+        }
+        _state.update { it.copy(isRestoredSession = false) }
         controller?.play()
     }
 
@@ -296,7 +349,11 @@ class PlaybackController @Inject constructor(
 
     fun togglePlayPause() {
         val mc = controller ?: return
-        if (mc.isPlaying) mc.pause() else mc.play()
+        if (mc.isPlaying) {
+            mc.pause()
+        } else {
+            play()
+        }
     }
 
     fun skipNext() {
@@ -327,43 +384,228 @@ class PlaybackController @Inject constructor(
         }
     }
 
+    fun seekRelative(seconds: Int) {
+        val dur = _state.value.durationMs
+        val target = (_state.value.positionMs + seconds * 1_000L).let { pos ->
+            if (dur > 0L) pos.coerceIn(0L, dur) else pos.coerceAtLeast(0L)
+        }
+        seekTo(target)
+    }
+
+    fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        controller?.volume = clamped * clamped
+        scope.launch { settingsRepository.updateVolume(clamped) }
+    }
+
     fun toggleShuffle() {
-        val next = !_state.value.isShuffle
+        val next = playbackQueue.toggleShuffle()
         controller?.shuffleModeEnabled = next
-        _state.update { it.copy(isShuffle = next) }
-        scope.launch { settingsRepository.updateShuffle(next) }
+        _state.update {
+            it.copy(
+                isShuffle = next,
+                queue = playbackQueue.queue,
+                currentIndex = playbackQueue.currentIndex,
+            )
+        }
+        scope.launch {
+            settingsRepository.updateShuffle(next)
+            saveQueueState()
+        }
     }
 
     fun cycleRepeatMode() {
-        val next = when (_state.value.repeatMode) {
-            RepeatMode.Off -> RepeatMode.All
-            RepeatMode.All -> RepeatMode.One
-            RepeatMode.One -> RepeatMode.Off
-        }
+        val next = playbackQueue.cycleRepeatMode()
         controller?.repeatMode = toMedia3Repeat(next)
         _state.update { it.copy(repeatMode = next) }
         scope.launch { settingsRepository.updateRepeatMode(next) }
     }
 
-    fun startSleepTimer(minutes: Int) {
+    fun addToQueue(song: SongEntity) {
+        playbackQueue.addToQueue(song)
+        syncQueueToController()
+    }
+
+    fun toggleInQueue(song: SongEntity): Boolean {
+        val added = playbackQueue.toggleInQueue(song)
+        syncQueueToController()
+        return added
+    }
+
+    fun addNext(song: SongEntity) {
+        playbackQueue.addNext(song)
+        syncQueueToController()
+    }
+
+    fun moveQueueItem(oldIndex: Int, newIndex: Int, rotationSongPath: String? = null) {
+        playbackQueue.moveItem(oldIndex, newIndex, rotationSongPath)
+        syncQueueToController()
+    }
+
+    fun removeFromQueue(index: Int) {
+        playbackQueue.removeFromQueue(index)
+        syncQueueToController()
+    }
+
+    fun shuffleUpcomingQueue(rotationSongPath: String? = null) {
+        playbackQueue.shuffleUpcomingQueue(rotationSongPath)
+        syncQueueToController()
+    }
+
+    fun clearUpNext() {
+        playbackQueue.clearUpNext()
+        syncQueueToController()
+    }
+
+    fun clearQueue() {
+        playbackQueue.clearQueue()
+        controller?.stop()
+        controller?.clearMediaItems()
+        _state.update {
+            it.copy(
+                queue = emptyList(),
+                currentSong = null,
+                currentIndex = -1,
+                positionMs = 0L,
+                durationMs = 0L,
+                isPlaying = false,
+            )
+        }
+        scope.launch { saveQueueState() }
+    }
+
+    private fun syncQueueToController() {
+        val mc = controller
+        val q = playbackQueue.queue
+        val idx = playbackQueue.currentIndex
+        _state.update {
+            it.copy(
+                queue = q,
+                currentIndex = idx,
+                currentSong = playbackQueue.currentSong,
+            )
+        }
+        if (mc != null && q.isNotEmpty() && idx in q.indices) {
+            val curPos = mc.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = mc.isPlaying
+            mc.setMediaItems(q.map { toMediaItem(it) }, idx, curPos)
+            mc.prepare()
+            if (wasPlaying) mc.play()
+        }
+        scope.launch { saveQueueState() }
+    }
+
+    private suspend fun restoreSavedSession(
+        mc: MediaController,
+        settings: com.looper.music.data.settings.AppSettingsState,
+    ) {
+        if (!settings.persistQueue) {
+            settingsRepository.updateLastQueueState(emptyList(), -1, null, 0L)
+            return
+        }
+        val songMap = withContext(Dispatchers.IO) {
+            val ids = (settings.lastQueueSongIds + listOfNotNull(settings.lastPlayedSongId)).distinct()
+            ids.mapNotNull { id -> songDao.getById(id)?.let { id to it } }.toMap()
+        }
+        val restored = playbackQueue.restoreSavedQueue(
+            savedSongIds = settings.lastQueueSongIds,
+            savedIndex = settings.lastQueueIndex,
+            lastPlayedSongId = settings.lastPlayedSongId,
+            lastPositionMs = settings.lastPositionMs,
+            lookupSong = { songMap[it] },
+        ) ?: return
+
+        val song = restored.currentSong ?: return
+        val parsedLyrics = song.lyrics?.let(LrcParser::parse).orEmpty()
+        _state.update {
+            it.copy(
+                queue = restored.queue,
+                currentIndex = restored.currentIndex,
+                currentSong = song,
+                positionMs = restored.positionMs,
+                durationMs = song.durationMs ?: 0L,
+                queueSourceKey = restored.queueSourceKey,
+                isRestoredSession = true,
+                lyrics = parsedLyrics,
+                activeLyricIndex = LrcParser.activeLineIndex(
+                    parsedLyrics,
+                    restored.positionMs,
+                    song.lyricsOffsetMs ?: 0,
+                ),
+            )
+        }
+        equalizerEngine.onSongChanged(song)
+        mc.setMediaItems(restored.queue.map { toMediaItem(it) }, restored.currentIndex, restored.positionMs)
+        mc.prepare()
+        pushWidgetState()
+        if (settings.resumeOnStart && !audioService.isOnCall()) {
+            delay(RESTORE_PLAYBACK_DELAY_MS)
+            mc.play()
+        }
+    }
+
+    private suspend fun saveQueueState() {
+        val settings = settingsRepository.settings.first()
+        if (!settings.persistQueue) return
+        val q = playbackQueue.queue
+        val songIds = q.map { it.id }
+        settingsRepository.updateLastQueueState(
+            songIds = songIds,
+            index = playbackQueue.currentIndex,
+            lastSongId = playbackQueue.currentSong?.id,
+            positionMs = _state.value.positionMs,
+        )
+    }
+
+    private suspend fun savePerSongProgress(song: SongEntity?, positionMs: Long, durationMs: Long) {
+        if (song == null) return
+        val settings = settingsRepository.settings.first()
+        if (!settings.keepSongProgress) return
+        val remaining = durationMs - positionMs
+        val isFinished = durationMs > 0L && remaining <= PER_SONG_PROGRESS_END_THRESHOLD_MS
+        val valueMs = if (isFinished) 0L else positionMs.coerceAtLeast(0L)
+        if (song.lastPositionMs == valueMs) return
+        withContext(Dispatchers.IO) {
+            songDao.updateLastPosition(song.id, valueMs)
+        }
+    }
+
+    fun startSleepTimer(minutes: Int = 0, songCount: Int? = null) {
         sleepTimerJob?.cancel()
-        if (minutes <= 0) {
-            _state.update { it.copy(sleepTimerRemainingMs = null) }
+        if (minutes <= 0 && (songCount == null || songCount <= 0)) {
+            _state.update { it.copy(sleepTimerRemainingMs = null, sleepTimerSongsRemaining = null) }
+            return
+        }
+        if (songCount != null && songCount > 0) {
+            _state.update { it.copy(sleepTimerRemainingMs = null, sleepTimerSongsRemaining = songCount) }
             return
         }
         sleepTimerJob = scope.launch {
             var remaining = minutes * 60_000L
             while (remaining > 0L && isActive) {
-                _state.update { it.copy(sleepTimerRemainingMs = remaining) }
+                _state.update { it.copy(sleepTimerRemainingMs = remaining, sleepTimerSongsRemaining = null) }
                 delay(1_000L)
                 remaining -= 1_000L
             }
-            _state.update { it.copy(sleepTimerRemainingMs = null) }
+            _state.update { it.copy(sleepTimerRemainingMs = null, sleepTimerSongsRemaining = null) }
             pause()
         }
     }
 
     private fun onTrackChanged(song: SongEntity?, index: Int) {
+        if (index in playbackQueue.queue.indices) {
+            playbackQueue.setCurrentIndex(index)
+        }
+        val prevSongsRemaining = _state.value.sleepTimerSongsRemaining
+        if (prevSongsRemaining != null) {
+            val nextRemaining = prevSongsRemaining - 1
+            if (nextRemaining <= 0) {
+                _state.update { it.copy(sleepTimerSongsRemaining = null) }
+                pause()
+            } else {
+                _state.update { it.copy(sleepTimerSongsRemaining = nextRemaining) }
+            }
+        }
         val parsedLyrics = song?.lyrics?.let(LrcParser::parse).orEmpty()
         _state.update {
             it.copy(
@@ -381,7 +623,7 @@ class PlaybackController @Inject constructor(
             scope.launch(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
                 songDao.recordPlayStart(song.id, now)
-                activePlayEventId = playEventDao.insert(
+                activePlayEventId = playEventDao.insertAndPrune(
                     PlayEventEntity(
                         songId = song.id,
                         songPath = song.path,
@@ -391,9 +633,11 @@ class PlaybackController @Inject constructor(
                         genre = song.genre,
                         durationMs = song.durationMs,
                         playedAt = now,
-                    )
+                    ),
+                    maxEntries = PLAY_EVENT_MAX_ENTRIES,
+                    trimCount = PLAY_EVENT_TRIM_COUNT,
                 )
-                settingsRepository.updateLastPlayback(song.id, 0L)
+                saveQueueState()
 
                 if (song.lyrics.isNullOrBlank()) {
                     val fetched = lyricsFetcher.fetchLyrics(
@@ -530,6 +774,14 @@ class PlaybackController @Inject constructor(
                         if (activeIdx != prevLyricIdx) {
                             pushWidgetState()
                         }
+                        if (now - lastProgressSaveWallMs >= PROGRESS_SAVE_INTERVAL_MS) {
+                            lastProgressSaveWallMs = now
+                            val currentSong = _state.value.currentSong
+                            launch {
+                                savePerSongProgress(currentSong, pos, dur)
+                                saveQueueState()
+                            }
+                        }
                     } else {
                         lastTickWallMs = System.currentTimeMillis()
                     }
@@ -564,5 +816,16 @@ class PlaybackController @Inject constructor(
         RepeatMode.Off -> Player.REPEAT_MODE_OFF
         RepeatMode.All -> Player.REPEAT_MODE_ALL
         RepeatMode.One -> Player.REPEAT_MODE_ONE
+    }
+
+    companion object {
+        const val PROGRESS_SAVE_INTERVAL_MS = 60_000L
+        const val LISTEN_CHECKPOINT_INTERVAL_MS = 20_000L
+        const val BUFFERING_DEBOUNCE_MS = 300L
+        const val RESTORE_PLAYBACK_DELAY_MS = 500L
+        const val PER_SONG_PROGRESS_END_THRESHOLD_MS = 3_000L
+        const val BECOMING_NOISY_RESUME_WINDOW_MS = 30L * 60_000L
+        const val PLAY_EVENT_MAX_ENTRIES = 20_000
+        const val PLAY_EVENT_TRIM_COUNT = 500
     }
 }
