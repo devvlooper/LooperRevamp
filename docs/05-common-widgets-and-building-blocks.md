@@ -9,7 +9,7 @@
 Shared widgets used across screens: artwork image loading, loaders and skeletons, refresh indicator, fast scroller, filter pill, scrolling text, highlighted text, favorite button, playback overlay, queue toggles, avatars and so on.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/components`
-- **Source files:** 29 (3,388 lines) · **Public declarations found in Kotlin:** 5/34
+- **Source files:** 29 (3,388 lines) · **Public declarations found in Kotlin:** 34/34
 
 ## 2. Porting rules for this area
 
@@ -20,34 +20,34 @@ Shared widgets used across screens: artwork image loading, loaders and skeletons
 
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
-| `lib/ui/widgets/common/app_loading_indicator.dart` | 27 | ❌ missing |
+| `lib/ui/widgets/common/app_loading_indicator.dart` | 27 | ✅ `app/src/main/java/com/looper/music/ui/components/AppLoadingIndicator.kt` |
 | `lib/ui/widgets/common/app_refresh_indicator.dart` | 96 | ✅ `app/src/main/java/com/looper/music/ui/components/AppRefreshIndicator.kt` |
-| `lib/ui/widgets/common/app_skeleton.dart` | 49 | ❌ missing |
-| `lib/ui/widgets/common/collection_scroll_to_end.dart` | 139 | ❌ missing |
-| `lib/ui/widgets/common/cover_resize_image.dart` | 95 | ❌ missing |
-| `lib/ui/widgets/common/desktop_ui_scale.dart` | 46 | ❌ missing |
-| `lib/ui/widgets/common/empty_state_card.dart` | 110 | ❌ missing |
+| `lib/ui/widgets/common/app_skeleton.dart` | 49 | ✅ `app/src/main/java/com/looper/music/ui/components/AppSkeleton.kt` |
+| `lib/ui/widgets/common/collection_scroll_to_end.dart` | 139 | ✅ `app/src/main/java/com/looper/music/ui/components/CollectionScrollToEnd.kt` |
+| `lib/ui/widgets/common/cover_resize_image.dart` | 95 | ✅ `app/src/main/java/com/looper/music/ui/components/CoverResizeImage.kt` |
+| `lib/ui/widgets/common/desktop_ui_scale.dart` | 46 | ✅ `app/src/main/java/com/looper/music/ui/components/DesktopUiScale.kt` |
+| `lib/ui/widgets/common/empty_state_card.dart` | 110 | ✅ `app/src/main/java/com/looper/music/ui/components/EmptyStateCard.kt` |
 | `lib/ui/widgets/common/fast_scroller.dart` | 298 | ✅ `app/src/main/java/com/looper/music/ui/components/FastScroller.kt` |
 | `lib/ui/widgets/common/filter_pill.dart` | 56 | ✅ `app/src/main/java/com/looper/music/ui/components/FilterPill.kt` |
-| `lib/ui/widgets/common/folder_picker_helper.dart` | 192 | ❌ missing |
+| `lib/ui/widgets/common/folder_picker_helper.dart` | 192 | ✅ `app/src/main/java/com/looper/music/ui/components/FolderPickerHelper.kt` |
 | `lib/ui/widgets/common/highlighted_text.dart` | 52 | — (no public declaration) |
-| `lib/ui/widgets/common/info_circle_button.dart` | 37 | ❌ missing |
-| `lib/ui/widgets/common/keyboard_handler.dart` | 139 | ❌ missing |
-| `lib/ui/widgets/common/looper_loader.dart` | 101 | ❌ missing |
-| `lib/ui/widgets/common/menu_option_tile.dart` | 59 | ❌ missing |
-| `lib/ui/widgets/common/mochy_card_row.dart` | 112 | ❌ missing |
-| `lib/ui/widgets/common/momentum_scroll_controller.dart` | 96 | ❌ missing |
-| `lib/ui/widgets/common/optimized_image.dart` | 214 | ❌ missing |
-| `lib/ui/widgets/common/player_scale.dart` | 168 | ❌ missing |
-| `lib/ui/widgets/common/playlist_reorderable_listener.dart` | 20 | ❌ missing |
-| `lib/ui/widgets/common/premium_section.dart` | 318 | ❌ missing |
-| `lib/ui/widgets/common/queue_add_icon.dart` | 74 | ❌ missing |
-| `lib/ui/widgets/common/queue_toggle.dart` | 94 | ❌ missing |
-| `lib/ui/widgets/common/scrolling_text.dart` | 199 | ❌ missing |
-| `lib/ui/widgets/common/selected_avatar.dart` | 251 | ❌ missing |
+| `lib/ui/widgets/common/info_circle_button.dart` | 37 | ✅ `app/src/main/java/com/looper/music/ui/components/InfoCircleButton.kt` |
+| `lib/ui/widgets/common/keyboard_handler.dart` | 139 | ✅ `app/src/main/java/com/looper/music/ui/components/KeyboardHandler.kt` |
+| `lib/ui/widgets/common/looper_loader.dart` | 101 | ✅ `app/src/main/java/com/looper/music/ui/components/LooperLoader.kt` |
+| `lib/ui/widgets/common/menu_option_tile.dart` | 59 | ✅ `app/src/main/java/com/looper/music/ui/components/MenuOptionTile.kt` |
+| `lib/ui/widgets/common/mochy_card_row.dart` | 112 | ✅ `app/src/main/java/com/looper/music/ui/components/MochyCardRow.kt` |
+| `lib/ui/widgets/common/momentum_scroll_controller.dart` | 96 | ✅ `app/src/main/java/com/looper/music/ui/components/MomentumScrollController.kt` |
+| `lib/ui/widgets/common/optimized_image.dart` | 214 | ✅ `app/src/main/java/com/looper/music/ui/components/OptimizedImage.kt` |
+| `lib/ui/widgets/common/player_scale.dart` | 168 | ✅ `app/src/main/java/com/looper/music/ui/components/PlayerScale.kt` |
+| `lib/ui/widgets/common/playlist_reorderable_listener.dart` | 20 | ✅ `app/src/main/java/com/looper/music/ui/components/PlaylistReorderableListener.kt` |
+| `lib/ui/widgets/common/premium_section.dart` | 318 | ✅ `app/src/main/java/com/looper/music/ui/components/PremiumSection.kt` |
+| `lib/ui/widgets/common/queue_add_icon.dart` | 74 | ✅ `app/src/main/java/com/looper/music/ui/components/QueueAddIcon.kt` |
+| `lib/ui/widgets/common/queue_toggle.dart` | 94 | ✅ `app/src/main/java/com/looper/music/ui/components/QueueToggle.kt` |
+| `lib/ui/widgets/common/scrolling_text.dart` | 199 | ✅ `app/src/main/java/com/looper/music/ui/components/ScrollingText.kt` |
+| `lib/ui/widgets/common/selected_avatar.dart` | 251 | ✅ `app/src/main/java/com/looper/music/ui/components/SelectedAvatar.kt` |
 | `lib/ui/widgets/common/song_artist_picker.dart` | 76 | — (no public declaration) |
-| `lib/ui/widgets/common/song_artwork.dart` | 68 | ❌ missing |
-| `lib/ui/widgets/common/song_favorite_button.dart` | 100 | ❌ missing |
+| `lib/ui/widgets/common/song_artwork.dart` | 68 | ✅ `app/src/main/java/com/looper/music/ui/components/SongArtwork.kt` |
+| `lib/ui/widgets/common/song_favorite_button.dart` | 100 | ✅ `app/src/main/java/com/looper/music/ui/components/SongFavoriteButton.kt` |
 | `lib/ui/widgets/common/song_playback_overlay.dart` | 102 | ✅ `app/src/main/java/com/looper/music/ui/components/SongRow.kt` |
 
 ## 5. File-by-file inventory
@@ -59,7 +59,7 @@ Shared widgets used across screens: artwork image loading, loaders and skeletons
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AppLoadingIndicator` | class | `extends StatelessWidget` | ❌ missing |
+| `AppLoadingIndicator` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/AppLoadingIndicator.kt` |
 
 
 ### `lib/ui/widgets/common/app_refresh_indicator.dart`
@@ -90,7 +90,7 @@ L37    backgroundColor: AppColors.grey1E,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AppSkeleton` | class | `extends StatelessWidget` | ❌ missing |
+| `AppSkeleton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/AppSkeleton.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (1)
@@ -117,7 +117,7 @@ L40    )!.withValues(alpha: 0.2),
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `_Jump` | enum | `` | — private, fold into owner |
-| `CollectionScrollToEnd` | class | `extends StatefulWidget` | ❌ missing |
+| `CollectionScrollToEnd` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/CollectionScrollToEnd.kt` |
 | `_CollectionScrollToEndState` | class | `extends State<CollectionScrollToEnd>` | — private, fold into owner |
 
 - **enum `_Jump`** (2): `end`, `top`
@@ -144,8 +144,8 @@ L129   size: 18,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `CoverResizeImage` | class | `extends ImageProvider<CoverResizeImageKey>` | ❌ missing |
-| `CoverResizeImageKey` | class | `` | ❌ missing |
+| `CoverResizeImage` | class | `extends ImageProvider<CoverResizeImageKey>` | ✅ `app/src/main/java/com/looper/music/ui/components/CoverResizeImage.kt` |
+| `CoverResizeImageKey` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/components/CoverResizeImage.kt` |
 
 
 ### `lib/ui/widgets/common/desktop_ui_scale.dart`
@@ -155,7 +155,7 @@ L129   size: 18,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `DesktopUiScale` | class | `extends StatelessWidget` | ❌ missing |
+| `DesktopUiScale` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/DesktopUiScale.kt` |
 
 
 ### `lib/ui/widgets/common/empty_state_card.dart`
@@ -165,7 +165,7 @@ L129   size: 18,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `EmptyStateCard` | class | `extends StatelessWidget` | ❌ missing |
+| `EmptyStateCard` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/EmptyStateCard.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (2)
@@ -270,7 +270,7 @@ L49    fontWeight: FontWeight.w500,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `FolderPickerHelper` | class | `` | ❌ missing |
+| `FolderPickerHelper` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/components/FolderPickerHelper.kt` |
 
 - **Strings (l10n key → English):** `noSupportedSongsFoundFolder` “No supported songs found in the selected folder”; `addedSongsCount` “{count, plural, =1{Added 1 song} other{Added {count} songs}}”; `enterFolderPathManually` “Enter Folder Path Manually”; `folderPickerManualHint` “If the system directory picker is not opening, type or paste the full…”; `cancel` “Cancel”; `add` “Add”; `chooseInternalStorageFolder` “Please choose a folder on this device's internal storage or SD card.”; `folderPickerClosed` “Folder picker closed”; `enterManually` “Enter Manually”
 
@@ -314,7 +314,7 @@ L176   textColor: Colors.deepPurpleAccent,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `InfoCircleButton` | class | `extends StatelessWidget` | ❌ missing |
+| `InfoCircleButton` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/InfoCircleButton.kt` |
 
 
 **Blur · gradient · shadow · shader effects** (1)
@@ -335,7 +335,7 @@ L25    color: Colors.white.withValues(alpha: 0.05),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `KeyboardHandler` | class | `extends ConsumerStatefulWidget` | ❌ missing |
+| `KeyboardHandler` | class | `extends ConsumerStatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/KeyboardHandler.kt` |
 | `_KeyboardHandlerState` | class | `extends ConsumerState<KeyboardHandler>` | — private, fold into owner |
 
 
@@ -346,7 +346,7 @@ L25    color: Colors.white.withValues(alpha: 0.05),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `LooperLoader` | class | `extends StatefulWidget` | ❌ missing |
+| `LooperLoader` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/LooperLoader.kt` |
 | `_LooperLoaderState` | class | `extends State<LooperLoader> with SingleTickerProviderStateMixin` | — private, fold into owner |
 | `_BarsPainter` | class | `extends CustomPainter` | — private, fold into owner |
 
@@ -375,7 +375,7 @@ L91    color.withValues(alpha: 0.75),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MenuOptionTile` | class | `extends StatelessWidget` | ❌ missing |
+| `MenuOptionTile` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/MenuOptionTile.kt` |
 
 
 **Design values (colors · spacing · radii · type · sizes)** (8)
@@ -397,8 +397,8 @@ L51    size: 18,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MochyColors` | class | `` | ❌ missing |
-| `MochyCardRow` | class | `extends ConsumerWidget` | ❌ missing |
+| `MochyColors` | class | `` | ✅ `app/src/main/java/com/looper/music/ui/components/MochyCardRow.kt` |
+| `MochyCardRow` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/MochyCardRow.kt` |
 
 
 **Design values (colors · spacing · radii · type · sizes)** (18)
@@ -430,7 +430,7 @@ L95    height: 1.3,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `MomentumScrollController` | class | `extends ScrollController` | ❌ missing |
+| `MomentumScrollController` | class | `extends ScrollController` | ✅ `app/src/main/java/com/looper/music/ui/components/MomentumScrollController.kt` |
 | `_NoCarriedMomentumPhysics` | class | `extends ScrollPhysics` | — private, fold into owner |
 | `_MomentumScrollPosition` | class | `extends ScrollPositionWithSingleContext` | — private, fold into owner |
 
@@ -443,7 +443,7 @@ L95    height: 1.3,
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `_ArtCacheManager` | class | `extends CacheManager with ImageCacheManager` | — private, fold into owner |
-| `OptimizedImage` | class | `extends StatelessWidget` | ❌ missing |
+| `OptimizedImage` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/OptimizedImage.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (1)
@@ -465,8 +465,8 @@ L90    color: Colors.white.withValues(alpha: 0.3),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `PlayerScale` | class | `extends InheritedWidget` | ❌ missing |
-| `PlayerScaled` | class | `extends StatelessWidget` | ❌ missing |
+| `PlayerScale` | class | `extends InheritedWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/PlayerScale.kt` |
+| `PlayerScaled` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/PlayerScale.kt` |
 | `_UniformScale` | class | `extends SingleChildRenderObjectWidget` | — private, fold into owner |
 | `_RenderUniformScale` | class | `extends RenderProxyBox` | — private, fold into owner |
 
@@ -478,7 +478,7 @@ L90    color: Colors.white.withValues(alpha: 0.3),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `PlaylistReorderableListener` | class | `extends ReorderableDragStartListener` | ❌ missing |
+| `PlaylistReorderableListener` | class | `extends ReorderableDragStartListener` | ✅ `app/src/main/java/com/looper/music/ui/components/PlaylistReorderableListener.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (1)
@@ -493,10 +493,10 @@ L16    Duration(milliseconds: 800)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `PremiumSection` | class | `extends ConsumerWidget` | ❌ missing |
-| `BouncyTap` | class | `extends StatefulWidget` | ❌ missing |
+| `PremiumSection` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/PremiumSection.kt` |
+| `BouncyTap` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/PremiumSection.kt` |
 | `_BouncyTapState` | class | `extends State<BouncyTap> with SingleTickerProviderStateMixin` | — private, fold into owner |
-| `TransitionStatusProvider` | class | `extends InheritedWidget` | ❌ missing |
+| `TransitionStatusProvider` | class | `extends InheritedWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/PremiumSection.kt` |
 
 
 **Blur · gradient · shadow · shader effects** (2)
@@ -533,7 +533,7 @@ L130   spreadRadius: 2,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `QueueAddIcon` | class | `extends StatelessWidget` | ❌ missing |
+| `QueueAddIcon` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/QueueAddIcon.kt` |
 | `_QueueAddPainter` | class | `extends CustomPainter` | — private, fold into owner |
 
 
@@ -549,7 +549,7 @@ L19    final c = color ?? IconTheme.of(context).color ?? Colors.white;
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `QueueToggle` | class | `extends ConsumerWidget` | ❌ missing |
+| `QueueToggle` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/QueueToggle.kt` |
 
 - **Strings (l10n key → English):** `removeFromQueue` “Remove from Queue”; `addToQueue` “Add to Queue”
 
@@ -572,7 +572,7 @@ L84    : Colors.white.withValues(alpha: 0.5),
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ScrollingText` | class | `extends StatelessWidget` | ❌ missing |
+| `ScrollingText` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/ScrollingText.kt` |
 | `_OnePassMarquee` | class | `extends StatefulWidget` | — private, fold into owner |
 | `_OnePassMarqueeState` | class | `extends State<_OnePassMarquee> with SingleTickerProviderStateMixin` | — private, fold into owner |
 
@@ -604,7 +604,7 @@ L104   Colors.transparent,
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AvatarIcon` | class | `extends StatefulWidget` | ❌ missing |
+| `AvatarIcon` | class | `extends StatefulWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SelectedAvatar.kt` |
 | `_AvatarIconState` | class | `extends State<AvatarIcon>` | — private, fold into owner |
 | `SelectedAvatar` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SelectedAvatar.kt` |
 
@@ -640,7 +640,7 @@ L63    padding: const EdgeInsets.only( left: AppSpacing.s8, bottom: AppSpacing.s
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `SongArtwork` | class | `extends ConsumerWidget` | ❌ missing |
+| `SongArtwork` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SongArtwork.kt` |
 
 
 **Design values (colors · spacing · radii · type · sizes)** (2)
@@ -656,7 +656,7 @@ L24    final BorderRadius borderRadius;
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `SongFavoriteButton` | class | `extends ConsumerWidget` | ❌ missing |
+| `SongFavoriteButton` | class | `extends ConsumerWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SongFavoriteButton.kt` |
 
 - **Strings (l10n key → English):** `toggleFavorite` “Toggle Favorite”
 
@@ -683,7 +683,7 @@ L84    : Colors.white.withValues(alpha: 0.5),
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `SongPlaybackOverlay` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SongRow.kt` |
-| `SongPlaybackIndicator` | class | `extends StatelessWidget` | ❌ missing |
+| `SongPlaybackIndicator` | class | `extends StatelessWidget` | ✅ `app/src/main/java/com/looper/music/ui/components/SongRow.kt` |
 
 
 **Motion (durations · curves · springs · tweens)** (1)

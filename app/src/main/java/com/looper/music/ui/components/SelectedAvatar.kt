@@ -21,6 +21,35 @@ import com.looper.music.core.theme.LooperAssetIcon
 import java.io.File
 
 @Composable
+fun AvatarIcon(
+    isOnlineMode: Boolean,
+    avatarPath: String? = null,
+    size: Dp = 42.dp,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    if (!avatarPath.isNullOrBlank()) {
+        val model: Any = if (avatarPath.startsWith("http")) avatarPath else File(avatarPath)
+        AsyncImage(
+            model = model,
+            contentDescription = "Avatar",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape),
+        )
+    } else {
+        LooperAssetIcon(
+            assetPath = if (isOnlineMode) AppIcons.songs else AppIcons.play,
+            contentDescription = if (isOnlineMode) "Online Mode" else "Offline Mode",
+            tint = if (isOnlineMode) accent else Color.White,
+            size = size * 0.48f,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
 fun SelectedAvatar(
     isOnlineMode: Boolean,
     avatarPath: String? = null,

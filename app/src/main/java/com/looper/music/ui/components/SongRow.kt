@@ -110,6 +110,28 @@ fun SongPlaybackOverlay(
     isPlaying: Boolean,
     accent: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier,
+    indicatorSize: Dp = 24.dp,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        SongPlaybackIndicator(
+            isPlaying = isPlaying,
+            size = indicatorSize,
+            accent = accent,
+        )
+    }
+}
+
+@Composable
+fun SongPlaybackIndicator(
+    isPlaying: Boolean,
+    size: Dp = 24.dp,
+    accent: Color = Color.White,
+    modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "eqBars")
     val phase by transition.animateFloat(
@@ -121,36 +143,29 @@ fun SongPlaybackOverlay(
         ),
         label = "eqPhase",
     )
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.18f)),
-        contentAlignment = Alignment.Center,
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+        modifier = modifier.height(size * 0.67f),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom,
-            modifier = Modifier.height(16.dp),
-        ) {
-            val heights = if (isPlaying) {
-                listOf(
-                    0.35f + 0.65f * phase,
-                    0.95f - 0.55f * phase,
-                    0.45f + 0.50f * (1f - phase),
-                    0.75f - 0.40f * phase,
-                )
-            } else {
-                listOf(0.45f, 0.80f, 0.55f, 0.70f)
-            }
-            heights.forEach { frac ->
-                Box(
-                    modifier = Modifier
-                        .width(3.dp)
-                        .height((16.dp * frac).coerceAtLeast(3.dp))
-                        .clip(RoundedCornerShape(1.5.dp))
-                        .background(accent),
-                )
-            }
+        val heights = if (isPlaying) {
+            listOf(
+                0.35f + 0.65f * phase,
+                0.95f - 0.55f * phase,
+                0.45f + 0.50f * (1f - phase),
+                0.75f - 0.40f * phase,
+            )
+        } else {
+            listOf(0.45f, 0.80f, 0.55f, 0.70f)
+        }
+        heights.forEach { frac ->
+            Box(
+                modifier = Modifier
+                    .width((size * 0.125f).coerceAtLeast(2.dp))
+                    .height((size * 0.67f * frac).coerceAtLeast(3.dp))
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(accent),
+            )
         }
     }
 }
