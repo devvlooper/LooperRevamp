@@ -9,7 +9,7 @@
 Crossmix models, cue analysis, beat tracking, transition planning and the transition director driving two players.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/playback/crossmix`
-- **Source files:** 6 (1,331 lines) · **Public declarations found in Kotlin:** 9/10
+- **Source files:** 6 (1,331 lines) · **Public declarations found in Kotlin:** 10/10
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -48,7 +48,7 @@ Because Media3 `ExoPlayer` plays single streams cleanly with `AudioProcessor`, *
 | --- | --- | --- |
 | `lib/core/services/audio/transition_director.dart` | 415 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/TransitionDirector.kt` |
 | `lib/features/playback/data/crossmix/beat_tracker.dart` | 195 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/BeatTracker.kt` |
-| `lib/features/playback/data/crossmix/crossmix_settings.dart` | 50 | ❌ missing |
+| `lib/features/playback/data/crossmix/crossmix_settings.dart` | 50 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/CrossmixSettings.kt` |
 | `lib/features/playback/data/crossmix/cue_analyzer.dart` | 240 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/CueAnalyzer.kt` |
 | `lib/features/playback/data/crossmix/transition_planner.dart` | 214 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/TransitionPlanner.kt` |
 | `lib/features/playback/domain/crossmix_models.dart` | 217 | ✅ `app/src/main/java/com/looper/music/playback/crossmix/TransitionPlanner.kt` |
@@ -92,7 +92,7 @@ L367   Duration(milliseconds: 16)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `CrossmixSettingsNotifier` | class | `extends Notifier<CrossmixSettings>` | ❌ missing |
+| `CrossmixSettingsNotifier` | class | `extends Notifier<CrossmixSettings>` | ✅ `app/src/main/java/com/looper/music/playback/crossmix/CrossmixSettings.kt` |
 
 - **JSON store:** `read('crossmix_settings_v1')`, `write('crossmix_settings_v1')`
 

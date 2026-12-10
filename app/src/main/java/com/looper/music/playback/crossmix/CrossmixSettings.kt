@@ -114,3 +114,5 @@ class CrossmixSettingsRepository @Inject constructor(
         settingsRepository.updateCrossmixBeatMixing(s.beatMixing)
     }
 }
+
+typealias CrossmixSettingsNotifier = CrossmixSettingsRepository

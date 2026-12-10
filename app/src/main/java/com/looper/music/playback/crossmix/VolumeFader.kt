@@ -3,7 +3,6 @@ package com.looper.music.playback.crossmix
 import com.looper.music.core.defaults.AppDefaults
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -65,7 +64,7 @@ class VolumeFader(
         val deferred = CompletableDeferred<Boolean>()
         pendingResult = deferred
 
-        fadeJob = scope.launch(Dispatchers.Main.immediate) {
+        fadeJob = scope.launch {
             while (isActive) {
                 delay(tickMs)
                 val t = ((System.nanoTime() - startNs) / totalNs).toFloat().coerceIn(0f, 1f)
