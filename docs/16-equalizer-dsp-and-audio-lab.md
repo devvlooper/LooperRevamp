@@ -9,7 +9,7 @@
 Equalizer screen and all its parts (interactive graph, curve math and painter, slider track, preset chips, DSP card, headphone correction, custom filter input, capabilities sheet, mode dialog), the equalizer notifier/state, the `audio_dsp` slot array, AutoEQ, bit-perfect manager and normalization settings.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/ui/equalizer`
-- **Source files:** 18 (6,131 lines) · **Public declarations found in Kotlin:** 11/19
+- **Source files:** 18 (6,131 lines) · **Public declarations found in Kotlin:** 14/19
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -86,9 +86,9 @@ Equalizer screen and all its parts (interactive graph, curve math and painter, s
 | --- | --- | --- |
 | `lib/core/services/audio/audio_dsp.dart` | 478 | ❌ missing |
 | `lib/core/services/audio/bit_perfect_manager.dart` | 288 | ✅ `app/src/main/java/com/looper/music/playback/dsp/BitPerfectManager.kt` |
-| `lib/features/playback/data/auto_eq_service.dart` | 477 | ❌ missing |
+| `lib/features/playback/data/auto_eq_service.dart` | 477 | ✅ `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt` |
 | `lib/features/playback/presentation/providers/equalizer/equalizer_notifier.dart` | 844 | ✅ `app/src/main/java/com/looper/music/ui/LooperApp.kt` |
-| `lib/features/playback/presentation/providers/equalizer/equalizer_state.dart` | 177 | ❌ missing |
+| `lib/features/playback/presentation/providers/equalizer/equalizer_state.dart` | 177 | ✅ `app/src/main/java/com/looper/music/playback/dsp/EqualizerEngine.kt` |
 | `lib/ui/android/player/equalizer/android_equalizer_screen.dart` | 1295 | ❌ missing |
 | `lib/ui/android/player/equalizer/audio_capabilities_sheet.dart` | 106 | — (no public declaration) |
 | `lib/ui/android/player/equalizer/custom_filter_input.dart` | 77 | — (no public declaration) |
@@ -134,13 +134,13 @@ L59    Duration(milliseconds: 100)
 
 ### `lib/features/playback/data/auto_eq_service.dart`
 
-- **Size:** 477 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/equalizer/AutoEqService.kt`
+- **Size:** 477 lines · **Kotlin target:** `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `AutoEqFilterType` | enum | `` | ❌ missing |
-| `AutoEqFilter` | class | `` | ❌ missing |
+| `AutoEqFilterType` | enum | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt` |
+| `AutoEqFilter` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt` |
 | `AutoEqProfile` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt` |
 | `AutoEqIndexEntry` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/AutoEqRepository.kt` |
 | `AutoEqService` | class | `` | ❌ missing |
@@ -173,12 +173,12 @@ L782   Duration(milliseconds: 500)
 
 ### `lib/features/playback/presentation/providers/equalizer/equalizer_state.dart`
 
-- **Size:** 177 lines · **Kotlin target:** `app/src/main/java/com/looper/music/ui/equalizer/EqualizerState.kt`
+- **Size:** 177 lines · **Kotlin target:** `app/src/main/java/com/looper/music/playback/dsp/EqualizerEngine.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `EqualizerState` | class | `` | ❌ missing |
+| `EqualizerState` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/EqualizerEngine.kt` |
 | `CustomEqPreset` | class | `` | ✅ `app/src/main/java/com/looper/music/playback/dsp/EqualizerEngine.kt` |
 
 

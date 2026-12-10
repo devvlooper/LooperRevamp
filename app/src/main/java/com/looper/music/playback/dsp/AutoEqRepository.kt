@@ -36,13 +36,34 @@ data class AutoEqIndexEntry(
 )
 
 @Serializable
+enum class AutoEqFilterType {
+    PEAKING,
+    LOW_SHELF,
+    HIGH_SHELF,
+    ;
+
+    companion object {
+        fun fromCode(code: String): AutoEqFilterType = when (code.uppercase()) {
+            "LSC" -> LOW_SHELF
+            "HSC" -> HIGH_SHELF
+            else -> PEAKING
+        }
+    }
+}
+
+@Serializable
 data class ParametricFilter(
     val enabled: Boolean,
     val type: String, // PK, LSC, HSC
     val freqHz: Double,
     val gainDb: Double,
     val q: Double,
-)
+) {
+    val filterType: AutoEqFilterType
+        get() = AutoEqFilterType.fromCode(type)
+}
+
+typealias AutoEqFilter = ParametricFilter
 
 @Serializable
 data class AutoEqProfile(
@@ -419,7 +440,7 @@ class AutoEqRepository @Inject constructor(
             val m = regex.find(line.trim()) ?: return@mapNotNull null
             val name = m.groupValues[1].trim()
             val path = m.groupValues[2].trim().trimEnd('/')
-            val src = m.groupValues[3].trim()
+            val src = m.groupValues[3].trim().ifEmpty { "AutoEQ" }
             AutoEqIndexEntry(name = name, path = path, source = src, foldedName = fold(name))
         }.toList()
     }

@@ -181,16 +181,166 @@ data class EqualizerStateSnapshot(
     val customPresets: List<CustomEqPreset> = emptyList(),
 )
 
+typealias EqualizerState = EqualizerStateSnapshot
+
+/**
+ * Pure-Kotlin per-song vs global EQ scope & persistence policy, shared by [EqualizerEngine]
+ * and unit tests.
+ */
+interface SongEqStore {
+    suspend fun updateSongEqualizer(songId: Long, hasCustom: Boolean, gains: List<Double>?)
+    suspend fun getAllSongs(): List<SongEntity>
+    suspend fun updateGlobalEqualizerGains(gains: List<Double>)
+}
+
+object EqScopePolicy {
+    data class ResolvedSongProfile(
+        val gains: List<Double>,
+        val hasCustom: Boolean,
+    )
+
+    fun resolveForSong(
+        song: SongEntity?,
+        globalGains: List<Double>,
+        globalMode: Boolean,
+    ): ResolvedSongProfile {
+        val normalizedGlobal = EqSlot.ensureLength(globalGains)
+        val hasOwnProfile = song != null && song.hasCustomEqualizer && !song.equalizerGains.isNullOrEmpty()
+        val useGlobal = globalMode && !hasOwnProfile
+        val gains = when {
+            useGlobal -> normalizedGlobal
+            hasOwnProfile -> EqSlot.ensureLength(song!!.equalizerGains!!)
+            else -> AppDefaults.createDefaultEqualizerGains()
+        }
+        return ResolvedSongProfile(gains = gains, hasCustom = hasOwnProfile)
+    }
+
+    fun editsGlobal(globalMode: Boolean, currentSongHasCustom: Boolean): Boolean =
+        globalMode && !currentSongHasCustom
+}
+
+/**
+ * Stateful pure-Kotlin coordinator for per-song vs global EQ edits and deferred persistence
+ * (500ms debounce in [EqualizerEngine], immediate flush on song change).
+ */
+class PerSongEqSession(
+    private val store: SongEqStore,
+    initialGlobalGains: List<Double> = AppDefaults.createDefaultEqualizerGains(),
+    initialGlobalMode: Boolean = true,
+) {
+    var globalMode: Boolean = initialGlobalMode
+    var globalGains: List<Double> = EqSlot.ensureLength(initialGlobalGains)
+        private set
+    var activeGains: List<Double> = globalGains
+        private set
+    var currentSong: SongEntity? = null
+        private set
+    var currentSongHasCustom: Boolean = false
+        private set
+
+    private var pendingGlobalGains: List<Double>? = null
+    private var pendingSongGains: List<Double>? = null
+    private var pendingSaveSong: SongEntity? = null
+
+    suspend fun onSongChanged(song: SongEntity?) {
+        flushPendingSave()
+        currentSong = song
+        val resolved = EqScopePolicy.resolveForSong(song, globalGains, globalMode)
+        activeGains = resolved.gains
+        currentSongHasCustom = resolved.hasCustom
+    }
+
+    fun editSlots(slotValues: Map<Int, Double>): List<Double> {
+        val editsGlobal = EqScopePolicy.editsGlobal(globalMode, currentSongHasCustom)
+        val updated = EqSlot.ensureLength(activeGains).toMutableList()
+        for ((slot, rawVal) in slotValues) {
+            if (slot in 0 until EqBandSpec.SLOT_COUNT) {
+                updated[slot] = EqSlot.clamp(slot, rawVal)
+            }
+        }
+        if (slotValues[EqSlot.LOUDNORM_ENABLED]?.let { it >= 0.5 } == true) {
+            updated[EqSlot.REPLAYGAIN_MODE] = 0.0
+        } else if (slotValues[EqSlot.REPLAYGAIN_MODE]?.let { it >= 0.5 } == true) {
+            updated[EqSlot.LOUDNORM_ENABLED] = 0.0
+        }
+        activeGains = updated
+        if (editsGlobal) {
+            globalGains = updated
+            currentSongHasCustom = false
+            pendingGlobalGains = updated
+        } else {
+            currentSongHasCustom = true
+            pendingSongGains = updated
+            pendingSaveSong = currentSong
+        }
+        return updated
+    }
+
+    fun applyBuiltInPreset(presetName: String): List<Double> {
+        val next = BuiltInEqPresets.applyPresetToGains(presetName, activeGains)
+        return editSlots(next.mapIndexed { idx, v -> idx to v }.toMap())
+    }
+
+    suspend fun flushPendingSave() {
+        val gGains = pendingGlobalGains
+        val sGains = pendingSongGains
+        val song = pendingSaveSong
+        pendingGlobalGains = null
+        pendingSongGains = null
+        pendingSaveSong = null
+
+        if (gGains != null) {
+            store.updateGlobalEqualizerGains(gGains)
+        }
+        if (sGains != null && song != null) {
+            store.updateSongEqualizer(song.id, true, sGains)
+            if (currentSong?.id == song.id) {
+                currentSong = currentSong?.copy(hasCustomEqualizer = true, equalizerGains = sGains)
+            }
+        }
+    }
+
+    suspend fun resetCurrentSongToDefault() {
+        flushPendingSave()
+        val song = currentSong
+        if (song != null) {
+            store.updateSongEqualizer(song.id, false, null)
+            currentSong = song.copy(hasCustomEqualizer = false, equalizerGains = null)
+        }
+        activeGains = if (globalMode) globalGains else AppDefaults.createDefaultEqualizerGains()
+        currentSongHasCustom = false
+    }
+
+    suspend fun applyCurrentGainsToGlobal() {
+        flushPendingSave()
+        val active = EqSlot.ensureLength(activeGains)
+        globalGains = active
+        store.updateGlobalEqualizerGains(active)
+    }
+
+    suspend fun resetAllSongsEqualizerData() {
+        flushPendingSave()
+        for (song in store.getAllSongs()) {
+            if (song.hasCustomEqualizer || song.equalizerGains != null) {
+                store.updateSongEqualizer(song.id, false, null)
+            }
+        }
+        currentSong = currentSong?.copy(hasCustomEqualizer = false, equalizerGains = null)
+        activeGains = globalGains
+        currentSongHasCustom = false
+    }
+}
+
 object BuiltInEqPresets {
     val all: LinkedHashMap<String, List<Double>> = linkedMapOf(
         "Flat" to List(18) { 0.0 },
-        "Bass Booster" to listOf(6.0, 5.5, 4.5, 3.0, 1.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "Treble Booster" to listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.0, 6.0, 5.0),
-        "Vocal Booster" to listOf(-2.0, -1.5, -1.0, 0.0, 1.0, 2.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.5, 1.0, 0.5, 0.0, 0.0, -0.5, -1.0),
-        "Electronic" to listOf(4.5, 4.0, 3.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.0, 2.0),
-        "Rock" to listOf(4.0, 3.5, 2.5, 1.0, -0.5, -1.5, -1.0, 0.5, 1.5, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0),
-        "Pop" to listOf(-1.0, -0.5, 0.5, 1.5, 2.5, 3.0, 2.5, 1.5, 0.5, 0.0, 0.5, 1.5, 2.5, 3.0, 2.5, 1.5, 1.0, 0.5),
-        "Jazz" to listOf(3.0, 2.5, 1.5, 0.5, 0.0, -0.5, 1.0, 2.0, 2.5, 2.0, 1.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0.5),
+        "Bass Booster" to listOf(2.5, 2.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        "Treble Booster" to listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.5, 2.5),
+        "Vocal Booster" to listOf(-1.0, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5, 0.0, -0.5, -1.0, -1.0, -1.0),
+        "Electronic" to listOf(2.0, 1.5, 1.0, 0.5, 0.0, -0.5, 0.5, 1.0, 1.0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 2.0, 1.5),
+        "Rock" to listOf(1.5, 1.5, 1.0, 0.5, -0.5, -1.0, -1.0, -0.5, 0.0, 0.5, 1.0, 1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5),
+        "Pop" to listOf(-0.5, -0.5, -0.5, 0.0, 0.5, 1.0, 1.5, 1.5, 1.5, 1.0, 0.5, 0.0, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5),
+        "Jazz" to listOf(1.5, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, -0.5, -0.5, 0.0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 1.5),
     )
 
     fun applyPresetToGains(presetName: String, currentGains: List<Double>): List<Double> {
@@ -486,26 +636,19 @@ class EqualizerEngine @Inject constructor(
         scope.launch {
             val settings = settingsRepository.settings.first()
             val global = EqSlot.ensureLength(settings.globalEqualizerGains)
-            val hasOwnProfile = song != null && song.hasCustomEqualizer && !song.equalizerGains.isNullOrEmpty()
-            val useGlobal = settings.equalizerGlobalMode && !hasOwnProfile
-
-            val activeGains = when {
-                useGlobal -> global
-                hasOwnProfile -> EqSlot.ensureLength(song!!.equalizerGains!!)
-                else -> AppDefaults.createDefaultEqualizerGains()
-            }
+            val resolved = EqScopePolicy.resolveForSong(song, global, settings.equalizerGlobalMode)
 
             val cur = _state.value
             val cfg = buildEffectiveConfig(
                 enabled = settings.equalizerEnabled,
-                gains = activeGains,
+                gains = resolved.gains,
                 audioLab = cur.audioLab,
                 isSpeaker = cur.isSpeakerOutput,
             )
             _state.value = cur.copy(
                 dspConfig = cfg,
                 globalGains = global,
-                currentSongHasCustom = hasOwnProfile,
+                currentSongHasCustom = resolved.hasCustom,
             )
             apply(cfg)
         }
@@ -792,6 +935,9 @@ class EqualizerEngine @Inject constructor(
             }
         }
         if (sGains != null && song != null) {
+            if (currentSong?.id == song.id) {
+                currentSong = currentSong?.copy(hasCustomEqualizer = true, equalizerGains = sGains)
+            }
             scope.launch(Dispatchers.IO) {
                 songDao.updateEqualizer(song.id, true, sGains)
             }
