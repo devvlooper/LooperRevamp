@@ -97,167 +97,33 @@ class LibraryScanner @Inject constructor(
                     .distinct()
             }
 
-            // 1. Direct Filesystem Walk
-            val discoveredByCanonical = linkedMapOf<String, String>()
-            fun registerPath(path: String) {
-                if (path.isBlank() || !StorageAccess.isSupportedExtension(path)) return
-                if (StorageAccess.isIgnoredScanPath(path, includeSystemAndMessagingAudio)) return
-                if (StorageAccess.isUnderExcludedFolder(path, excludedFolders)) return
-                val canonical = canonicalPathOf(path)
-                discoveredByCanonical.putIfAbsent(canonical, path)
-            }
-
-            for (root in roots) {
-                val walked = StorageAccess.walkDirectory(
-                    rootPath = root,
-                    includeSystemAndMessagingAudio = includeSystemAndMessagingAudio,
-                    minSizeBytes = 0L,
-                    excludedFolders = excludedFolders,
-                )
-                for (path in walked) registerPath(path)
-            }
-
-            // 2. Android MediaStore Query (15s cached)
             val mediaStoreItems = mediaStoreSource.query(
                 includeSystemAndMessagingAudio = includeSystemAndMessagingAudio,
                 minDurationMs = 0L,
                 minSizeBytes = 0L,
             )
-            val mediaStoreMap = HashMap<String, MediaStoreItem>(mediaStoreItems.size * 2)
-            for (item in mediaStoreItems) {
-                mediaStoreMap[item.path] = item
-                mediaStoreMap[canonicalPathOf(item.path)] = item
-                registerPath(item.path)
-            }
-
-            // 3. Persisted SAF Trees (15s cached)
             val safPaths = safFolderService.listAudioFiles(StorageAccess.SUPPORTED_DOT_EXTENSIONS)
-            for (path in safPaths) {
-                if (File(path).exists()) {
-                    registerPath(path)
-                }
-            }
 
-            val discoveredPaths = discoveredByCanonical.values.toList()
-            val discoveredCanonicalSet = discoveredByCanonical.keys
-
-            // Remove vanished local songs (preserving yt: / src: remote entries).
-            val existingLocal = songDao.getLocalSongs()
-            val existingByPath = HashMap<String, SongEntity>(existingLocal.size * 2)
-            for (song in existingLocal) {
-                existingByPath[song.path] = song
-                existingByPath[canonicalPathOf(song.path)] = song
-            }
-
-            if (discoveredPaths.isNotEmpty()) {
-                val vanishedIds = existingLocal
-                    .filter { song ->
-                        val canonical = canonicalPathOf(song.path)
-                        canonical !in discoveredCanonicalSet && !File(song.path).exists()
-                    }
-                    .map { it.id }
-                for (chunk in vanishedIds.chunked(500)) {
-                    songDao.deleteByIds(chunk)
-                }
-            } else if (existingLocal.isNotEmpty()) {
-                val missingIds = existingLocal
-                    .filter { !File(it.path).exists() }
-                    .map { it.id }
-                for (chunk in missingIds.chunked(500)) {
-                    songDao.deleteByIds(chunk)
-                }
-            }
-
-            // Pass 1: Fast Discovery in batches of 25
-            val pass1Queue = discoveredPaths.mapNotNull { path ->
-                val canonical = canonicalPathOf(path)
-                val existing = existingByPath[path] ?: existingByPath[canonical]
-                if (existing == null || existing.needsEnrichment) {
-                    buildQuickSong(
-                        path = existing?.path ?: path,
-                        existing = existing,
-                        mediaItem = mediaStoreMap[path] ?: mediaStoreMap[canonical],
+            val result = executeTwoPassScan(
+                roots = roots,
+                songDao = songDao,
+                albumDao = albumDao,
+                artistCatalog = artistCatalog,
+                artDir = artDir,
+                excludedFolders = excludedFolders,
+                includeSystemAndMessagingAudio = includeSystemAndMessagingAudio,
+                mediaStoreItems = mediaStoreItems,
+                safPaths = safPaths,
+                downloadArtworkIfMissing = downloadArtworkIfMissing,
+                artworkDownloader = { album, artist, title ->
+                    artworkDownloaderService.downloadArtwork(
+                        album = album,
+                        artist = artist,
+                        title = title,
                     )
-                } else {
-                    null
-                }
-            }
-
-            for (batch in pass1Queue.chunked(BATCH_SIZE)) {
-                songDao.upsertPreservingIds(batch)
-            }
-
-            // Backfill missing genres / durations on previously-enriched songs
-            backfillMissingGenresAndDurations(mediaStoreMap)
-
-            // Pass 2: Concurrent Enrichment (concurrency = 3)
-            val pending = songDao.getPendingEnrichment()
-            val totalWork = maxOf(discoveredPaths.size, pending.size)
-            _progress.value = ScanProgress(
-                isScanning = true,
-                scannedCount = (totalWork - pending.size).coerceAtLeast(0),
-                totalCount = totalWork,
+                },
+                onProgress = { _progress.value = it },
             )
-
-            val folderArtCache = ConcurrentHashMap<String, String?>()
-            val semaphore = Semaphore(ENRICHMENT_CONCURRENCY)
-            var processedPending = 0
-
-            for (batch in pending.chunked(BATCH_SIZE)) {
-                val results = coroutineScope {
-                    batch.map { song ->
-                        async {
-                            semaphore.withPermit {
-                                enrichSong(
-                                    song = song,
-                                    mediaItem = mediaStoreMap[song.path]
-                                        ?: mediaStoreMap[canonicalPathOf(song.path)],
-                                    folderArtCache = folderArtCache,
-                                    downloadArtworkIfMissing = downloadArtworkIfMissing,
-                                )
-                            }
-                        }
-                    }.awaitAll()
-                }
-
-                val updatedSongs = mutableListOf<SongEntity>()
-                val goneIds = mutableListOf<Long>()
-                batch.forEachIndexed { idx, original ->
-                    val enriched = results[idx]
-                    if (enriched == null) {
-                        goneIds += original.id
-                    } else {
-                        updatedSongs += enriched
-                    }
-                }
-
-                if (updatedSongs.isNotEmpty()) {
-                    songDao.updateAll(updatedSongs)
-                    // CRITICAL: Upsert albums and sync artists AFTER enrichment updates the batch!
-                    upsertAlbumsFromSongs(updatedSongs)
-                    artistCatalog.sync()
-                }
-                if (goneIds.isNotEmpty()) {
-                    songDao.deleteByIds(goneIds)
-                }
-
-                processedPending += batch.size
-                val doneCount = (totalWork - pending.size + processedPending).coerceAtMost(totalWork)
-                _progress.value = ScanProgress(
-                    isScanning = true,
-                    scannedCount = doneCount,
-                    totalCount = totalWork,
-                )
-                delay(40L)
-            }
-
-            // Final consistency sync (handles deletions or albums/artists when pending was empty)
-            albumDao.deleteOrphans()
-            val allSongs = songDao.getAllSongs()
-            if (allSongs.isNotEmpty()) {
-                upsertAlbumsFromSongs(allSongs)
-            }
-            artistCatalog.sync()
 
             if (downloadArtworkIfMissing) {
                 artistPortraitJob?.cancel()
@@ -268,14 +134,64 @@ class LibraryScanner @Inject constructor(
 
             _progress.value = ScanProgress(
                 isScanning = false,
-                scannedCount = discoveredPaths.size,
-                totalCount = discoveredPaths.size,
+                scannedCount = result.songsCount,
+                totalCount = result.songsCount,
             )
-            discoveredPaths.size
+            result.songsCount
         } catch (e: Exception) {
             Log.e(TAG, "Library scan failed", e)
             _progress.value = ScanProgress()
             0
+        } finally {
+            scanMutex.unlock()
+        }
+    }
+
+    /**
+     * Scans a single directory [path] using the 2-pass discovery & enrichment pipeline
+     * and returns a [ScanResult] with the discovered song count and parent folders.
+     */
+    suspend fun scanDirectory(path: String): ScanResult = withContext(Dispatchers.IO) {
+        if (!scanMutex.tryLock()) return@withContext ScanResult(songsCount = 0)
+        _progress.value = ScanProgress(isScanning = true, scannedCount = 0, totalCount = 0)
+
+        try {
+            val cfg = settingsRepository.settings.first()
+            val includeSystemAndMessagingAudio = cfg.includeSystemAndMessagingAudio
+            val downloadArtworkIfMissing = cfg.enableInternet && cfg.downloadArtwork
+            val excludedFolders = (StorageAccess.loadExcludedFolders(jsonStore) + cfg.excludedFolders)
+                .filter { it.isNotBlank() }
+                .distinct()
+
+            val result = executeTwoPassScan(
+                roots = listOf(path),
+                songDao = songDao,
+                albumDao = albumDao,
+                artistCatalog = artistCatalog,
+                artDir = artDir,
+                excludedFolders = excludedFolders,
+                includeSystemAndMessagingAudio = includeSystemAndMessagingAudio,
+                downloadArtworkIfMissing = downloadArtworkIfMissing,
+                artworkDownloader = { album, artist, title ->
+                    artworkDownloaderService.downloadArtwork(
+                        album = album,
+                        artist = artist,
+                        title = title,
+                    )
+                },
+                onProgress = { _progress.value = it },
+            )
+
+            _progress.value = ScanProgress(
+                isScanning = false,
+                scannedCount = result.songsCount,
+                totalCount = result.songsCount,
+            )
+            result
+        } catch (e: Exception) {
+            Log.e(TAG, "Directory scan failed for $path", e)
+            _progress.value = ScanProgress()
+            ScanResult(songsCount = 0)
         } finally {
             scanMutex.unlock()
         }
@@ -338,412 +254,6 @@ class LibraryScanner @Inject constructor(
             deleteIds.size
         }
 
-    private fun buildQuickSong(
-        path: String,
-        existing: SongEntity?,
-        mediaItem: MediaStoreItem?,
-    ): SongEntity {
-        val file = File(path)
-        val filename = file.nameWithoutExtension
-        var title = mediaItem?.title?.trim()?.takeIf { it.isNotEmpty() }
-        var artist = mediaItem?.artist?.trim()?.takeIf {
-            it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
-        }
-        val album = mediaItem?.album?.trim()?.takeIf {
-            it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
-        }
-
-        if (ArtistNames.isUnknown(artist) && filename.contains(" - ")) {
-            val parts = filename.split(" - ")
-            if (parts.size >= 2) {
-                artist = parts[0].trim().takeIf { it.isNotEmpty() }
-                if (title.isNullOrBlank() || title == filename) {
-                    title = parts.drop(1).joinToString(" - ").trim().takeIf { it.isNotEmpty() }
-                }
-            }
-        }
-
-        val cleanTitle = title ?: existing?.title?.takeIf { it.isNotBlank() } ?: filename
-        val cleanArtist = artist ?: existing?.artist ?: ArtistNames.UNKNOWN
-        val cleanAlbum = album ?: existing?.album ?: UNKNOWN_ALBUM
-        val cleanGenre = cleanGenre(mediaItem?.genre) ?: existing?.genre
-        val durationMs = mediaItem?.durationMs?.takeIf { it > 0L } ?: existing?.durationMs
-        val dateAdded = existing?.dateAdded
-            ?: mediaItem?.dateAddedMs?.takeIf { it > 0L }
-            ?: runCatching { file.lastModified() }.getOrDefault(0L).takeIf { it > 0L }
-            ?: System.currentTimeMillis()
-
-        return SongEntity(
-            id = existing?.id ?: 0L,
-            path = path,
-            title = cleanTitle,
-            artist = cleanArtist,
-            album = cleanAlbum,
-            genre = cleanGenre,
-            durationMs = durationMs,
-            trackNumber = mediaItem?.trackNumber ?: existing?.trackNumber,
-            year = mediaItem?.year ?: existing?.year,
-            artPath = existing?.artPath,
-            dateAdded = dateAdded,
-            playCount = existing?.playCount ?: 0,
-            lastPlayed = existing?.lastPlayed,
-            totalListenedMs = existing?.totalListenedMs ?: 0L,
-            lastPositionMs = existing?.lastPositionMs ?: 0L,
-            isFavorite = existing?.isFavorite ?: false,
-            lyrics = existing?.lyrics,
-            hasCustomEqualizer = existing?.hasCustomEqualizer ?: false,
-            equalizerGains = existing?.equalizerGains,
-            lyricsOffsetMs = existing?.lyricsOffsetMs,
-            needsEnrichment = true,
-            bitrateKbps = existing?.bitrateKbps,
-            sampleRateHz = existing?.sampleRateHz,
-            codec = existing?.codec ?: file.extension.uppercase().takeIf { it.isNotEmpty() },
-        )
-    }
-
-    private suspend fun backfillMissingGenresAndDurations(mediaStoreMap: Map<String, MediaStoreItem>) {
-        val genreless = songDao.getMissingGenre()
-        val genreUpdates = mutableListOf<SongEntity>()
-        for (song in genreless) {
-            val item = mediaStoreMap[song.path] ?: mediaStoreMap[canonicalPathOf(song.path)]
-            val genre = cleanGenre(item?.genre)
-            if (genre != null) {
-                genreUpdates += song.copy(genre = genre)
-            }
-        }
-        if (genreUpdates.isNotEmpty()) {
-            for (chunk in genreUpdates.chunked(BATCH_SIZE)) {
-                songDao.updateAll(chunk)
-            }
-        }
-
-        val durationless = songDao.getMissingDuration()
-        if (durationless.isEmpty()) return
-        val durationUpdates = mutableListOf<SongEntity>()
-        for (song in durationless) {
-            val item = mediaStoreMap[song.path] ?: mediaStoreMap[canonicalPathOf(song.path)]
-            var duration = item?.durationMs?.takeIf { it > 0L }
-            if (duration == null && song.isLocal && File(song.path).exists()) {
-                duration = readDurationFallback(song.path)
-            }
-            if (duration != null && duration > 0L) {
-                durationUpdates += song.copy(durationMs = duration)
-            }
-        }
-        if (durationUpdates.isNotEmpty()) {
-            for (chunk in durationUpdates.chunked(BATCH_SIZE)) {
-                songDao.updateAll(chunk)
-            }
-        }
-    }
-
-    private suspend fun enrichSong(
-        song: SongEntity,
-        mediaItem: MediaStoreItem?,
-        folderArtCache: ConcurrentHashMap<String, String?>,
-        downloadArtworkIfMissing: Boolean,
-    ): SongEntity? {
-        val file = File(song.path)
-        if (!file.exists()) return null
-
-        var title: String? = null
-        var artist: String? = null
-        var album: String? = null
-        var genre: String? = null
-        var durationMs: Long? = null
-        var trackNumber: Int? = null
-        var year: Int? = null
-        var pictureData: ByteArray? = null
-        var embeddedLyrics: String? = null
-        var bitrateKbps: Int? = song.bitrateKbps
-        var sampleRateHz: Int? = song.sampleRateHz
-        var codec: String? = song.codec ?: file.extension.uppercase().takeIf { it.isNotEmpty() }
-
-        // 1. Tag & header read via jaudiotagger
-        runCatching {
-            val audioFile = AudioFileIO.read(file)
-            val header = audioFile.audioHeader
-            if (header != null) {
-                bitrateKbps = header.bitRateAsNumber.toInt().takeIf { it > 0 } ?: bitrateKbps
-                sampleRateHz = header.sampleRateAsNumber.takeIf { it > 0 } ?: sampleRateHz
-                codec = header.encodingType?.takeIf { it.isNotBlank() }?.uppercase() ?: codec
-                val trackLenSec = header.trackLength
-                if (trackLenSec > 0) {
-                    durationMs = trackLenSec * 1000L
-                }
-            }
-            val tag = audioFile.tag
-            if (tag != null) {
-                title = tag.getFirst(FieldKey.TITLE)?.takeIf { it.isNotBlank() }
-                artist = tag.getFirst(FieldKey.ARTIST)?.takeIf { it.isNotBlank() }
-                album = tag.getFirst(FieldKey.ALBUM)?.takeIf { it.isNotBlank() }
-                genre = cleanGenre(tag.getFirst(FieldKey.GENRE))
-                trackNumber = tag.getFirst(FieldKey.TRACK)
-                    ?.substringBefore('/')
-                    ?.trim()
-                    ?.toIntOrNull()
-                    ?.takeIf { it > 0 }
-                year = tag.getFirst(FieldKey.YEAR)
-                    ?.trim()
-                    ?.take(4)
-                    ?.toIntOrNull()
-                    ?.takeIf { it in 1000..9999 }
-                pictureData = tag.firstArtwork?.binaryData?.takeIf { it.isNotEmpty() }
-                embeddedLyrics = tag.getFirst(FieldKey.LYRICS)?.takeIf { it.isNotBlank() }
-            }
-        }
-
-        // Check ID3v2 SYLT / SLT synced lyrics for MP3 / ID3-tagged files
-        if (file.extension.equals("mp3", ignoreCase = true) || embeddedLyrics == null) {
-            val syltLines = Id3SyltReader.readFromFile(file)
-            if (syltLines.isNotEmpty()) {
-                val lrc = TimedLrcWriter.write(syltLines)
-                if (lrc.isNotBlank()) {
-                    embeddedLyrics = lrc
-                }
-            }
-        }
-
-        // 2. MediaMetadataRetriever fallback for fields jaudiotagger couldn't parse
-        if (title == null || artist == null || album == null || genre == null ||
-            durationMs == null || durationMs <= 0L || pictureData == null || bitrateKbps == null
-        ) {
-            val mmr = MediaMetadataRetriever()
-            try {
-                mmr.setDataSource(song.path)
-                if (title.isNullOrBlank()) {
-                    title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                        ?.takeIf { it.isNotBlank() }
-                }
-                if (artist.isNullOrBlank()) {
-                    artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                        ?.takeIf { it.isNotBlank() }
-                }
-                if (album.isNullOrBlank()) {
-                    album = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                        ?.takeIf { it.isNotBlank() }
-                }
-                if (genre.isNullOrBlank()) {
-                    genre = cleanGenre(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE))
-                }
-                if (durationMs == null || durationMs <= 0L) {
-                    durationMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        ?.toLongOrNull()
-                        ?.takeIf { it > 0L }
-                }
-                if (trackNumber == null) {
-                    trackNumber = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
-                        ?.substringBefore('/')
-                        ?.trim()
-                        ?.toIntOrNull()
-                        ?.takeIf { it > 0 }
-                }
-                if (year == null) {
-                    year = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
-                        ?.trim()
-                        ?.take(4)
-                        ?.toIntOrNull()
-                        ?.takeIf { it in 1000..9999 }
-                }
-                if (bitrateKbps == null) {
-                    val bps = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()
-                    if (bps != null && bps > 0L) {
-                        bitrateKbps = (bps / 1000L).toInt().takeIf { it > 0 }
-                    }
-                }
-                if (pictureData == null) {
-                    pictureData = mmr.embeddedPicture?.takeIf { it.isNotEmpty() }
-                }
-            } catch (_: Exception) {
-                // Unsupported or unreadable file for MMR; ignore.
-            } finally {
-                runCatching { mmr.release() }
-            }
-        }
-
-        // 3. MediaStore fallback
-        if (mediaItem != null) {
-            if (title.isNullOrBlank()) title = mediaItem.title?.takeIf { it.isNotBlank() }
-            if (artist.isNullOrBlank()) artist = mediaItem.artist?.takeIf { it.isNotBlank() }
-            if (album.isNullOrBlank()) album = mediaItem.album?.takeIf { it.isNotBlank() }
-            if (durationMs == null || durationMs <= 0L) {
-                durationMs = mediaItem.durationMs.takeIf { it > 0L }
-            }
-            if (trackNumber == null) trackNumber = mediaItem.trackNumber
-            if (year == null) year = mediaItem.year
-            if (genre == null) genre = cleanGenre(mediaItem.genre)
-        }
-
-        // Preserve any non-empty genre/duration from existing DB row
-        genre = genre ?: song.genre
-        if ((durationMs == null || durationMs <= 0L) && (song.durationMs ?: 0L) > 0L) {
-            durationMs = song.durationMs
-        }
-
-        // 4. Filename fallback ("Artist - Title")
-        val filename = file.nameWithoutExtension
-        if (ArtistNames.isUnknown(artist) && filename.contains(" - ")) {
-            val parts = filename.split(" - ")
-            if (parts.size >= 2) {
-                artist = parts[0].trim().takeIf { it.isNotEmpty() }
-                if (title.isNullOrBlank() || title == filename) {
-                    title = parts.drop(1).joinToString(" - ").trim().takeIf { it.isNotEmpty() }
-                }
-            }
-        }
-
-        val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() } ?: filename
-        val cleanArtist = artist?.trim()?.takeIf {
-            it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
-        } ?: ArtistNames.UNKNOWN
-        val cleanAlbum = album?.trim()?.takeIf {
-            it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
-        } ?: UNKNOWN_ALBUM
-
-        // 5. Artwork resolution cascade:
-        //    existing valid path -> embedded picture -> folder artwork -> iTunes Search API
-        var artPath = song.artPath?.takeIf { it.isNotBlank() && File(it).exists() }
-        if (artPath == null && pictureData != null && pictureData.isNotEmpty()) {
-            artPath = saveEmbeddedArtwork(cleanAlbum, pictureData)
-        }
-        if (artPath == null) {
-            artPath = ArtworkLookup.findFolderArtwork(song.path, folderArtCache)
-        }
-        if (artPath == null && downloadArtworkIfMissing) {
-            artPath = artworkDownloaderService.downloadArtwork(
-                album = cleanAlbum,
-                artist = cleanArtist,
-                title = cleanTitle,
-            )
-        }
-
-        // 6. Lyrics resolution cascade: embedded (SYLT/USLT) -> sidecar .lrc
-        val sidecarLrc = readSidecarLrc(song.path)
-        val scannedLyrics = when {
-            !embeddedLyrics.isNullOrBlank() -> "$SOURCE_EMBEDDED_PREFIX\n$embeddedLyrics"
-            !sidecarLrc.isNullOrBlank() -> "$SOURCE_SIDECAR_PREFIX\n$sidecarLrc"
-            else -> null
-        }
-        val mergedLyrics = mergeScannedLyrics(existing = song.lyrics, scanned = scannedLyrics)
-
-        val fileDate = song.dateAdded.takeIf { it > 0L }
-            ?: runCatching { file.lastModified() }.getOrDefault(0L).takeIf { it > 0L }
-            ?: System.currentTimeMillis()
-
-        return song.copy(
-            title = cleanTitle,
-            artist = cleanArtist,
-            album = cleanAlbum,
-            genre = genre,
-            durationMs = durationMs,
-            trackNumber = trackNumber,
-            year = year,
-            artPath = artPath,
-            dateAdded = fileDate,
-            lyrics = mergedLyrics,
-            needsEnrichment = false,
-            bitrateKbps = bitrateKbps,
-            sampleRateHz = sampleRateHz,
-            codec = codec,
-        )
-    }
-
-    private suspend fun upsertAlbumsFromSongs(songs: List<SongEntity>) {
-        val albums = songs
-            .filter { !it.album.isNullOrBlank() }
-            .groupBy { it.album!! }
-            .map { (albumName, group) ->
-                val validArt = group
-                    .mapNotNull { s -> s.artPath?.takeIf { it.isNotBlank() && File(it).exists() } }
-                    .firstOrNull()
-                val primaryArtist = group
-                    .mapNotNull { s -> s.artist?.takeIf { !ArtistNames.isUnknown(it) } }
-                    .firstOrNull()
-                    ?: group.firstOrNull()?.artist
-                val year = group.mapNotNull { it.year?.takeIf { y -> y > 0 } }.firstOrNull()
-                val earliestDate = group.minOf { it.dateAdded }
-
-                AlbumEntity(
-                    name = albumName,
-                    artist = primaryArtist,
-                    artPath = validArt,
-                    year = year,
-                    dateAdded = earliestDate,
-                )
-            }
-        if (albums.isNotEmpty()) {
-            albumDao.upsertAllByName(albums)
-        }
-    }
-
-    private fun readDurationFallback(path: String): Long? {
-        runCatching {
-            val lenSec = AudioFileIO.read(File(path)).audioHeader?.trackLength ?: 0
-            if (lenSec > 0) return lenSec * 1000L
-        }
-        val mmr = MediaMetadataRetriever()
-        return try {
-            mmr.setDataSource(path)
-            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { mmr.release() }
-        }
-    }
-
-    private fun saveEmbeddedArtwork(albumName: String, bytes: ByteArray): String? {
-        return runCatching {
-            val safeAlbum = albumName
-                .replace(Regex("""[^\w\s]+"""), "")
-                .trim()
-                .replace(Regex("""\s+"""), "_")
-                .take(40)
-                .ifEmpty { "album" }
-            val sig = "${bytes.size}_${bytes.take(12).joinToString(",")}_${bytes.takeLast(12).joinToString(",")}"
-            val hash = sha1Short(sig)
-            val target = File(artDir, "${safeAlbum}_$hash.jpg")
-            if (!target.exists() || target.length() == 0L) {
-                target.writeBytes(bytes)
-            }
-            target.absolutePath
-        }.getOrNull()
-    }
-
-    private fun readSidecarLrc(audioPath: String): String? {
-        val file = File(audioPath)
-        val lrcFile = File(file.parentFile, "${file.nameWithoutExtension}.lrc")
-        return if (lrcFile.exists() && lrcFile.canRead()) {
-            runCatching { lrcFile.readText(Charsets.UTF_8).trim() }
-                .getOrNull()
-                ?.takeIf { it.isNotEmpty() }
-        } else {
-            null
-        }
-    }
-
-    private fun mergeScannedLyrics(existing: String?, scanned: String?): String? {
-        if (existing.isNullOrBlank() || existing == NOT_FOUND_TAG) {
-            return scanned ?: existing
-        }
-        if (scanned == null) return existing
-        val isEmbeddedOrSidecar = existing.startsWith(SOURCE_EMBEDDED_PREFIX) ||
-            existing.startsWith(SOURCE_SIDECAR_PREFIX)
-        if (!isEmbeddedOrSidecar) return existing
-        val existingBody = existing.substringAfter('\n', existing)
-        val scannedBody = scanned.substringAfter('\n', scanned)
-        return if (existingBody == scannedBody) existing else scanned
-    }
-
-    private fun canonicalPathOf(path: String): String =
-        runCatching { File(path).canonicalPath }.getOrDefault(path)
-
-    private fun sha1Short(input: String): String =
-        MessageDigest.getInstance("SHA-1")
-            .digest(input.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-            .take(12)
-
     companion object {
         private const val TAG = "LibraryScanner"
         private const val BATCH_SIZE = 25
@@ -754,6 +264,604 @@ class LibraryScanner @Inject constructor(
         private const val NOT_FOUND_TAG = "[source:not_found]"
 
         private val ID3V1_CODE_REGEX = Regex("""^\(?(\d{1,3})\)?$""")
+
+        /**
+         * Core 3-source merge + Pass-1 fast discovery + Pass-2 concurrent enrichment
+         * pipeline. Kept pure-Kotlin (accepting DAOs and [artDir] directly) so both
+         * [LibraryScanner] and JVM unit tests execute the exact same Pass-1/Pass-2 code.
+         */
+        internal suspend fun executeTwoPassScan(
+            roots: List<String>,
+            songDao: SongDao,
+            albumDao: AlbumDao,
+            artistCatalog: ArtistCatalog,
+            artDir: File,
+            excludedFolders: List<String> = emptyList(),
+            includeSystemAndMessagingAudio: Boolean = false,
+            mediaStoreItems: List<MediaStoreItem> = emptyList(),
+            safPaths: List<String> = emptyList(),
+            downloadArtworkIfMissing: Boolean = false,
+            artworkDownloader: (suspend (album: String?, artist: String?, title: String) -> String?)? = null,
+            onProgress: (ScanProgress) -> Unit = {},
+            batchDelayMs: Long = 40L,
+        ): ScanResult {
+            // 1. Direct Filesystem Walk
+            val discoveredByCanonical = linkedMapOf<String, String>()
+            fun registerPath(path: String) {
+                if (path.isBlank() || !StorageAccess.isSupportedExtension(path)) return
+                if (StorageAccess.isIgnoredScanPath(path, includeSystemAndMessagingAudio)) return
+                if (StorageAccess.isUnderExcludedFolder(path, excludedFolders)) return
+                val canonical = canonicalPathOf(path)
+                discoveredByCanonical.putIfAbsent(canonical, path)
+            }
+
+            for (root in roots) {
+                val walked = StorageAccess.walkDirectory(
+                    rootPath = root,
+                    includeSystemAndMessagingAudio = includeSystemAndMessagingAudio,
+                    minSizeBytes = 0L,
+                    excludedFolders = excludedFolders,
+                )
+                for (path in walked) registerPath(path)
+            }
+
+            // 2. Android MediaStore Query (pre-fetched by caller)
+            val mediaStoreMap = HashMap<String, MediaStoreItem>(mediaStoreItems.size * 2)
+            for (item in mediaStoreItems) {
+                mediaStoreMap[item.path] = item
+                mediaStoreMap[canonicalPathOf(item.path)] = item
+                registerPath(item.path)
+            }
+
+            // 3. Persisted SAF Trees (pre-fetched by caller)
+            for (path in safPaths) {
+                if (File(path).exists()) {
+                    registerPath(path)
+                }
+            }
+
+            val discoveredPaths = discoveredByCanonical.values.toList()
+            val discoveredCanonicalSet = discoveredByCanonical.keys
+            val musicFolders = discoveredPaths.mapNotNull { File(it).parent }.toSet()
+
+            // Remove vanished local songs (preserving yt: / src: remote entries).
+            val existingLocal = songDao.getLocalSongs()
+            val existingByPath = HashMap<String, SongEntity>(existingLocal.size * 2)
+            for (song in existingLocal) {
+                existingByPath[song.path] = song
+                existingByPath[canonicalPathOf(song.path)] = song
+            }
+
+            if (discoveredPaths.isNotEmpty()) {
+                val vanishedIds = existingLocal
+                    .filter { song ->
+                        val canonical = canonicalPathOf(song.path)
+                        canonical !in discoveredCanonicalSet && !File(song.path).exists()
+                    }
+                    .map { it.id }
+                for (chunk in vanishedIds.chunked(500)) {
+                    songDao.deleteByIds(chunk)
+                }
+            } else if (existingLocal.isNotEmpty()) {
+                val missingIds = existingLocal
+                    .filter { !File(it.path).exists() }
+                    .map { it.id }
+                for (chunk in missingIds.chunked(500)) {
+                    songDao.deleteByIds(chunk)
+                }
+            }
+
+            // Pass 1: Fast Discovery in batches of 25
+            val pass1Queue = discoveredPaths.mapNotNull { path ->
+                val canonical = canonicalPathOf(path)
+                val existing = existingByPath[path] ?: existingByPath[canonical]
+                if (existing == null || existing.needsEnrichment) {
+                    buildQuickSong(
+                        path = existing?.path ?: path,
+                        existing = existing,
+                        mediaItem = mediaStoreMap[path] ?: mediaStoreMap[canonical],
+                    )
+                } else {
+                    null
+                }
+            }
+
+            for (batch in pass1Queue.chunked(BATCH_SIZE)) {
+                songDao.upsertPreservingIds(batch)
+            }
+
+            // Backfill missing genres / durations on previously-enriched songs
+            backfillMissingGenresAndDurations(songDao, mediaStoreMap)
+
+            // Pass 2: Concurrent Enrichment (concurrency = 3)
+            val pending = songDao.getPendingEnrichment()
+            val totalWork = maxOf(discoveredPaths.size, pending.size)
+            onProgress(
+                ScanProgress(
+                    isScanning = true,
+                    scannedCount = (totalWork - pending.size).coerceAtLeast(0),
+                    totalCount = totalWork,
+                ),
+            )
+
+            val folderArtCache = ConcurrentHashMap<String, String?>()
+            val semaphore = Semaphore(ENRICHMENT_CONCURRENCY)
+            var processedPending = 0
+
+            for (batch in pending.chunked(BATCH_SIZE)) {
+                val results = coroutineScope {
+                    batch.map { song ->
+                        async {
+                            semaphore.withPermit {
+                                enrichSong(
+                                    song = song,
+                                    mediaItem = mediaStoreMap[song.path]
+                                        ?: mediaStoreMap[canonicalPathOf(song.path)],
+                                    folderArtCache = folderArtCache,
+                                    artDir = artDir,
+                                    downloadArtworkIfMissing = downloadArtworkIfMissing,
+                                    artworkDownloader = artworkDownloader,
+                                )
+                            }
+                        }
+                    }.awaitAll()
+                }
+
+                val updatedSongs = mutableListOf<SongEntity>()
+                val goneIds = mutableListOf<Long>()
+                batch.forEachIndexed { idx, original ->
+                    val enriched = results[idx]
+                    if (enriched == null) {
+                        goneIds += original.id
+                    } else {
+                        updatedSongs += enriched
+                    }
+                }
+
+                if (updatedSongs.isNotEmpty()) {
+                    songDao.updateAll(updatedSongs)
+                    // CRITICAL: Upsert albums and sync artists AFTER enrichment updates the batch!
+                    upsertAlbumsFromSongs(updatedSongs, albumDao)
+                    artistCatalog.sync()
+                }
+                if (goneIds.isNotEmpty()) {
+                    songDao.deleteByIds(goneIds)
+                }
+
+                processedPending += batch.size
+                val doneCount = (totalWork - pending.size + processedPending).coerceAtMost(totalWork)
+                onProgress(
+                    ScanProgress(
+                        isScanning = true,
+                        scannedCount = doneCount,
+                        totalCount = totalWork,
+                    ),
+                )
+                if (batchDelayMs > 0L) {
+                    delay(batchDelayMs)
+                }
+            }
+
+            // Final consistency sync (handles deletions or albums/artists when pending was empty)
+            albumDao.deleteOrphans()
+            val allSongs = songDao.getAllSongs()
+            if (allSongs.isNotEmpty()) {
+                upsertAlbumsFromSongs(allSongs, albumDao)
+            }
+            artistCatalog.sync()
+
+            return ScanResult(songsCount = discoveredPaths.size, musicFolders = musicFolders)
+        }
+
+        private fun buildQuickSong(
+            path: String,
+            existing: SongEntity?,
+            mediaItem: MediaStoreItem?,
+        ): SongEntity {
+            val file = File(path)
+            val filename = file.nameWithoutExtension
+            var title = mediaItem?.title?.trim()?.takeIf { it.isNotEmpty() }
+            var artist = mediaItem?.artist?.trim()?.takeIf {
+                it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
+            }
+            val album = mediaItem?.album?.trim()?.takeIf {
+                it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
+            }
+
+            if (ArtistNames.isUnknown(artist) && filename.contains(" - ")) {
+                val parts = filename.split(" - ")
+                if (parts.size >= 2) {
+                    artist = parts[0].trim().takeIf { it.isNotEmpty() }
+                    if (title.isNullOrBlank() || title == filename) {
+                        title = parts.drop(1).joinToString(" - ").trim().takeIf { it.isNotEmpty() }
+                    }
+                }
+            }
+
+            val cleanTitle = title ?: existing?.title?.takeIf { it.isNotBlank() } ?: filename
+            val cleanArtist = artist ?: existing?.artist ?: ArtistNames.UNKNOWN
+            val cleanAlbum = album ?: existing?.album ?: UNKNOWN_ALBUM
+            val cleanGenre = cleanGenre(mediaItem?.genre) ?: existing?.genre
+            val durationMs = mediaItem?.durationMs?.takeIf { it > 0L } ?: existing?.durationMs
+            val dateAdded = existing?.dateAdded
+                ?: mediaItem?.dateAddedMs?.takeIf { it > 0L }
+                ?: runCatching { file.lastModified() }.getOrDefault(0L).takeIf { it > 0L }
+                ?: System.currentTimeMillis()
+
+            return SongEntity(
+                id = existing?.id ?: 0L,
+                path = path,
+                title = cleanTitle,
+                artist = cleanArtist,
+                album = cleanAlbum,
+                genre = cleanGenre,
+                durationMs = durationMs,
+                trackNumber = mediaItem?.trackNumber ?: existing?.trackNumber,
+                year = mediaItem?.year ?: existing?.year,
+                artPath = existing?.artPath,
+                dateAdded = dateAdded,
+                playCount = existing?.playCount ?: 0,
+                lastPlayed = existing?.lastPlayed,
+                totalListenedMs = existing?.totalListenedMs ?: 0L,
+                lastPositionMs = existing?.lastPositionMs ?: 0L,
+                isFavorite = existing?.isFavorite ?: false,
+                lyrics = existing?.lyrics,
+                hasCustomEqualizer = existing?.hasCustomEqualizer ?: false,
+                equalizerGains = existing?.equalizerGains,
+                lyricsOffsetMs = existing?.lyricsOffsetMs,
+                needsEnrichment = true,
+                bitrateKbps = existing?.bitrateKbps,
+                sampleRateHz = existing?.sampleRateHz,
+                codec = existing?.codec ?: file.extension.uppercase().takeIf { it.isNotEmpty() },
+            )
+        }
+
+        private suspend fun backfillMissingGenresAndDurations(
+            songDao: SongDao,
+            mediaStoreMap: Map<String, MediaStoreItem>,
+        ) {
+            val genreless = songDao.getMissingGenre()
+            val genreUpdates = mutableListOf<SongEntity>()
+            for (song in genreless) {
+                val item = mediaStoreMap[song.path] ?: mediaStoreMap[canonicalPathOf(song.path)]
+                val genre = cleanGenre(item?.genre)
+                if (genre != null) {
+                    genreUpdates += song.copy(genre = genre)
+                }
+            }
+            if (genreUpdates.isNotEmpty()) {
+                for (chunk in genreUpdates.chunked(BATCH_SIZE)) {
+                    songDao.updateAll(chunk)
+                }
+            }
+
+            val durationless = songDao.getMissingDuration()
+            if (durationless.isEmpty()) return
+            val durationUpdates = mutableListOf<SongEntity>()
+            for (song in durationless) {
+                val item = mediaStoreMap[song.path] ?: mediaStoreMap[canonicalPathOf(song.path)]
+                var duration = item?.durationMs?.takeIf { it > 0L }
+                if (duration == null && song.isLocal && File(song.path).exists()) {
+                    duration = readDurationFallback(song.path)
+                }
+                if (duration != null && duration > 0L) {
+                    durationUpdates += song.copy(durationMs = duration)
+                }
+            }
+            if (durationUpdates.isNotEmpty()) {
+                for (chunk in durationUpdates.chunked(BATCH_SIZE)) {
+                    songDao.updateAll(chunk)
+                }
+            }
+        }
+
+        private suspend fun enrichSong(
+            song: SongEntity,
+            mediaItem: MediaStoreItem?,
+            folderArtCache: ConcurrentHashMap<String, String?>,
+            artDir: File,
+            downloadArtworkIfMissing: Boolean,
+            artworkDownloader: (suspend (album: String?, artist: String?, title: String) -> String?)?,
+        ): SongEntity? {
+            val file = File(song.path)
+            if (!file.exists()) return null
+
+            var title: String? = null
+            var artist: String? = null
+            var album: String? = null
+            var genre: String? = null
+            var durationMs: Long? = null
+            var trackNumber: Int? = null
+            var year: Int? = null
+            var pictureData: ByteArray? = null
+            var embeddedLyrics: String? = null
+            var bitrateKbps: Int? = song.bitrateKbps
+            var sampleRateHz: Int? = song.sampleRateHz
+            var codec: String? = song.codec ?: file.extension.uppercase().takeIf { it.isNotEmpty() }
+
+            // 1. Tag & header read via jaudiotagger
+            runCatching {
+                val audioFile = AudioFileIO.read(file)
+                val header = audioFile.audioHeader
+                if (header != null) {
+                    bitrateKbps = header.bitRateAsNumber.toInt().takeIf { it > 0 } ?: bitrateKbps
+                    sampleRateHz = header.sampleRateAsNumber.takeIf { it > 0 } ?: sampleRateHz
+                    codec = header.encodingType?.takeIf { it.isNotBlank() }?.uppercase() ?: codec
+                    val trackLenSec = header.trackLength
+                    if (trackLenSec > 0) {
+                        durationMs = trackLenSec * 1000L
+                    }
+                }
+                val tag = audioFile.tag
+                if (tag != null) {
+                    title = tag.getFirst(FieldKey.TITLE)?.takeIf { it.isNotBlank() }
+                    artist = tag.getFirst(FieldKey.ARTIST)?.takeIf { it.isNotBlank() }
+                    album = tag.getFirst(FieldKey.ALBUM)?.takeIf { it.isNotBlank() }
+                    genre = cleanGenre(tag.getFirst(FieldKey.GENRE))
+                    trackNumber = tag.getFirst(FieldKey.TRACK)
+                        ?.substringBefore('/')
+                        ?.trim()
+                        ?.toIntOrNull()
+                        ?.takeIf { it > 0 }
+                    year = tag.getFirst(FieldKey.YEAR)
+                        ?.trim()
+                        ?.take(4)
+                        ?.toIntOrNull()
+                        ?.takeIf { it in 1000..9999 }
+                    pictureData = tag.firstArtwork?.binaryData?.takeIf { it.isNotEmpty() }
+                    embeddedLyrics = tag.getFirst(FieldKey.LYRICS)?.takeIf { it.isNotBlank() }
+                }
+            }
+
+            // Check ID3v2 SYLT / SLT synced lyrics for MP3 / ID3-tagged files
+            if (file.extension.equals("mp3", ignoreCase = true) || embeddedLyrics == null) {
+                val syltLines = Id3SyltReader.readFromFile(file)
+                if (syltLines.isNotEmpty()) {
+                    val lrc = TimedLrcWriter.write(syltLines)
+                    if (lrc.isNotBlank()) {
+                        embeddedLyrics = lrc
+                    }
+                }
+            }
+
+            // 2. MediaMetadataRetriever fallback for fields jaudiotagger couldn't parse
+            if (title == null || artist == null || album == null || genre == null ||
+                durationMs == null || durationMs <= 0L || pictureData == null || bitrateKbps == null
+            ) {
+                var mmr: MediaMetadataRetriever? = null
+                try {
+                    mmr = MediaMetadataRetriever()
+                    mmr.setDataSource(song.path)
+                    if (title.isNullOrBlank()) {
+                        title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                            ?.takeIf { it.isNotBlank() }
+                    }
+                    if (artist.isNullOrBlank()) {
+                        artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                            ?.takeIf { it.isNotBlank() }
+                    }
+                    if (album.isNullOrBlank()) {
+                        album = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                            ?.takeIf { it.isNotBlank() }
+                    }
+                    if (genre.isNullOrBlank()) {
+                        genre = cleanGenre(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE))
+                    }
+                    if (durationMs == null || durationMs <= 0L) {
+                        durationMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                            ?.toLongOrNull()
+                            ?.takeIf { it > 0L }
+                    }
+                    if (trackNumber == null) {
+                        trackNumber = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
+                            ?.substringBefore('/')
+                            ?.trim()
+                            ?.toIntOrNull()
+                            ?.takeIf { it > 0 }
+                    }
+                    if (year == null) {
+                        year = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
+                            ?.trim()
+                            ?.take(4)
+                            ?.toIntOrNull()
+                            ?.takeIf { it in 1000..9999 }
+                    }
+                    if (bitrateKbps == null) {
+                        val bps = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()
+                        if (bps != null && bps > 0L) {
+                            bitrateKbps = (bps / 1000L).toInt().takeIf { it > 0 }
+                        }
+                    }
+                    if (pictureData == null) {
+                        pictureData = mmr.embeddedPicture?.takeIf { it.isNotEmpty() }
+                    }
+                } catch (_: Throwable) {
+                    // Unsupported or unreadable file for MMR (or JVM test stub); ignore.
+                } finally {
+                    runCatching { mmr?.release() }
+                }
+            }
+
+            // 3. MediaStore fallback
+            if (mediaItem != null) {
+                if (title.isNullOrBlank()) title = mediaItem.title?.takeIf { it.isNotBlank() }
+                if (artist.isNullOrBlank()) artist = mediaItem.artist?.takeIf { it.isNotBlank() }
+                if (album.isNullOrBlank()) album = mediaItem.album?.takeIf { it.isNotBlank() }
+                if (durationMs == null || durationMs <= 0L) {
+                    durationMs = mediaItem.durationMs.takeIf { it > 0L }
+                }
+                if (trackNumber == null) trackNumber = mediaItem.trackNumber
+                if (year == null) year = mediaItem.year
+                if (genre == null) genre = cleanGenre(mediaItem.genre)
+            }
+
+            // Preserve any non-empty genre/duration from existing DB row
+            genre = genre ?: song.genre
+            if ((durationMs == null || durationMs <= 0L) && (song.durationMs ?: 0L) > 0L) {
+                durationMs = song.durationMs
+            }
+
+            // 4. Filename fallback ("Artist - Title")
+            val filename = file.nameWithoutExtension
+            if (ArtistNames.isUnknown(artist) && filename.contains(" - ")) {
+                val parts = filename.split(" - ")
+                if (parts.size >= 2) {
+                    artist = parts[0].trim().takeIf { it.isNotEmpty() }
+                    if (title.isNullOrBlank() || title == filename) {
+                        title = parts.drop(1).joinToString(" - ").trim().takeIf { it.isNotEmpty() }
+                    }
+                }
+            }
+
+            val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() } ?: filename
+            val cleanArtist = artist?.trim()?.takeIf {
+                it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
+            } ?: ArtistNames.UNKNOWN
+            val cleanAlbum = album?.trim()?.takeIf {
+                it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true)
+            } ?: UNKNOWN_ALBUM
+
+            // 5. Artwork resolution cascade:
+            //    existing valid path -> embedded picture -> folder artwork -> iTunes Search API
+            var artPath = song.artPath?.takeIf { it.isNotBlank() && File(it).exists() }
+            if (artPath == null && pictureData != null && pictureData.isNotEmpty()) {
+                artPath = saveEmbeddedArtwork(artDir, cleanAlbum, pictureData)
+            }
+            if (artPath == null) {
+                artPath = ArtworkLookup.findFolderArtwork(song.path, folderArtCache)
+            }
+            if (artPath == null && downloadArtworkIfMissing && artworkDownloader != null) {
+                artPath = artworkDownloader(cleanAlbum, cleanArtist, cleanTitle)
+            }
+
+            // 6. Lyrics resolution cascade: embedded (SYLT/USLT) -> sidecar .lrc
+            val sidecarLrc = readSidecarLrc(song.path)
+            val scannedLyrics = when {
+                !embeddedLyrics.isNullOrBlank() -> "$SOURCE_EMBEDDED_PREFIX\n$embeddedLyrics"
+                !sidecarLrc.isNullOrBlank() -> "$SOURCE_SIDECAR_PREFIX\n$sidecarLrc"
+                else -> null
+            }
+            val mergedLyrics = mergeScannedLyrics(existing = song.lyrics, scanned = scannedLyrics)
+
+            val fileDate = song.dateAdded.takeIf { it > 0L }
+                ?: runCatching { file.lastModified() }.getOrDefault(0L).takeIf { it > 0L }
+                ?: System.currentTimeMillis()
+
+            return song.copy(
+                title = cleanTitle,
+                artist = cleanArtist,
+                album = cleanAlbum,
+                genre = genre,
+                durationMs = durationMs,
+                trackNumber = trackNumber,
+                year = year,
+                artPath = artPath,
+                dateAdded = fileDate,
+                lyrics = mergedLyrics,
+                needsEnrichment = false,
+                bitrateKbps = bitrateKbps,
+                sampleRateHz = sampleRateHz,
+                codec = codec,
+            )
+        }
+
+        private suspend fun upsertAlbumsFromSongs(songs: List<SongEntity>, albumDao: AlbumDao) {
+            val albums = songs
+                .filter { !it.album.isNullOrBlank() }
+                .groupBy { it.album!! }
+                .map { (albumName, group) ->
+                    val validArt = group
+                        .mapNotNull { s -> s.artPath?.takeIf { it.isNotBlank() && File(it).exists() } }
+                        .firstOrNull()
+                    val primaryArtist = group
+                        .mapNotNull { s -> s.artist?.takeIf { !ArtistNames.isUnknown(it) } }
+                        .firstOrNull()
+                        ?: group.firstOrNull()?.artist
+                    val year = group.mapNotNull { it.year?.takeIf { y -> y > 0 } }.firstOrNull()
+                    val earliestDate = group.minOf { it.dateAdded }
+
+                    AlbumEntity(
+                        name = albumName,
+                        artist = primaryArtist,
+                        artPath = validArt,
+                        year = year,
+                        dateAdded = earliestDate,
+                    )
+                }
+            if (albums.isNotEmpty()) {
+                albumDao.upsertAllByName(albums)
+            }
+        }
+
+        private fun readDurationFallback(path: String): Long? {
+            runCatching {
+                val lenSec = AudioFileIO.read(File(path)).audioHeader?.trackLength ?: 0
+                if (lenSec > 0) return lenSec * 1000L
+            }
+            var mmr: MediaMetadataRetriever? = null
+            return try {
+                mmr = MediaMetadataRetriever()
+                mmr.setDataSource(path)
+                mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            } catch (_: Throwable) {
+                null
+            } finally {
+                runCatching { mmr?.release() }
+            }
+        }
+
+        private fun saveEmbeddedArtwork(artDir: File, albumName: String, bytes: ByteArray): String? {
+            return runCatching {
+                artDir.mkdirs()
+                val safeAlbum = albumName
+                    .replace(Regex("""[^\w\s]+"""), "")
+                    .trim()
+                    .replace(Regex("""\s+"""), "_")
+                    .take(40)
+                    .ifEmpty { "album" }
+                val sig = "${bytes.size}_${bytes.take(12).joinToString(",")}_${bytes.takeLast(12).joinToString(",")}"
+                val hash = sha1Short(sig)
+                val target = File(artDir, "${safeAlbum}_$hash.jpg")
+                if (!target.exists() || target.length() == 0L) {
+                    target.writeBytes(bytes)
+                }
+                target.absolutePath
+            }.getOrNull()
+        }
+
+        private fun readSidecarLrc(audioPath: String): String? {
+            val file = File(audioPath)
+            val lrcFile = File(file.parentFile, "${file.nameWithoutExtension}.lrc")
+            return if (lrcFile.exists() && lrcFile.canRead()) {
+                runCatching { lrcFile.readText(Charsets.UTF_8).trim() }
+                    .getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+        }
+
+        private fun mergeScannedLyrics(existing: String?, scanned: String?): String? {
+            if (existing.isNullOrBlank() || existing == NOT_FOUND_TAG) {
+                return scanned ?: existing
+            }
+            if (scanned == null) return existing
+            val isEmbeddedOrSidecar = existing.startsWith(SOURCE_EMBEDDED_PREFIX) ||
+                existing.startsWith(SOURCE_SIDECAR_PREFIX)
+            if (!isEmbeddedOrSidecar) return existing
+            val existingBody = existing.substringAfter('\n', existing)
+            val scannedBody = scanned.substringAfter('\n', scanned)
+            return if (existingBody == scannedBody) existing else scanned
+        }
+
+        private fun canonicalPathOf(path: String): String =
+            runCatching { File(path).canonicalPath }.getOrDefault(path)
+
+        private fun sha1Short(input: String): String =
+            MessageDigest.getInstance("SHA-1")
+                .digest(input.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+                .take(12)
 
         /**
          * 148-entry ID3v1 genre table (0..147, standard + Winamp extensions).

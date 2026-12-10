@@ -39,8 +39,9 @@ object ArtworkLookup {
         cache: MutableMap<String, String?>,
     ): String? {
         val dirPath = dir.absolutePath
-        if (cache.containsKey(dirPath)) {
-            return cache[dirPath]
+        val cached = cache[dirPath]
+        if (cached != null) {
+            return cached.ifEmpty { null }
         }
 
         val found = runCatching {
@@ -70,7 +71,7 @@ object ArtworkLookup {
             null
         }.getOrNull()
 
-        cache[dirPath] = found
+        cache[dirPath] = found ?: ""
         return found
     }
 }

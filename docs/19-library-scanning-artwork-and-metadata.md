@@ -9,7 +9,7 @@
 File-system, MediaStore and SAF scanning, enrichment passes, artist catalog/names, artist images, artwork download, MediaStore writes (tag edit, rename, delete) and storage access.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/data/scanner`
-- **Source files:** 12 (2,176 lines) · **Public declarations found in Kotlin:** 7/8
+- **Source files:** 12 (2,176 lines) · **Public declarations found in Kotlin:** 8/8
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -67,7 +67,7 @@ Implement full Android 10–15 (`minSdk 29`+) scoped storage consent flows via `
 | `lib/features/library/data/scanner/media_sources.dart` | 60 | — (no public declaration) |
 | `lib/features/library/data/scanner/metadata_extraction.dart` | 225 | — (no public declaration) |
 | `lib/features/library/data/scanner/scan_paths.dart` | 134 | — (no public declaration) |
-| `lib/features/library/data/scanner/scan_result.dart` | 7 | ❌ missing |
+| `lib/features/library/data/scanner/scan_result.dart` | 7 | ✅ `app/src/main/java/com/looper/music/data/scanner/ScanResult.kt` |
 | `lib/features/library/data/scanner/scanner.dart` | 967 | ✅ `app/src/main/java/com/looper/music/data/scanner/LibraryScanner.kt` |
 | `lib/features/library/data/services/artist_catalog.dart` | 108 | ✅ `app/src/main/java/com/looper/music/data/scanner/ArtistCatalog.kt` |
 | `lib/features/library/data/services/artist_image_service.dart` | 173 | ✅ `app/src/main/java/com/looper/music/data/scanner/ArtistImageService.kt` |
@@ -154,7 +154,7 @@ L16    Duration(seconds: 10)
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ScanResult` | class | `` | ❌ missing |
+| `ScanResult` | class | `` | ✅ `app/src/main/java/com/looper/music/data/scanner/ScanResult.kt` |
 
 
 ### `lib/features/library/data/scanner/scanner.dart`
