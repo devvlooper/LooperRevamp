@@ -61,6 +61,13 @@ data class SongEntity(
     val bitDepth: Int? get() = null
 }
 
+/**
+ * Returns `true` for songs that are not local files on this device:
+ * YouTube (`yt:`) and user-added sources (`src:`).
+ */
+fun isRemotePath(path: String): Boolean =
+    path.startsWith("yt:") || path.startsWith("src:")
+
 @Fts4(contentEntity = SongEntity::class)
 @Entity(tableName = "songs_fts")
 data class SongFtsEntity(

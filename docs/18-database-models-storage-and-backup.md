@@ -9,7 +9,7 @@
 Isar models → Room, the DB service, `LocalJsonStore` → `AppJsonStore`, backup crypto, import/export of backups and playlists, and the library domain helpers.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/data/db`
-- **Source files:** 7 (1,732 lines) · **Public declarations found in Kotlin:** 2/13
+- **Source files:** 7 (1,732 lines) · **Public declarations found in Kotlin:** 4/13
 
 ## 3. Curated spec (carried over from the previous docs; re-check numbers against the file sections below)
 
@@ -146,7 +146,7 @@ Replicate `LocalJsonStore` with in-memory `ConcurrentHashMap` cache + atomic `Di
 | Dart source | Lines | Kotlin status of main declaration |
 | --- | --- | --- |
 | `lib/core/services/storage/backup_crypto.dart` | 76 | ✅ `app/src/main/java/com/looper/music/data/backup/BackupManager.kt` |
-| `lib/core/services/storage/db_service.dart` | 39 | ❌ missing |
+| `lib/core/services/storage/db_service.dart` | 39 | ✅ `app/src/main/java/com/looper/music/data/db/DbService.kt` |
 | `lib/core/services/storage/import_export_service.dart` | 802 | ❌ missing |
 | `lib/core/services/storage/local_json_store.dart` | 102 | ❌ missing |
 | `lib/features/library/domain/artist_names.dart` | 133 | ✅ `app/src/main/java/com/looper/music/data/scanner/ArtistNames.kt` |
@@ -163,7 +163,7 @@ Replicate `LocalJsonStore` with in-memory `ConcurrentHashMap` cache + atomic `Di
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
 | `BackupPasswordException` | class | `implements Exception` | ✅ `app/src/main/java/com/looper/music/data/backup/BackupManager.kt` |
-| `BackupCrypto` | class | `` | ❌ missing |
+| `BackupCrypto` | class | `` | ✅ `app/src/main/java/com/looper/music/data/backup/BackupManager.kt` |
 
 
 ### `lib/core/services/storage/db_service.dart`
@@ -173,7 +173,7 @@ Replicate `LocalJsonStore` with in-memory `ConcurrentHashMap` cache + atomic `Di
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `DbService` | class | `` | ❌ missing |
+| `DbService` | class | `` | ✅ `app/src/main/java/com/looper/music/data/db/DbService.kt` |
 
 
 ### `lib/core/services/storage/import_export_service.dart`

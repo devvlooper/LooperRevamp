@@ -1,6 +1,5 @@
 package com.looper.music.data.backup
 
-import android.net.Uri
 import com.looper.music.data.db.PlaylistDao
 import com.looper.music.data.db.PlaylistEntity
 import com.looper.music.data.db.SongDao
@@ -90,7 +89,9 @@ object M3uParser {
             if (drivePrefixRegex.containsMatchIn(path)) {
                 path = path.substring(1)
             }
-            path = runCatching { Uri.decode(path) }.getOrDefault(path)
+            path = runCatching {
+                java.net.URLDecoder.decode(path.replace("+", "%2B"), Charsets.UTF_8.name())
+            }.getOrDefault(path)
         }
         path = path.replace('\\', '/')
         return path.takeIf { it.isNotEmpty() }

@@ -1,7 +1,7 @@
 package com.looper.music.data.backup
 
-import android.util.Base64
 import com.looper.music.core.preferences.AppJsonStore
+import java.util.Base64
 import com.looper.music.data.db.PlaylistDao
 import com.looper.music.data.db.PlaylistEntity
 import com.looper.music.data.db.SongDao
@@ -119,6 +119,91 @@ data class BackupImportSummary(
 class BackupPasswordException : Exception("Invalid backup password or corrupted archive")
 
 /**
+ * Password lock for a backup that carries the signed-in account:
+ * PBKDF2-HMAC-SHA256 (310,000 iterations) derives an AES-256-GCM key, so a
+ * wrong password or a changed byte fails the GCM tag instead of yielding garbage.
+ */
+object BackupCrypto {
+    const val MARKER = "looperEncryptedBackup"
+    const val KDF_ITERATIONS = 310_000
+    private const val MAX_ITERATIONS = 5_000_000
+    private const val GCM_TAG_BITS = 128
+    private const val GCM_TAG_BYTES = 16
+    private const val SALT_BYTES = 16
+    private const val NONCE_BYTES = 12
+
+    fun isEncrypted(raw: String, json: Json): Boolean = runCatching {
+        isEncrypted(json.parseToJsonElement(raw).jsonObject)
+    }.getOrDefault(false)
+
+    fun isEncrypted(envelope: JsonObject): Boolean =
+        envelope[MARKER]?.jsonPrimitive?.intOrNull == 1
+
+    fun encrypt(plaintext: String, password: String, json: Json): String =
+        json.encodeToString(encryptToEnvelope(plaintext, password))
+
+    fun encryptToEnvelope(plaintext: String, password: String): EncryptedBackupEnvelope {
+        val rng = SecureRandom()
+        val salt = ByteArray(SALT_BYTES).also { rng.nextBytes(it) }
+        val nonce = ByteArray(NONCE_BYTES).also { rng.nextBytes(it) }
+        val key = deriveKey(password, salt, KDF_ITERATIONS)
+
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, nonce))
+        val sealed = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        val ciphertext = sealed.copyOfRange(0, sealed.size - GCM_TAG_BYTES)
+        val mac = sealed.copyOfRange(sealed.size - GCM_TAG_BYTES, sealed.size)
+
+        val encoder = Base64.getEncoder()
+        return EncryptedBackupEnvelope(
+            salt = encoder.encodeToString(salt),
+            nonce = encoder.encodeToString(nonce),
+            data = encoder.encodeToString(ciphertext),
+            mac = encoder.encodeToString(mac),
+        )
+    }
+
+    fun decrypt(raw: String, password: String, json: Json): String {
+        val envelope = runCatching { json.parseToJsonElement(raw).jsonObject }
+            .getOrElse { throw BackupPasswordException() }
+        return decrypt(envelope, password)
+    }
+
+    fun decrypt(envelope: JsonObject, password: String): String {
+        val iterations = envelope["iterations"]?.jsonPrimitive?.intOrNull
+            ?.takeIf { it in 1..MAX_ITERATIONS } ?: throw BackupPasswordException()
+        val decoder = Base64.getDecoder()
+        fun decodeField(name: String): ByteArray = runCatching {
+            val raw = envelope[name]?.jsonPrimitive?.contentOrNull ?: throw BackupPasswordException()
+            decoder.decode(raw.replace(Regex("\\s+"), ""))
+        }.getOrElse { throw BackupPasswordException() }
+
+        val salt = decodeField("salt")
+        val nonce = decodeField("nonce")
+        val data = decodeField("data")
+        val mac = decodeField("mac")
+        if (salt.isEmpty() || nonce.isEmpty() || mac.size != GCM_TAG_BYTES) {
+            throw BackupPasswordException()
+        }
+
+        val key = deriveKey(password, salt, iterations)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        return try {
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, nonce))
+            String(cipher.doFinal(data + mac), Charsets.UTF_8)
+        } catch (_: Exception) {
+            throw BackupPasswordException()
+        }
+    }
+
+    private fun deriveKey(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
+        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+    }
+}
+
+/**
  * Full v3 JSON backup & restore compatible with Looper Music's PBKDF2-HMAC-SHA256
  * (310,000 iterations) + AES-256-GCM envelope.
  *
@@ -136,10 +221,7 @@ class BackupManager @Inject constructor(
     private val innerTubeClient: InnerTubeClient,
     private val json: Json,
 ) {
-    fun isEncrypted(raw: String): Boolean = runCatching {
-        val obj = json.parseToJsonElement(raw).jsonObject
-        obj[ENCRYPTED_MARKER]?.jsonPrimitive?.intOrNull == 1
-    }.getOrDefault(false)
+    fun isEncrypted(raw: String): Boolean = BackupCrypto.isEncrypted(raw, json)
 
     suspend fun exportJson(password: String? = null): String = withContext(Dispatchers.IO) {
         val songs = songDao.observeAllSongs().first()
@@ -200,7 +282,7 @@ class BackupManager @Inject constructor(
         )
 
         val plain = json.encodeToString(payload)
-        if (password.isNullOrEmpty()) plain else encrypt(plain, password)
+        if (password.isNullOrEmpty()) plain else BackupCrypto.encrypt(plain, password, json)
     }
 
     suspend fun importJson(raw: String, password: String? = null): Int =
@@ -212,9 +294,9 @@ class BackupManager @Inject constructor(
         restoreSettings: Boolean = true,
     ): BackupImportSummary = withContext(Dispatchers.IO) {
         val rootObj = json.parseToJsonElement(raw).jsonObject
-        val plainText = if (rootObj[ENCRYPTED_MARKER]?.jsonPrimitive?.intOrNull == 1) {
+        val plainText = if (BackupCrypto.isEncrypted(rootObj)) {
             if (password.isNullOrEmpty()) throw BackupPasswordException()
-            decrypt(rootObj, password)
+            BackupCrypto.decrypt(rootObj, password)
         } else {
             raw
         }
@@ -472,65 +554,9 @@ class BackupManager @Inject constructor(
         else -> maxOf(a, b)
     }
 
-    private fun encrypt(plaintext: String, password: String): String {
-        val rng = SecureRandom()
-        val salt = ByteArray(16).also { rng.nextBytes(it) }
-        val nonce = ByteArray(12).also { rng.nextBytes(it) }
-        val key = deriveKey(password, salt, KDF_ITERATIONS)
-
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, nonce))
-        val sealed = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-        val ciphertext = sealed.copyOfRange(0, sealed.size - 16)
-        val mac = sealed.copyOfRange(sealed.size - 16, sealed.size)
-
-        return json.encodeToString(
-            EncryptedBackupEnvelope(
-                salt = Base64.encodeToString(salt, Base64.NO_WRAP),
-                nonce = Base64.encodeToString(nonce, Base64.NO_WRAP),
-                data = Base64.encodeToString(ciphertext, Base64.NO_WRAP),
-                mac = Base64.encodeToString(mac, Base64.NO_WRAP),
-            )
-        )
-    }
-
-    private fun decrypt(envelope: JsonObject, password: String): String {
-        val iterations = envelope["iterations"]?.jsonPrimitive?.intOrNull
-            ?.takeIf { it in 1..5_000_000 } ?: throw BackupPasswordException()
-        val salt = runCatching {
-            Base64.decode(envelope["salt"]?.jsonPrimitive?.contentOrNull ?: throw BackupPasswordException(), Base64.DEFAULT)
-        }.getOrElse { throw BackupPasswordException() }
-        val nonce = runCatching {
-            Base64.decode(envelope["nonce"]?.jsonPrimitive?.contentOrNull ?: throw BackupPasswordException(), Base64.DEFAULT)
-        }.getOrElse { throw BackupPasswordException() }
-        val data = runCatching {
-            Base64.decode(envelope["data"]?.jsonPrimitive?.contentOrNull ?: throw BackupPasswordException(), Base64.DEFAULT)
-        }.getOrElse { throw BackupPasswordException() }
-        val mac = runCatching {
-            Base64.decode(envelope["mac"]?.jsonPrimitive?.contentOrNull ?: throw BackupPasswordException(), Base64.DEFAULT)
-        }.getOrElse { throw BackupPasswordException() }
-
-        val key = deriveKey(password, salt, iterations)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        return try {
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce))
-            String(cipher.doFinal(data + mac), Charsets.UTF_8)
-        } catch (_: Exception) {
-            throw BackupPasswordException()
-        }
-    }
-
-    private fun deriveKey(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
-        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
-    }
-
     companion object {
         private const val BACKUP_VERSION = 3
-        private const val KDF_ITERATIONS = 310_000
-        private const val ENCRYPTED_MARKER = "looperEncryptedBackup"
-        private const val CUSTOM_EQ_PRESETS_KEY = "custom_eq_presets"
+        private const val CUSTOM_EQ_PRESETS_KEY = AppJsonStore.Keys.CUSTOM_EQ_PRESETS
         private val SUPPORTED_VERSIONS = setOf(1, 2, 3)
     }
 }

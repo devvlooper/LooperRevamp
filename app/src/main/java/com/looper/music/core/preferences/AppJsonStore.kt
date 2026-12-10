@@ -183,13 +183,48 @@ class AppJsonStore @Inject constructor(
         private const val DIR_NAME = "local_prefs"
 
         val DEFAULT_PRELOAD_KEYS = listOf(
-            "excluded_folders",
-            "custom_eq_presets",
-            "saf_persisted_tree_uris",
-            "online_home_cache",
-            "online_home_loaded_at",
-            "online_home_feed_v1",
-            "online_artists_for_you_v1",
+            Keys.EXCLUDED_FOLDERS,
+            Keys.CUSTOM_EQ_PRESETS,
+            Keys.SAF_PERSISTED_TREE_URIS,
+            Keys.ONLINE_HOME_CACHE,
+            Keys.ONLINE_HOME_LOADED_AT,
+            Keys.ONLINE_HOME_FEED,
+            Keys.ONLINE_ARTISTS_FOR_YOU,
         )
+    }
+
+    object Keys {
+        const val EXCLUDED_FOLDERS = "excluded_folders"
+        const val QUALITY_REPORTS = "quality_reports"
+        const val SOURCES = "sources"
+        const val ONLINE_VISITOR = "online_visitor"
+        const val YTM_SYNC_QUEUE = "ytm_sync_queue_v1"
+        const val TASTE_PROFILE = "taste_profile_v2"
+        const val ONLINE_TASTE = "online_taste"
+        const val NOT_INTERESTED = "not_interested"
+        const val REC_SEARCH_CACHE = "rec_search_cache_v1"
+        const val GUEST_RESOLVER_CACHE = "guest_resolver_cache_v2"
+        const val ONLINE_ACCOUNT_PREFIX = "online_account_"
+        const val ONLINE_DOWNLOAD_DIRS = "online_download_dirs"
+        const val ANIMATED_ARTWORK_INDEX = "animated_artwork_index_v2"
+        const val YT_VIDEO_COUNTERPART = "yt_video_counterpart_v1"
+        const val CROSSMIX_SETTINGS = "crossmix_settings_v1"
+        const val CROSSMIX_ANALYSIS_PREFIX = "crossmix_analysis_v2_"
+        const val AUDIO_LAB_SETTINGS = "audio_lab_settings_v1"
+        const val CUSTOM_EQ_PRESETS = "custom_eq_presets"
+        const val AUTOEQ_PREFIX = "autoeq_"
+        const val BITPERFECT_BLOCKERS_BACKUP = "bitperfect_blockers_backup_v1"
+        const val SUPPORT_SHEET = "support_sheet"
+        const val REMOTE_MESSAGES = "remote_messages_v1"
+        const val UPDATE_NOTIFIED_VERSION = "update_notified_version"
+        const val SAF_PERSISTED_TREE_URIS = "saf_persisted_tree_uris"
+        const val ONLINE_HOME_CACHE = "online_home_cache"
+        const val ONLINE_HOME_LOADED_AT = "online_home_loaded_at"
+        const val ONLINE_HOME_FEED = "online_home_feed_v1"
+        const val ONLINE_ARTISTS_FOR_YOU = "online_artists_for_you_v1"
+
+        fun onlineAccountKey(suffix: String): String = "${ONLINE_ACCOUNT_PREFIX}${suffix}_v1"
+        fun crossmixAnalysisKey(id: String): String = "${CROSSMIX_ANALYSIS_PREFIX}$id"
+        fun autoEqKey(id: String): String = "${AUTOEQ_PREFIX}$id"
     }
 }
