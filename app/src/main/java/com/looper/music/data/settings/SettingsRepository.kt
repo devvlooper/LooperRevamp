@@ -73,10 +73,11 @@ import javax.inject.Singleton
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "looper_settings")
 
 data class AppSettingsState(
+    val id: Long = 0L,
     // --- Core Theme & Colors (existing fields kept first with exact names & defaults) ---
     val darkTheme: Boolean = AppDefaults.DARK_THEME,
     val enableDynamicTheming: Boolean = AppDefaults.ENABLE_DYNAMIC_THEMING,
-    val dynamicAccentColor: Boolean = false,
+    val dynamicAccentColor: Boolean = AppDefaults.DYNAMIC_ACCENT_COLOR,
     val saveDynamicColor: Boolean = AppDefaults.SAVE_DYNAMIC_COLOR,
     val accentColor: Int = AppDefaults.ACCENT_COLOR,
     val accentVibrancy: Float = AppDefaults.DEFAULT_ACCENT_VIBRANCY,
@@ -103,8 +104,8 @@ data class AppSettingsState(
     val equalizerEnabled: Boolean = false,
     val enableInternet: Boolean = AppDefaults.ENABLE_INTERNET,
     val songSortOption: SongSortOption = SongSortOption.TitleAZ,
-    val sortAscending: Boolean = true,
-    val keepScreenAwake: Boolean = true,
+    val sortAscending: Boolean = AppDefaults.DEFAULT_SORT_ASCENDING,
+    val keepScreenAwake: Boolean = AppDefaults.KEEP_SCREEN_AWAKE,
 
     // --- Appearance / Background / Blur / Darkness ---
     val keepBackgroundGradient: Boolean = AppDefaults.KEEP_BACKGROUND_GRADIENT,
@@ -115,6 +116,7 @@ data class AppSettingsState(
     val alwaysBlurSheets: Boolean = AppDefaults.ALWAYS_BLUR_SHEETS,
     val sheetBlurIntensity: Float = AppDefaults.SHEET_BLUR_INTENSITY,
     val pageHeaderBlur: Boolean = AppDefaults.PAGE_HEADER_BLUR,
+    val pageHeaderBlurPref: Boolean? = null,
     val headerBlurIntensity: Float = AppDefaults.HEADER_BLUR_INTENSITY,
     val statusBarBlur: Boolean = AppDefaults.STATUS_BAR_BLUR,
     val statusBarBlurIntensity: Float = AppDefaults.STATUS_BAR_BLUR_INTENSITY,
@@ -123,6 +125,7 @@ data class AppSettingsState(
     val libraryDarkness: Float = AppDefaults.LIBRARY_DARKNESS,
     val musicDarkness: Float = AppDefaults.MUSIC_DARKNESS,
     val lyricsDarkness: Float = AppDefaults.LYRICS_DARKNESS,
+    val desktopBackgroundDarkness: Float = AppDefaults.DEFAULT_DESKTOP_BACKGROUND_DARKNESS,
     val playerBlurIntensity: Float = AppDefaults.PLAYER_BLUR_INTENSITY,
     val lyricsBlurIntensity: Float = AppDefaults.LYRICS_BLUR_INTENSITY,
     val customBackgroundImagePath: String? = null,
@@ -131,11 +134,15 @@ data class AppSettingsState(
 
     // --- Music Bar & Navbar ---
     val musicBarStyle: MusicBarStyle = MusicBarStyle.Pill,
+    val musicBarStylePref: String? = null,
     val blurMusicBar: Boolean = AppDefaults.BLUR_MUSIC_BAR,
     val musicBarBlurIntensity: Float = AppDefaults.MUSIC_BAR_BLUR_INTENSITY,
     val frostedMusicBar: Boolean = AppDefaults.FROSTED_MUSIC_BAR,
+    val frostedMusicBarPref: Boolean? = null,
     val pillMusicBar: Boolean = AppDefaults.PILL_MUSIC_BAR,
+    val pillMusicBarPref: Boolean? = null,
     val navbarStyle: NavbarStyle = NavbarStyle.Premium,
+    val navbarStylePref: String? = null,
     val blurNavbar: Boolean = AppDefaults.BLUR_NAVBAR,
     val navbarBlurIntensity: Float = AppDefaults.NAVBAR_BLUR_INTENSITY,
     val classicNavbar: Boolean = AppDefaults.CLASSIC_NAVBAR,
@@ -155,11 +162,14 @@ data class AppSettingsState(
 
     // --- Fonts & Typography ---
     val uiScale: Float = AppDefaults.UI_SCALE,
+    val desktopUiScale: Float = AppDefaults.DESKTOP_UI_SCALE,
     val letterSpacingPercent: Float = AppDefaults.LETTER_SPACING_PERCENT,
     val useNewFont: Boolean = AppDefaults.USE_NEW_FONT,
+    val customFontWeight: Int = AppDefaults.CUSTOM_FONT_WEIGHT,
     val customFontWeightDelta: Int = AppDefaults.CUSTOM_FONT_WEIGHT_DELTA,
     val useNewFontLyrics: Boolean = AppDefaults.USE_NEW_FONT_LYRICS,
-    val customFontFamilyLyrics: String? = null,
+    val customFontFamilyLyrics: String? = AppDefaults.CUSTOM_FONT_FAMILY_LYRICS,
+    val customFontWeightLyrics: String = AppDefaults.CUSTOM_FONT_WEIGHT_LYRICS,
     val lyricsFontScale: Float = AppDefaults.LYRICS_FONT_SCALE,
     val lyricsWeightOverride: Int = AppDefaults.LYRICS_WEIGHT_OVERRIDE,
     val lyricsItalic: Boolean = AppDefaults.LYRICS_ITALIC,
@@ -226,7 +236,7 @@ data class AppSettingsState(
     val animatedArtworkCacheLimitMb: Int = AppDefaults.ANIMATED_ARTWORK_CACHE_LIMIT_MB,
 
     // --- Lyrics ---
-    val lyricsSyncStyle: LyricsSyncStyle = LyricsSyncStyle.Word,
+    val lyricsSyncStyle: LyricsSyncStyle = LyricsSyncStyle.fromId(AppDefaults.LYRICS_SYNC_STYLE),
     val dynamicLyrics: Boolean = AppDefaults.DYNAMIC_LYRICS,
     val dynamicColorActiveLyrics: Boolean = AppDefaults.DYNAMIC_COLOR_ACTIVE_LYRICS,
     val activeLyricsIntensity: Float = AppDefaults.ACTIVE_LYRICS_INTENSITY,
@@ -322,7 +332,33 @@ data class AppSettingsState(
     val welcomeCompleted: Boolean = false,
     val tasteSetupCompleted: Boolean = false,
     val firstScanCompleted: Boolean = false,
+    val homeRedesignV1: Boolean = false,
+    val settingsV2: Boolean = false,
+    val settingsV3: Boolean = false,
+    val showPerformanceOptimizer: Boolean = AppDefaults.SHOW_PERFORMANCE_OPTIMIZER,
+    val lyricsProviderWordSyncMigrated: Boolean = false,
+    val lyricsOffsetPerSongMigrated: Boolean = false,
+    val lyricsOffsetEarlierMigrated: Boolean = false,
+    val stackSansDefaultMigrated: Boolean = false,
+    val activeLyricsIntensityDefaultMigrated: Boolean = false,
 ) {
+    val artworkVisualizer: Int get() = artworkVisualizerType
+    val sortStrategyIndex: Int get() = songSortStrategy.index
+    val albumSortOptionIndex: Int get() = albumSortOption.ordinal
+    val artistSortOptionIndex: Int get() = artistSortOption.ordinal
+    val genreSortOptionIndex: Int get() = genreSortOption.ordinal
+    val collectionSortOptionIndex: Int get() = collectionSortOption.ordinal
+    val audioCacheSizeMB: Int get() = audioCacheSizeMb
+    val audioBackCacheSizeMB: Int get() = audioBackCacheSizeMb
+    val onlineCacheLimitMB: Int get() = onlineCacheLimitMb
+    val animatedArtworkCacheLimitMB: Int get() = animatedArtworkCacheLimitMb
+
+    val accentVibrancyValue: Float
+        get() = if (accentVibrancy.isNaN() || accentVibrancy.isInfinite()) {
+            AppDefaults.ACCENT_VIBRANCY_BOOST
+        } else {
+            accentVibrancy.coerceIn(0f, 1f)
+        }
     val playerBackgroundMode: PlayerBackgroundMode
         get() = when {
             cardBlackBackground -> PlayerBackgroundMode.Black
@@ -374,507 +410,8 @@ data class AppSettingsState(
 class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
-
-    private object Keys {
-        val DARK_THEME = booleanPreferencesKey("dark_theme")
-        val DYNAMIC_THEMING = booleanPreferencesKey("enable_dynamic_theming")
-        val DYNAMIC_ACCENT = booleanPreferencesKey("dynamic_accent_color")
-        val SAVE_DYNAMIC_COLOR = booleanPreferencesKey("save_dynamic_color")
-        val ACCENT_COLOR = intPreferencesKey("accent_color")
-        val ACCENT_VIBRANCY = floatPreferencesKey("accent_vibrancy")
-        val FONT_FAMILY = stringPreferencesKey("custom_font_family")
-        val PLAYER_STYLE = stringPreferencesKey("player_style")
-        val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
-        val PLAYER_GRADIENT = booleanPreferencesKey("enable_player_gradient")
-        val ANIMATE_PLAYER_GRADIENT = booleanPreferencesKey("animate_player_gradient")
-        val PLAYER_LYRIC_LINE = booleanPreferencesKey("player_lyric_line")
-        val SHOW_QUALITY_BADGE = booleanPreferencesKey("show_quality_badge")
-        val SHOW_ALBUM_ARTIST = booleanPreferencesKey("show_album_next_to_artist")
-        val SHUFFLE = booleanPreferencesKey("shuffle")
-        val REPEAT_MODE = intPreferencesKey("repeat_mode")
-        val VOLUME = floatPreferencesKey("volume")
-        val LAST_SONG_ID = longPreferencesKey("last_played_song_id")
-        val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
-        val STOP_ON_TASK_REMOVED = booleanPreferencesKey("stop_on_task_removed")
-        val PERSIST_QUEUE = booleanPreferencesKey("persist_queue")
-        val KEEP_SONG_PROGRESS = booleanPreferencesKey("keep_song_progress")
-        val RESUME_BT = booleanPreferencesKey("resume_on_bt_connect")
-        val RESUME_ON_START = booleanPreferencesKey("resume_on_start")
-        val DISABLE_HAPTICS = booleanPreferencesKey("disable_haptics")
-        val HAPTIC_STRENGTH = intPreferencesKey("haptic_strength")
-        val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
-        val ENABLE_INTERNET = booleanPreferencesKey("enable_internet")
-        val SONG_SORT = intPreferencesKey("song_sort_option")
-        val SORT_ASC = booleanPreferencesKey("sort_ascending")
-        val KEEP_SCREEN_AWAKE = booleanPreferencesKey("keep_screen_awake")
-
-        // Appearance / Blur / Darkness
-        val KEEP_BACKGROUND_GRADIENT = booleanPreferencesKey("keep_background_gradient")
-        val ANIMATE_BACKGROUND_GRADIENT = booleanPreferencesKey("animate_background_gradient")
-        val APP_BLUR_STYLE = stringPreferencesKey("app_blur_style")
-        val PLAYER_BLUR_STYLE = stringPreferencesKey("player_blur_style")
-        val DISABLE_BLUR = booleanPreferencesKey("disable_blur")
-        val ALWAYS_BLUR_SHEETS = booleanPreferencesKey("always_blur_sheets")
-        val SHEET_BLUR_INTENSITY = floatPreferencesKey("sheet_blur_intensity")
-        val PAGE_HEADER_BLUR = booleanPreferencesKey("page_header_blur")
-        val HEADER_BLUR_INTENSITY = floatPreferencesKey("header_blur_intensity")
-        val STATUS_BAR_BLUR = booleanPreferencesKey("status_bar_blur")
-        val STATUS_BAR_BLUR_INTENSITY = floatPreferencesKey("status_bar_blur_intensity")
-        val HOME_DARKNESS = floatPreferencesKey("home_darkness")
-        val SONGS_DARKNESS = floatPreferencesKey("songs_darkness")
-        val LIBRARY_DARKNESS = floatPreferencesKey("library_darkness")
-        val MUSIC_DARKNESS = floatPreferencesKey("music_darkness")
-        val LYRICS_DARKNESS = floatPreferencesKey("lyrics_darkness")
-        val PLAYER_BLUR_INTENSITY = floatPreferencesKey("player_blur_intensity")
-        val LYRICS_BLUR_INTENSITY = floatPreferencesKey("lyrics_blur_intensity")
-        val CUSTOM_BG_IMAGE_PATH = stringPreferencesKey("custom_bg_image_path")
-        val BG_BRIGHTNESS = floatPreferencesKey("bg_brightness")
-        val BG_OPACITY = floatPreferencesKey("bg_opacity")
-
-        // Music Bar & Navbar
-        val MUSIC_BAR_STYLE = stringPreferencesKey("music_bar_style")
-        val BLUR_MUSIC_BAR = booleanPreferencesKey("blur_music_bar")
-        val MUSIC_BAR_BLUR_INTENSITY = floatPreferencesKey("music_bar_blur_intensity")
-        val FROSTED_MUSIC_BAR = booleanPreferencesKey("frosted_music_bar")
-        val PILL_MUSIC_BAR = booleanPreferencesKey("pill_music_bar")
-        val NAVBAR_STYLE = stringPreferencesKey("navbar_style")
-        val BLUR_NAVBAR = booleanPreferencesKey("blur_navbar")
-        val NAVBAR_BLUR_INTENSITY = floatPreferencesKey("navbar_blur_intensity")
-        val CLASSIC_NAVBAR = booleanPreferencesKey("classic_navbar")
-
-        // Display & Home Rows
-        val FORCE_HIGH_REFRESH_RATE = booleanPreferencesKey("force_high_refresh_rate")
-        val ARTIST_GROUP_BY_ALBUM = booleanPreferencesKey("artist_group_by_album")
-        val SHOW_ALBUM_IN_QUICK_PICKS = booleanPreferencesKey("show_album_in_quick_picks")
-        val SHOW_CACHED_SONGS = booleanPreferencesKey("show_cached_songs")
-        val SHOW_HOME_ARTISTS = booleanPreferencesKey("show_home_artists")
-        val SHOW_HOME_ALBUMS = booleanPreferencesKey("show_home_albums")
-        val SHOW_HOME_GENRES = booleanPreferencesKey("show_home_genres")
-        val SHOW_HOME_RECENT = booleanPreferencesKey("show_home_recent")
-        val SHOW_HOME_PLAYLISTS = booleanPreferencesKey("show_home_playlists")
-        val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
-        val LIBRARY_PINS = stringPreferencesKey("library_pins")
-
-        // Fonts
-        val UI_SCALE = floatPreferencesKey("ui_scale")
-        val LETTER_SPACING_PERCENT = floatPreferencesKey("letter_spacing_percent")
-        val USE_NEW_FONT = booleanPreferencesKey("use_new_font")
-        val CUSTOM_FONT_WEIGHT_DELTA = intPreferencesKey("custom_font_weight_delta")
-        val USE_NEW_FONT_LYRICS = booleanPreferencesKey("use_new_font_lyrics")
-        val CUSTOM_FONT_FAMILY_LYRICS = stringPreferencesKey("custom_font_family_lyrics")
-        val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
-        val LYRICS_WEIGHT_OVERRIDE = intPreferencesKey("lyrics_weight_override")
-        val LYRICS_ITALIC = booleanPreferencesKey("lyrics_italic")
-        val LYRICS_LINE_SPACING = floatPreferencesKey("lyrics_line_spacing")
-        val LYRICS_TEXT_CASE = stringPreferencesKey("lyrics_text_case")
-        val LYRICS_ALIGNMENT = stringPreferencesKey("lyrics_alignment")
-        val CUSTOM_FONT_WEIGHT_LYRICS_DELTA = intPreferencesKey("custom_font_weight_lyrics_delta")
-        val ACTIVE_LYRICS_FONT_WEIGHT_DELTA = intPreferencesKey("active_lyrics_font_weight_delta")
-
-        // Now Playing
-        val IMMERSIVE_BACKGROUND = booleanPreferencesKey("immersive_background")
-        val PLAYER_DYNAMIC_BACKGROUND = booleanPreferencesKey("player_dynamic_background")
-        val PLAYER_STYLE_BLUR = booleanPreferencesKey("player_style_blur")
-        val PLAYER_STYLE_ACCENT = booleanPreferencesKey("player_style_accent")
-        val CARD_BLACK_BACKGROUND = booleanPreferencesKey("card_black_background")
-        val CARD_ACCENT_BACKGROUND = booleanPreferencesKey("card_accent_background")
-        val CARD_ACCENT_COLORS = booleanPreferencesKey("card_accent_colors")
-        val FULL_ACCENT_COLORS = booleanPreferencesKey("full_accent_colors")
-        val M3_STYLED_ICONS = booleanPreferencesKey("m3_styled_icons")
-        val ENABLE_SLIDE_GESTURE = booleanPreferencesKey("enable_slide_gesture")
-        val PLAYER_LYRIC_LINE_TRANSITION = stringPreferencesKey("player_lyric_line_transition")
-        val PLAYER_ART_SCALE = floatPreferencesKey("player_art_scale")
-        val LIKE_CELEBRATION_ANIMATION = booleanPreferencesKey("like_celebration_animation")
-        val SHOW_REMAINING_TIME = booleanPreferencesKey("show_remaining_time")
-        val SEGMENTED_UTILITY_BUTTONS = booleanPreferencesKey("segmented_utility_buttons")
-        val DISABLE_ANIMATED_DURATION = booleanPreferencesKey("disable_animated_duration")
-
-        // Quality Badge
-        val QUALITY_BADGE_LOOK = intPreferencesKey("quality_badge_look")
-        val QUALITY_BADGE_ICON = intPreferencesKey("quality_badge_icon")
-        val QUALITY_BADGE_COLORS = intPreferencesKey("quality_badge_colors")
-        val QUALITY_BADGE_SEPARATOR = intPreferencesKey("quality_badge_separator")
-        val QUALITY_BADGE_SHAPE = intPreferencesKey("quality_badge_shape")
-        val QUALITY_BADGE_LAYOUT = intPreferencesKey("quality_badge_layout")
-        val QUALITY_BADGE_FIELDS = intPreferencesKey("quality_badge_fields")
-
-        // Progress Bar Style
-        val DISABLE_SQUIGGLE = booleanPreferencesKey("disable_squiggle")
-        val PROGRESS_BAR_THICKNESS = floatPreferencesKey("progress_bar_thickness")
-        val PROGRESS_WAVE_HEIGHT = floatPreferencesKey("progress_wave_height")
-        val PROGRESS_WAVE_LENGTH = floatPreferencesKey("progress_wave_length")
-        val PROGRESS_WAVE_SPEED = floatPreferencesKey("progress_wave_speed")
-        val PROGRESS_THUMB_STYLE = intPreferencesKey("progress_thumb_style")
-        val PROGRESS_THUMB_WIDTH = floatPreferencesKey("progress_thumb_width")
-        val PROGRESS_THUMB_HEIGHT = floatPreferencesKey("progress_thumb_height")
-        val PROGRESS_THUMB_GAP = floatPreferencesKey("progress_thumb_gap")
-        val PROGRESS_INACTIVE_OPACITY = floatPreferencesKey("progress_inactive_opacity")
-        val PROGRESS_WAVE_FROM_START = booleanPreferencesKey("progress_wave_from_start")
-        val PROGRESS_FREEZE_WHEN_PAUSED = booleanPreferencesKey("progress_freeze_when_paused")
-        val PROGRESS_GROW_THUMB_ON_DRAG = booleanPreferencesKey("progress_grow_thumb_on_drag")
-
-        // Artwork Visualizer
-        val ARTWORK_VISUALIZER_TYPE = intPreferencesKey("artwork_visualizer_type")
-        val ARTWORK_VISUALIZER_INTENSITY = intPreferencesKey("artwork_visualizer_intensity")
-        val ARTWORK_VISUALIZER_COLORS = intPreferencesKey("artwork_visualizer_colors")
-        val ARTWORK_VISUALIZER_SYNC_MS = intPreferencesKey("artwork_visualizer_sync_ms")
-
-        // Animated Artworks
-        val ANIMATED_ARTWORK_MODE = stringPreferencesKey("animated_artwork_mode")
-        val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
-        val ANIMATE_ALBUM_COVER = booleanPreferencesKey("animate_album_cover")
-        val ANIMATE_ALBUM_COVER_BY_STYLE = stringPreferencesKey("animate_album_cover_by_style")
-        val AMBIENT_GLOW = booleanPreferencesKey("ambient_glow")
-        val ANIMATED_ARTWORK_CACHE_LIMIT_MB = intPreferencesKey("animated_artwork_cache_limit_mb")
-
-        // Lyrics
-        val LYRICS_SYNC_STYLE = stringPreferencesKey("lyrics_sync_style")
-        val DYNAMIC_LYRICS = booleanPreferencesKey("dynamic_lyrics")
-        val DYNAMIC_COLOR_ACTIVE_LYRICS = booleanPreferencesKey("dynamic_color_active_lyrics")
-        val ACTIVE_LYRICS_INTENSITY = floatPreferencesKey("active_lyrics_intensity")
-        val INACTIVE_LYRICS_OPACITY = floatPreferencesKey("inactive_lyrics_opacity")
-        val LYRICS_NO_LINE_GROUPING = booleanPreferencesKey("lyrics_no_line_grouping")
-        val SHOW_LYRICS_TRANSLATION = booleanPreferencesKey("show_lyrics_translation")
-        val SHOW_LYRICS_ROMANIZATION = booleanPreferencesKey("show_lyrics_romanization")
-        val LYRICS_OWN_BACKGROUND = booleanPreferencesKey("lyrics_own_background")
-        val ENABLE_LYRICS_GRADIENT = booleanPreferencesKey("enable_lyrics_gradient")
-        val AMBIENT_COLOR_BACKGROUND = booleanPreferencesKey("ambient_color_background")
-        val BLURRED_ARTWORK_FOR_LYRICS = booleanPreferencesKey("blurred_artwork_for_lyrics")
-        val LYRICS_PROVIDER = stringPreferencesKey("lyrics_provider")
-        val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
-        val LYRICS_PROVIDERS_OFF = stringPreferencesKey("lyrics_providers_off")
-        val AUTO_LYRICS_FALLBACK = booleanPreferencesKey("auto_lyrics_fallback")
-        val LYRICS_OFFSET_MS = intPreferencesKey("lyrics_offset_ms")
-        val LYRICS_GESTURE_TUTORIAL_SEEN = booleanPreferencesKey("lyrics_gesture_tutorial_seen")
-
-        // Playback / Audio Focus / Crossmix / EQ
-        val LAST_QUEUE_SONG_IDS = stringPreferencesKey("last_queue_song_ids")
-        val LAST_QUEUE_INDEX = intPreferencesKey("last_queue_index")
-        val AUDIO_FOCUS = booleanPreferencesKey("audio_focus")
-        val AUDIO_FOCUS_REQUEST_ON_PLAY = booleanPreferencesKey("audio_focus_request_on_play")
-        val AUDIO_FOCUS_RELEASE_ON_PAUSE = booleanPreferencesKey("audio_focus_release_on_pause")
-        val AUDIO_FOCUS_STOP_ON_OTHER_SESSION = booleanPreferencesKey("audio_focus_stop_on_other_session")
-        val AUDIO_FOCUS_RESTART_ON_GAIN = booleanPreferencesKey("audio_focus_restart_on_gain")
-        val RESUME_AFTER_CALL = booleanPreferencesKey("resume_after_call")
-        val PAUSE_ON_DUCK = booleanPreferencesKey("pause_on_duck")
-        val PERMANENT_AUDIO_FOCUS_CHANGE = booleanPreferencesKey("permanent_audio_focus_change")
-        val SEARCH_PLAYS_ONLY_SONG = booleanPreferencesKey("search_plays_only_song")
-        val FADE_PLAY_PAUSE_STOP = booleanPreferencesKey("fade_play_pause_stop")
-        val PLAY_PAUSE_STOP_FADE_MS = intPreferencesKey("play_pause_stop_fade_ms")
-        val CROSSFADE_ENABLED = booleanPreferencesKey("crossfade_enabled")
-        val CROSSMIX_DURATION_SECONDS = floatPreferencesKey("crossmix_duration_seconds")
-        val CROSSMIX_SMART_TRANSITIONS = booleanPreferencesKey("crossmix_smart_transitions")
-        val CROSSMIX_BEAT_MIXING = booleanPreferencesKey("crossmix_beat_mixing")
-        val EQUALIZER_GLOBAL_MODE = booleanPreferencesKey("equalizer_global_mode")
-        val FIRST_TIME_EQUALIZER = booleanPreferencesKey("first_time_equalizer")
-        val GLOBAL_EQUALIZER_GAINS = stringPreferencesKey("global_equalizer_gains")
-        val EXCLUSIVE_HARDWARE_MODE = booleanPreferencesKey("exclusive_hardware_mode")
-        val ENABLE_AUDIO_CACHE = booleanPreferencesKey("enable_audio_cache")
-        val AUDIO_CACHE_SIZE_MB = intPreferencesKey("audio_cache_size_mb")
-        val AUDIO_CACHE_SECS = intPreferencesKey("audio_cache_secs")
-        val AUDIO_BACK_CACHE_SIZE_MB = intPreferencesKey("audio_back_cache_size_mb")
-
-        // Online & Sources
-        val DOWNLOAD_ARTWORK = booleanPreferencesKey("download_artwork")
-        val ONLINE_ENABLED = booleanPreferencesKey("online_enabled")
-        val ONLINE_DISCLAIMER_ACCEPTED = booleanPreferencesKey("online_disclaimer_accepted")
-        val ONLINE_QUALITY_WIFI = stringPreferencesKey("online_quality_wifi")
-        val ONLINE_QUALITY_MOBILE = stringPreferencesKey("online_quality_mobile")
-        val ONLINE_CACHE_PLAYED = booleanPreferencesKey("online_cache_played")
-        val ONLINE_CACHE_PLAYED_ON_MOBILE = booleanPreferencesKey("online_cache_played_on_mobile")
-        val ONLINE_PRELOAD = booleanPreferencesKey("online_preload")
-        val ONLINE_PRELOAD_ON_MOBILE = booleanPreferencesKey("online_preload_on_mobile")
-        val ONLINE_CACHE_LIMIT_MB = intPreferencesKey("online_cache_limit_mb")
-        val ONLINE_PREFER_LOCAL = booleanPreferencesKey("online_prefer_local")
-        val ONLINE_DOWNLOAD_DIR = stringPreferencesKey("online_download_dir")
-        val ONLINE_DOWNLOAD_QUALITY = stringPreferencesKey("online_download_quality")
-        val CONTENT_REGION = stringPreferencesKey("content_region")
-        val CONTENT_LANGUAGE = stringPreferencesKey("content_language")
-        val USE_ACCOUNT = booleanPreferencesKey("use_account")
-        val SEND_HISTORY_TO_YOUTUBE = booleanPreferencesKey("send_history_to_youtube")
-        val SEND_DISLIKES_TO_YOUTUBE = booleanPreferencesKey("send_dislikes_to_youtube")
-        val PRIVATE_SESSION_UNTIL_MS = longPreferencesKey("private_session_until_ms")
-
-        val SOURCE_QUALITY_WIFI = stringPreferencesKey("source_quality_wifi")
-        val SOURCE_QUALITY_MOBILE = stringPreferencesKey("source_quality_mobile")
-        val SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS = booleanPreferencesKey("source_lossless_only_on_lossless_outputs")
-        val SOURCE_SUBSTITUTE_YOUTUBE = booleanPreferencesKey("source_substitute_youtube")
-        val SOURCE_DOWNLOAD_QUALITY = stringPreferencesKey("source_download_quality")
-        val SOURCE_CACHE_LIMIT_MB = intPreferencesKey("source_cache_limit_mb")
-        val SOURCE_UPGRADE_WHILE_PLAYING = booleanPreferencesKey("source_upgrade_while_playing")
-
-        // Library & Sorting
-        val LIBRARY_FOLDERS = stringPreferencesKey("library_folders")
-        val EXCLUDED_FOLDERS = stringPreferencesKey("excluded_folders")
-        val SAF_TREE_URIS = stringPreferencesKey("saf_tree_uris")
-        val INCLUDE_SYSTEM_AND_MESSAGING_AUDIO = booleanPreferencesKey("include_system_and_messaging_audio")
-        val SONG_SORT_STRATEGY = intPreferencesKey("song_sort_strategy_index")
-        val ALBUM_SORT_OPTION = intPreferencesKey("album_sort_option_index")
-        val ARTIST_SORT_OPTION = intPreferencesKey("artist_sort_option_index")
-        val GENRE_SORT_OPTION = intPreferencesKey("genre_sort_option_index")
-        val COLLECTION_SORT_OPTION = intPreferencesKey("collection_sort_option_index")
-
-        // Misc, Language, Account, Onboarding
-        val LANGUAGE = stringPreferencesKey("language")
-        val USER_NAME = stringPreferencesKey("user_name")
-        val USER_PHOTO_PATH = stringPreferencesKey("user_photo_path")
-        val SHOW_HEADER_PROFILE_PHOTO = booleanPreferencesKey("show_header_profile_photo")
-        val SELECTED_AVATAR_ASSET = stringPreferencesKey("selected_avatar_asset")
-        val AVATAR_DYNAMIC_COLOR = booleanPreferencesKey("avatar_dynamic_color")
-        val WELCOME_COMPLETED = booleanPreferencesKey("welcome_completed")
-        val TASTE_SETUP_COMPLETED = booleanPreferencesKey("taste_setup_completed")
-        val FIRST_SCAN_COMPLETED = booleanPreferencesKey("first_scan_completed")
-    }
-
     val settings: Flow<AppSettingsState> = context.settingsDataStore.data.map { prefs ->
         mapPrefsToState(prefs)
-    }
-
-    private fun mapPrefsToState(prefs: Preferences): AppSettingsState {
-        val songSortOption = SongSortOption.entries.getOrElse(prefs[Keys.SONG_SORT] ?: 0) { SongSortOption.TitleAZ }
-        val songSortStrategy = prefs[Keys.SONG_SORT_STRATEGY]?.let { LibrarySortOption.fromIndex(it) }
-            ?: LibrarySortOption.fromSongSortOption(songSortOption)
-
-        return AppSettingsState(
-            darkTheme = prefs[Keys.DARK_THEME] ?: AppDefaults.DARK_THEME,
-            enableDynamicTheming = prefs[Keys.DYNAMIC_THEMING] ?: AppDefaults.ENABLE_DYNAMIC_THEMING,
-            dynamicAccentColor = prefs[Keys.DYNAMIC_ACCENT] ?: false,
-            saveDynamicColor = prefs[Keys.SAVE_DYNAMIC_COLOR] ?: AppDefaults.SAVE_DYNAMIC_COLOR,
-            accentColor = prefs[Keys.ACCENT_COLOR] ?: AppDefaults.ACCENT_COLOR,
-            accentVibrancy = prefs[Keys.ACCENT_VIBRANCY] ?: AppDefaults.DEFAULT_ACCENT_VIBRANCY,
-            customFontFamily = prefs[Keys.FONT_FAMILY] ?: AppDefaults.CUSTOM_FONT_FAMILY,
-            playerStyle = PlayerStyle.fromId(prefs[Keys.PLAYER_STYLE] ?: AppDefaults.PLAYER_STYLE),
-            lyricsStyle = LyricsStyle.fromId(prefs[Keys.LYRICS_STYLE] ?: AppDefaults.LYRICS_STYLE),
-            enablePlayerGradient = prefs[Keys.PLAYER_GRADIENT] ?: AppDefaults.ENABLE_PLAYER_GRADIENT,
-            animatePlayerGradient = prefs[Keys.ANIMATE_PLAYER_GRADIENT] ?: AppDefaults.ANIMATE_PLAYER_GRADIENT,
-            playerLyricLine = prefs[Keys.PLAYER_LYRIC_LINE] ?: AppDefaults.PLAYER_LYRIC_LINE,
-            showQualityBadge = prefs[Keys.SHOW_QUALITY_BADGE] ?: true,
-            showAlbumNextToArtist = prefs[Keys.SHOW_ALBUM_ARTIST] ?: true,
-            shuffle = prefs[Keys.SHUFFLE] ?: AppDefaults.SHUFFLE,
-            repeatMode = RepeatMode.fromInt(prefs[Keys.REPEAT_MODE] ?: 0),
-            volume = prefs[Keys.VOLUME] ?: AppDefaults.VOLUME,
-            lastPlayedSongId = prefs[Keys.LAST_SONG_ID],
-            lastPositionMs = prefs[Keys.LAST_POSITION_MS] ?: 0L,
-            stopOnTaskRemoved = prefs[Keys.STOP_ON_TASK_REMOVED] ?: AppDefaults.STOP_ON_TASK_REMOVED,
-            persistQueue = prefs[Keys.PERSIST_QUEUE] ?: AppDefaults.PERSIST_QUEUE,
-            keepSongProgress = prefs[Keys.KEEP_SONG_PROGRESS] ?: AppDefaults.KEEP_SONG_PROGRESS,
-            resumeOnBluetoothConnect = prefs[Keys.RESUME_BT] ?: AppDefaults.RESUME_ON_BLUETOOTH_CONNECT,
-            resumeOnStart = prefs[Keys.RESUME_ON_START] ?: AppDefaults.RESUME_ON_START,
-            disableHaptics = prefs[Keys.DISABLE_HAPTICS] ?: false,
-            hapticStrength = (prefs[Keys.HAPTIC_STRENGTH] ?: 0).coerceIn(0, 2),
-            equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: false,
-            enableInternet = prefs[Keys.ENABLE_INTERNET] ?: AppDefaults.ENABLE_INTERNET,
-            songSortOption = songSortOption,
-            sortAscending = prefs[Keys.SORT_ASC] ?: true,
-            keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: true,
-
-            keepBackgroundGradient = prefs[Keys.KEEP_BACKGROUND_GRADIENT] ?: AppDefaults.KEEP_BACKGROUND_GRADIENT,
-            animateBackgroundGradient = prefs[Keys.ANIMATE_BACKGROUND_GRADIENT] ?: AppDefaults.ANIMATE_BACKGROUND_GRADIENT,
-            appBlurStylePref = prefs[Keys.APP_BLUR_STYLE],
-            playerBlurStylePref = prefs[Keys.PLAYER_BLUR_STYLE],
-            disableBlur = prefs[Keys.DISABLE_BLUR] ?: AppDefaults.DISABLE_BLUR,
-            alwaysBlurSheets = prefs[Keys.ALWAYS_BLUR_SHEETS] ?: AppDefaults.ALWAYS_BLUR_SHEETS,
-            sheetBlurIntensity = prefs[Keys.SHEET_BLUR_INTENSITY] ?: AppDefaults.SHEET_BLUR_INTENSITY,
-            pageHeaderBlur = prefs[Keys.PAGE_HEADER_BLUR] ?: AppDefaults.PAGE_HEADER_BLUR,
-            headerBlurIntensity = prefs[Keys.HEADER_BLUR_INTENSITY] ?: AppDefaults.HEADER_BLUR_INTENSITY,
-            statusBarBlur = prefs[Keys.STATUS_BAR_BLUR] ?: AppDefaults.STATUS_BAR_BLUR,
-            statusBarBlurIntensity = prefs[Keys.STATUS_BAR_BLUR_INTENSITY] ?: AppDefaults.STATUS_BAR_BLUR_INTENSITY,
-            homeDarkness = prefs[Keys.HOME_DARKNESS] ?: AppDefaults.HOME_DARKNESS,
-            songsDarkness = prefs[Keys.SONGS_DARKNESS] ?: AppDefaults.SONGS_DARKNESS,
-            libraryDarkness = prefs[Keys.LIBRARY_DARKNESS] ?: AppDefaults.LIBRARY_DARKNESS,
-            musicDarkness = prefs[Keys.MUSIC_DARKNESS] ?: AppDefaults.MUSIC_DARKNESS,
-            lyricsDarkness = prefs[Keys.LYRICS_DARKNESS] ?: AppDefaults.LYRICS_DARKNESS,
-            playerBlurIntensity = prefs[Keys.PLAYER_BLUR_INTENSITY] ?: AppDefaults.PLAYER_BLUR_INTENSITY,
-            lyricsBlurIntensity = prefs[Keys.LYRICS_BLUR_INTENSITY] ?: AppDefaults.LYRICS_BLUR_INTENSITY,
-            customBackgroundImagePath = prefs[Keys.CUSTOM_BG_IMAGE_PATH],
-            bgBrightness = prefs[Keys.BG_BRIGHTNESS] ?: AppDefaults.BG_BRIGHTNESS,
-            bgOpacity = prefs[Keys.BG_OPACITY] ?: AppDefaults.BG_OPACITY,
-
-            musicBarStyle = MusicBarStyle.fromId(prefs[Keys.MUSIC_BAR_STYLE]),
-            blurMusicBar = prefs[Keys.BLUR_MUSIC_BAR] ?: AppDefaults.BLUR_MUSIC_BAR,
-            musicBarBlurIntensity = prefs[Keys.MUSIC_BAR_BLUR_INTENSITY] ?: AppDefaults.MUSIC_BAR_BLUR_INTENSITY,
-            frostedMusicBar = prefs[Keys.FROSTED_MUSIC_BAR] ?: AppDefaults.FROSTED_MUSIC_BAR,
-            pillMusicBar = prefs[Keys.PILL_MUSIC_BAR] ?: AppDefaults.PILL_MUSIC_BAR,
-            navbarStyle = NavbarStyle.fromId(prefs[Keys.NAVBAR_STYLE]),
-            blurNavbar = prefs[Keys.BLUR_NAVBAR] ?: AppDefaults.BLUR_NAVBAR,
-            navbarBlurIntensity = prefs[Keys.NAVBAR_BLUR_INTENSITY] ?: AppDefaults.NAVBAR_BLUR_INTENSITY,
-            classicNavbar = prefs[Keys.CLASSIC_NAVBAR] ?: AppDefaults.CLASSIC_NAVBAR,
-
-            forceHighRefreshRate = prefs[Keys.FORCE_HIGH_REFRESH_RATE] ?: AppDefaults.FORCE_HIGH_REFRESH_RATE,
-            artistGroupByAlbum = prefs[Keys.ARTIST_GROUP_BY_ALBUM] ?: AppDefaults.ARTIST_GROUP_BY_ALBUM,
-            showAlbumInQuickPicks = prefs[Keys.SHOW_ALBUM_IN_QUICK_PICKS] ?: AppDefaults.SHOW_ALBUM_IN_QUICK_PICKS,
-            showCachedSongs = prefs[Keys.SHOW_CACHED_SONGS] ?: AppDefaults.SHOW_CACHED_SONGS,
-            showHomeArtists = prefs[Keys.SHOW_HOME_ARTISTS] ?: AppDefaults.SHOW_HOME_ARTISTS,
-            showHomeAlbums = prefs[Keys.SHOW_HOME_ALBUMS] ?: AppDefaults.SHOW_HOME_ALBUMS,
-            showHomeGenres = prefs[Keys.SHOW_HOME_GENRES] ?: AppDefaults.SHOW_HOME_GENRES,
-            showHomeRecent = prefs[Keys.SHOW_HOME_RECENT] ?: AppDefaults.SHOW_HOME_RECENT,
-            showHomePlaylists = prefs[Keys.SHOW_HOME_PLAYLISTS] ?: AppDefaults.SHOW_HOME_PLAYLISTS,
-            homeSectionOrder = decodeStringList(prefs[Keys.HOME_SECTION_ORDER], AppDefaults.defaultHomeSectionOrder),
-            libraryPins = decodeStringList(prefs[Keys.LIBRARY_PINS], emptyList()),
-
-            uiScale = prefs[Keys.UI_SCALE] ?: AppDefaults.UI_SCALE,
-            letterSpacingPercent = prefs[Keys.LETTER_SPACING_PERCENT] ?: AppDefaults.LETTER_SPACING_PERCENT,
-            useNewFont = prefs[Keys.USE_NEW_FONT] ?: AppDefaults.USE_NEW_FONT,
-            customFontWeightDelta = prefs[Keys.CUSTOM_FONT_WEIGHT_DELTA] ?: AppDefaults.CUSTOM_FONT_WEIGHT_DELTA,
-            useNewFontLyrics = prefs[Keys.USE_NEW_FONT_LYRICS] ?: AppDefaults.USE_NEW_FONT_LYRICS,
-            customFontFamilyLyrics = prefs[Keys.CUSTOM_FONT_FAMILY_LYRICS],
-            lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: AppDefaults.LYRICS_FONT_SCALE,
-            lyricsWeightOverride = prefs[Keys.LYRICS_WEIGHT_OVERRIDE] ?: AppDefaults.LYRICS_WEIGHT_OVERRIDE,
-            lyricsItalic = prefs[Keys.LYRICS_ITALIC] ?: AppDefaults.LYRICS_ITALIC,
-            lyricsLineSpacing = prefs[Keys.LYRICS_LINE_SPACING] ?: AppDefaults.LYRICS_LINE_SPACING,
-            lyricsTextCase = LyricsTextCase.fromId(prefs[Keys.LYRICS_TEXT_CASE]),
-            lyricsAlignment = LyricsAlignment.fromId(prefs[Keys.LYRICS_ALIGNMENT]),
-            customFontWeightLyricsDelta = prefs[Keys.CUSTOM_FONT_WEIGHT_LYRICS_DELTA] ?: AppDefaults.CUSTOM_FONT_WEIGHT_LYRICS_DELTA,
-            activeLyricsFontWeightDelta = prefs[Keys.ACTIVE_LYRICS_FONT_WEIGHT_DELTA] ?: AppDefaults.ACTIVE_LYRICS_FONT_WEIGHT_DELTA,
-
-            immersiveBackground = prefs[Keys.IMMERSIVE_BACKGROUND] ?: AppDefaults.ANIMATED_ARTWORK_IMMERSIVE_BACKGROUND,
-            playerDynamicBackground = prefs[Keys.PLAYER_DYNAMIC_BACKGROUND] ?: AppDefaults.PLAYER_DYNAMIC_BACKGROUND,
-            playerStyleBlur = prefs[Keys.PLAYER_STYLE_BLUR] ?: AppDefaults.PLAYER_STYLE_BLUR,
-            playerStyleAccent = prefs[Keys.PLAYER_STYLE_ACCENT] ?: AppDefaults.PLAYER_STYLE_ACCENT,
-            cardBlackBackground = prefs[Keys.CARD_BLACK_BACKGROUND] ?: AppDefaults.CARD_BLACK_BACKGROUND,
-            cardAccentBackground = prefs[Keys.CARD_ACCENT_BACKGROUND] ?: AppDefaults.CARD_ACCENT_BACKGROUND,
-            cardAccentColors = prefs[Keys.CARD_ACCENT_COLORS] ?: AppDefaults.CARD_ACCENT_COLORS,
-            fullAccentColors = prefs[Keys.FULL_ACCENT_COLORS] ?: AppDefaults.FULL_ACCENT_COLORS,
-            m3StyledIcons = prefs[Keys.M3_STYLED_ICONS] ?: AppDefaults.M3_STYLED_ICONS,
-            enableSlideGesture = prefs[Keys.ENABLE_SLIDE_GESTURE] ?: AppDefaults.ENABLE_SLIDE_GESTURE,
-            playerLyricLineTransition = LyricLineTransition.fromId(prefs[Keys.PLAYER_LYRIC_LINE_TRANSITION]),
-            playerArtScale = prefs[Keys.PLAYER_ART_SCALE] ?: AppDefaults.PLAYER_ART_SCALE,
-            likeCelebrationAnimation = prefs[Keys.LIKE_CELEBRATION_ANIMATION] ?: AppDefaults.LIKE_CELEBRATION_ANIMATION,
-            showRemainingTime = prefs[Keys.SHOW_REMAINING_TIME] ?: AppDefaults.SHOW_REMAINING_TIME,
-            segmentedUtilityButtons = prefs[Keys.SEGMENTED_UTILITY_BUTTONS] ?: AppDefaults.SEGMENTED_UTILITY_BUTTONS,
-            disableAnimatedDuration = prefs[Keys.DISABLE_ANIMATED_DURATION] ?: AppDefaults.DISABLE_ANIMATED_DURATION,
-
-            qualityBadgeLook = prefs[Keys.QUALITY_BADGE_LOOK] ?: AppDefaults.QUALITY_BADGE_LOOK,
-            qualityBadgeIcon = prefs[Keys.QUALITY_BADGE_ICON] ?: AppDefaults.QUALITY_BADGE_ICON,
-            qualityBadgeColors = prefs[Keys.QUALITY_BADGE_COLORS] ?: AppDefaults.QUALITY_BADGE_COLORS,
-            qualityBadgeSeparator = prefs[Keys.QUALITY_BADGE_SEPARATOR] ?: AppDefaults.QUALITY_BADGE_SEPARATOR,
-            qualityBadgeShape = prefs[Keys.QUALITY_BADGE_SHAPE] ?: AppDefaults.QUALITY_BADGE_SHAPE,
-            qualityBadgeLayout = prefs[Keys.QUALITY_BADGE_LAYOUT] ?: AppDefaults.QUALITY_BADGE_LAYOUT,
-            qualityBadgeFields = prefs[Keys.QUALITY_BADGE_FIELDS] ?: AppDefaults.QUALITY_BADGE_FIELDS,
-
-            disableSquiggle = prefs[Keys.DISABLE_SQUIGGLE] ?: AppDefaults.DISABLE_SQUIGGLE,
-            progressBarThickness = prefs[Keys.PROGRESS_BAR_THICKNESS] ?: AppDefaults.PROGRESS_BAR_THICKNESS,
-            progressWaveHeight = prefs[Keys.PROGRESS_WAVE_HEIGHT] ?: AppDefaults.PROGRESS_WAVE_HEIGHT,
-            progressWaveLength = prefs[Keys.PROGRESS_WAVE_LENGTH] ?: AppDefaults.PROGRESS_WAVE_LENGTH,
-            progressWaveSpeed = prefs[Keys.PROGRESS_WAVE_SPEED] ?: AppDefaults.PROGRESS_WAVE_SPEED,
-            progressThumbStyle = prefs[Keys.PROGRESS_THUMB_STYLE] ?: AppDefaults.PROGRESS_THUMB_STYLE,
-            progressThumbWidth = prefs[Keys.PROGRESS_THUMB_WIDTH] ?: AppDefaults.PROGRESS_THUMB_WIDTH,
-            progressThumbHeight = prefs[Keys.PROGRESS_THUMB_HEIGHT] ?: AppDefaults.PROGRESS_THUMB_HEIGHT,
-            progressThumbGap = prefs[Keys.PROGRESS_THUMB_GAP] ?: AppDefaults.PROGRESS_THUMB_GAP,
-            progressInactiveOpacity = prefs[Keys.PROGRESS_INACTIVE_OPACITY] ?: AppDefaults.PROGRESS_INACTIVE_OPACITY,
-            progressWaveFromStart = prefs[Keys.PROGRESS_WAVE_FROM_START] ?: AppDefaults.PROGRESS_WAVE_FROM_START,
-            progressFreezeWhenPaused = prefs[Keys.PROGRESS_FREEZE_WHEN_PAUSED] ?: AppDefaults.PROGRESS_FREEZE_WHEN_PAUSED,
-            progressGrowThumbOnDrag = prefs[Keys.PROGRESS_GROW_THUMB_ON_DRAG] ?: AppDefaults.PROGRESS_GROW_THUMB_ON_DRAG,
-
-            artworkVisualizerType = prefs[Keys.ARTWORK_VISUALIZER_TYPE] ?: AppDefaults.ARTWORK_VISUALIZER_TYPE,
-            artworkVisualizerIntensity = prefs[Keys.ARTWORK_VISUALIZER_INTENSITY] ?: AppDefaults.ARTWORK_VISUALIZER_INTENSITY,
-            artworkVisualizerColors = prefs[Keys.ARTWORK_VISUALIZER_COLORS] ?: AppDefaults.ARTWORK_VISUALIZER_COLORS,
-            artworkVisualizerSyncMs = prefs[Keys.ARTWORK_VISUALIZER_SYNC_MS] ?: AppDefaults.ARTWORK_VISUALIZER_SYNC_MS,
-
-            animatedArtworkMode = AnimatedArtworkMode.fromId(prefs[Keys.ANIMATED_ARTWORK_MODE]),
-            animatedArtworkSource = AnimatedArtworkSource.fromId(prefs[Keys.ANIMATED_ARTWORK_SOURCE]),
-            animateAlbumCover = prefs[Keys.ANIMATE_ALBUM_COVER] ?: AppDefaults.ANIMATED_ARTWORK_ANIMATE_ALBUM_COVER,
-            animateAlbumCoverByStyleJson = prefs[Keys.ANIMATE_ALBUM_COVER_BY_STYLE] ?: "{}",
-            ambientGlow = prefs[Keys.AMBIENT_GLOW] ?: AppDefaults.ANIMATED_ARTWORK_AMBIENT_GLOW,
-            animatedArtworkCacheLimitMb = prefs[Keys.ANIMATED_ARTWORK_CACHE_LIMIT_MB] ?: AppDefaults.ANIMATED_ARTWORK_CACHE_LIMIT_MB,
-
-            lyricsSyncStyle = LyricsSyncStyle.fromId(prefs[Keys.LYRICS_SYNC_STYLE] ?: AppDefaults.LYRICS_SYNC_STYLE),
-            dynamicLyrics = prefs[Keys.DYNAMIC_LYRICS] ?: AppDefaults.DYNAMIC_LYRICS,
-            dynamicColorActiveLyrics = prefs[Keys.DYNAMIC_COLOR_ACTIVE_LYRICS] ?: AppDefaults.DYNAMIC_COLOR_ACTIVE_LYRICS,
-            activeLyricsIntensity = prefs[Keys.ACTIVE_LYRICS_INTENSITY] ?: AppDefaults.ACTIVE_LYRICS_INTENSITY,
-            inactiveLyricsOpacity = prefs[Keys.INACTIVE_LYRICS_OPACITY] ?: AppDefaults.DEFAULT_INACTIVE_LYRICS_OPACITY,
-            lyricsNoLineGrouping = prefs[Keys.LYRICS_NO_LINE_GROUPING] ?: AppDefaults.LYRICS_NO_LINE_GROUPING,
-            showLyricsTranslation = prefs[Keys.SHOW_LYRICS_TRANSLATION] ?: AppDefaults.SHOW_LYRICS_TRANSLATION,
-            showLyricsRomanization = prefs[Keys.SHOW_LYRICS_ROMANIZATION] ?: AppDefaults.SHOW_LYRICS_ROMANIZATION,
-            lyricsOwnBackground = prefs[Keys.LYRICS_OWN_BACKGROUND] ?: AppDefaults.LYRICS_OWN_BACKGROUND,
-            enableLyricsGradient = prefs[Keys.ENABLE_LYRICS_GRADIENT] ?: AppDefaults.ENABLE_LYRICS_GRADIENT,
-            ambientColorBackground = prefs[Keys.AMBIENT_COLOR_BACKGROUND] ?: AppDefaults.AMBIENT_COLOR_BACKGROUND,
-            blurredArtworkForLyrics = prefs[Keys.BLURRED_ARTWORK_FOR_LYRICS] ?: AppDefaults.BLURRED_ARTWORK_FOR_LYRICS,
-            lyricsProvider = prefs[Keys.LYRICS_PROVIDER] ?: AppDefaults.DEFAULT_LYRICS_PROVIDER,
-            lyricsProviderOrder = decodeStringList(prefs[Keys.LYRICS_PROVIDER_ORDER], AppDefaults.defaultLyricsProviderOrder),
-            lyricsProvidersOff = decodeStringList(prefs[Keys.LYRICS_PROVIDERS_OFF], emptyList()),
-            autoLyricsFallback = prefs[Keys.AUTO_LYRICS_FALLBACK] ?: AppDefaults.AUTO_LYRICS_FALLBACK,
-            lyricsOffsetMs = prefs[Keys.LYRICS_OFFSET_MS] ?: AppDefaults.DEFAULT_LYRICS_OFFSET_MS,
-            lyricsGestureTutorialSeen = prefs[Keys.LYRICS_GESTURE_TUTORIAL_SEEN] ?: AppDefaults.LYRICS_GESTURE_TUTORIAL_SEEN,
-
-            lastQueueSongIds = decodeLongList(prefs[Keys.LAST_QUEUE_SONG_IDS]),
-            lastQueueIndex = prefs[Keys.LAST_QUEUE_INDEX] ?: -1,
-            audioFocus = prefs[Keys.AUDIO_FOCUS] ?: AppDefaults.AUDIO_FOCUS,
-            audioFocusRequestOnPlay = prefs[Keys.AUDIO_FOCUS_REQUEST_ON_PLAY] ?: AppDefaults.AUDIO_FOCUS_REQUEST_ON_PLAY,
-            audioFocusReleaseOnPause = prefs[Keys.AUDIO_FOCUS_RELEASE_ON_PAUSE] ?: AppDefaults.AUDIO_FOCUS_RELEASE_ON_PAUSE,
-            audioFocusStopOnOtherSession = prefs[Keys.AUDIO_FOCUS_STOP_ON_OTHER_SESSION] ?: AppDefaults.AUDIO_FOCUS_STOP_ON_OTHER_SESSION,
-            audioFocusRestartOnGain = prefs[Keys.AUDIO_FOCUS_RESTART_ON_GAIN] ?: AppDefaults.AUDIO_FOCUS_RESTART_ON_GAIN,
-            resumeAfterCall = prefs[Keys.RESUME_AFTER_CALL] ?: AppDefaults.RESUME_AFTER_CALL,
-            pauseOnDuck = prefs[Keys.PAUSE_ON_DUCK] ?: AppDefaults.PAUSE_ON_DUCK,
-            permanentAudioFocusChange = prefs[Keys.PERMANENT_AUDIO_FOCUS_CHANGE] ?: AppDefaults.PERMANENT_AUDIO_FOCUS_CHANGE,
-            searchPlaysOnlySong = prefs[Keys.SEARCH_PLAYS_ONLY_SONG] ?: AppDefaults.SEARCH_PLAYS_ONLY_SONG,
-            fadePlayPauseStop = prefs[Keys.FADE_PLAY_PAUSE_STOP] ?: AppDefaults.FADE_PLAY_PAUSE_STOP,
-            playPauseStopFadeMs = prefs[Keys.PLAY_PAUSE_STOP_FADE_MS] ?: AppDefaults.PLAY_PAUSE_STOP_FADE_MS,
-            crossfadeEnabled = prefs[Keys.CROSSFADE_ENABLED] ?: AppDefaults.CROSSFADE_ENABLED,
-            crossmixDurationSeconds = prefs[Keys.CROSSMIX_DURATION_SECONDS] ?: AppDefaults.CROSSMIX_DURATION_SECONDS,
-            crossmixSmartTransitions = prefs[Keys.CROSSMIX_SMART_TRANSITIONS] ?: AppDefaults.CROSSMIX_SMART_TRANSITIONS,
-            crossmixBeatMixing = prefs[Keys.CROSSMIX_BEAT_MIXING] ?: AppDefaults.CROSSMIX_BEAT_MIXING,
-            equalizerGlobalMode = prefs[Keys.EQUALIZER_GLOBAL_MODE] ?: AppDefaults.EQUALIZER_GLOBAL_MODE,
-            firstTimeEqualizer = prefs[Keys.FIRST_TIME_EQUALIZER] ?: AppDefaults.FIRST_TIME_EQUALIZER,
-            globalEqualizerGains = decodeDoubleList(prefs[Keys.GLOBAL_EQUALIZER_GAINS], AppDefaults.createDefaultEqualizerGains()),
-            exclusiveHardwareMode = prefs[Keys.EXCLUSIVE_HARDWARE_MODE] ?: AppDefaults.EXCLUSIVE_HARDWARE_MODE,
-            enableAudioCache = prefs[Keys.ENABLE_AUDIO_CACHE] ?: AppDefaults.ENABLE_AUDIO_CACHE,
-            audioCacheSizeMb = prefs[Keys.AUDIO_CACHE_SIZE_MB] ?: AppDefaults.AUDIO_CACHE_SIZE_MB,
-            audioCacheSecs = prefs[Keys.AUDIO_CACHE_SECS] ?: AppDefaults.AUDIO_CACHE_SECS,
-            audioBackCacheSizeMb = prefs[Keys.AUDIO_BACK_CACHE_SIZE_MB] ?: AppDefaults.AUDIO_BACK_CACHE_SIZE_MB,
-
-            downloadArtwork = prefs[Keys.DOWNLOAD_ARTWORK] ?: AppDefaults.DOWNLOAD_ARTWORK,
-            onlineEnabled = prefs[Keys.ONLINE_ENABLED] ?: AppDefaults.ONLINE_ENABLED,
-            onlineDisclaimerAccepted = prefs[Keys.ONLINE_DISCLAIMER_ACCEPTED] ?: AppDefaults.ONLINE_DISCLAIMER_ACCEPTED,
-            onlineQualityWifi = OnlineQuality.fromId(prefs[Keys.ONLINE_QUALITY_WIFI] ?: AppDefaults.ONLINE_QUALITY_WIFI),
-            onlineQualityMobile = OnlineQuality.fromId(prefs[Keys.ONLINE_QUALITY_MOBILE] ?: AppDefaults.ONLINE_QUALITY_MOBILE),
-            onlineCachePlayed = prefs[Keys.ONLINE_CACHE_PLAYED] ?: AppDefaults.ONLINE_CACHE_PLAYED,
-            onlineCachePlayedOnMobile = prefs[Keys.ONLINE_CACHE_PLAYED_ON_MOBILE] ?: AppDefaults.ONLINE_CACHE_PLAYED_ON_MOBILE,
-            onlinePreload = prefs[Keys.ONLINE_PRELOAD] ?: AppDefaults.ONLINE_PRELOAD,
-            onlinePreloadOnMobile = prefs[Keys.ONLINE_PRELOAD_ON_MOBILE] ?: AppDefaults.ONLINE_PRELOAD_ON_MOBILE,
-            onlineCacheLimitMb = prefs[Keys.ONLINE_CACHE_LIMIT_MB] ?: AppDefaults.ONLINE_CACHE_LIMIT_MB,
-            onlinePreferLocal = prefs[Keys.ONLINE_PREFER_LOCAL] ?: AppDefaults.ONLINE_PREFER_LOCAL,
-            onlineDownloadDir = prefs[Keys.ONLINE_DOWNLOAD_DIR],
-            onlineDownloadQuality = OnlineQuality.fromId(prefs[Keys.ONLINE_DOWNLOAD_QUALITY] ?: AppDefaults.ONLINE_DOWNLOAD_QUALITY),
-            contentRegion = prefs[Keys.CONTENT_REGION],
-            contentLanguage = prefs[Keys.CONTENT_LANGUAGE],
-            useAccount = prefs[Keys.USE_ACCOUNT] ?: AppDefaults.ONLINE_USE_ACCOUNT,
-            sendHistoryToYouTube = prefs[Keys.SEND_HISTORY_TO_YOUTUBE] ?: AppDefaults.ONLINE_SEND_HISTORY_TO_YOUTUBE,
-            sendDislikesToYouTube = prefs[Keys.SEND_DISLIKES_TO_YOUTUBE] ?: AppDefaults.ONLINE_SEND_DISLIKES_TO_YOUTUBE,
-            privateSessionUntilMs = prefs[Keys.PRIVATE_SESSION_UNTIL_MS],
-
-            sourceQualityWifi = SourceQuality.fromId(prefs[Keys.SOURCE_QUALITY_WIFI] ?: AppDefaults.SOURCE_QUALITY_WIFI),
-            sourceQualityMobile = SourceQuality.fromId(prefs[Keys.SOURCE_QUALITY_MOBILE] ?: AppDefaults.SOURCE_QUALITY_MOBILE),
-            losslessOnlyOnLosslessOutputs = prefs[Keys.SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS] ?: AppDefaults.SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS,
-            substituteYoutube = prefs[Keys.SOURCE_SUBSTITUTE_YOUTUBE] ?: AppDefaults.SOURCE_SUBSTITUTE_YOUTUBE,
-            sourceDownloadQuality = SourceQuality.fromId(prefs[Keys.SOURCE_DOWNLOAD_QUALITY] ?: AppDefaults.SOURCE_DOWNLOAD_QUALITY),
-            sourceCacheLimitMb = prefs[Keys.SOURCE_CACHE_LIMIT_MB] ?: AppDefaults.SOURCE_CACHE_LIMIT_MB,
-            upgradeWhilePlaying = prefs[Keys.SOURCE_UPGRADE_WHILE_PLAYING] ?: AppDefaults.SOURCE_UPGRADE_WHILE_PLAYING,
-
-            libraryFolders = decodeStringList(prefs[Keys.LIBRARY_FOLDERS], emptyList()),
-            excludedFolders = decodeStringList(prefs[Keys.EXCLUDED_FOLDERS], emptyList()),
-            safTreeUris = decodeStringList(prefs[Keys.SAF_TREE_URIS], emptyList()),
-            includeSystemAndMessagingAudio = prefs[Keys.INCLUDE_SYSTEM_AND_MESSAGING_AUDIO] ?: AppDefaults.INCLUDE_SYSTEM_AND_MESSAGING_AUDIO,
-            songSortStrategy = songSortStrategy,
-            albumSortOption = AlbumSortOption.fromIndex(prefs[Keys.ALBUM_SORT_OPTION] ?: AppDefaults.DEFAULT_ALBUM_SORT_OPTION_INDEX),
-            artistSortOption = ArtistSortOption.fromIndex(prefs[Keys.ARTIST_SORT_OPTION] ?: AppDefaults.DEFAULT_ARTIST_SORT_OPTION_INDEX),
-            genreSortOption = GenreSortOption.fromIndex(prefs[Keys.GENRE_SORT_OPTION] ?: AppDefaults.DEFAULT_GENRE_SORT_OPTION_INDEX),
-            collectionSortOption = CollectionSortOption.fromIndex(prefs[Keys.COLLECTION_SORT_OPTION] ?: AppDefaults.DEFAULT_COLLECTION_SORT_OPTION_INDEX),
-
-            language = prefs[Keys.LANGUAGE] ?: AppDefaults.LANGUAGE,
-            userName = prefs[Keys.USER_NAME] ?: "",
-            userPhotoPath = prefs[Keys.USER_PHOTO_PATH],
-            showHeaderProfilePhoto = prefs[Keys.SHOW_HEADER_PROFILE_PHOTO] ?: AppDefaults.SHOW_HEADER_PROFILE_PHOTO,
-            selectedAvatarAsset = prefs[Keys.SELECTED_AVATAR_ASSET] ?: AppDefaults.SELECTED_AVATAR_ASSET,
-            avatarDynamicColor = prefs[Keys.AVATAR_DYNAMIC_COLOR] ?: AppDefaults.AVATAR_DYNAMIC_COLOR,
-            welcomeCompleted = prefs[Keys.WELCOME_COMPLETED] ?: false,
-            tasteSetupCompleted = prefs[Keys.TASTE_SETUP_COMPLETED] ?: false,
-            firstScanCompleted = prefs[Keys.FIRST_SCAN_COMPLETED] ?: false,
-        )
     }
 
     // =========================================================================
@@ -1454,33 +991,572 @@ class SettingsRepository @Inject constructor(
         }
     }
 
-    private fun decodeStringList(raw: String?, fallback: List<String>): List<String> {
-        if (raw.isNullOrBlank()) return fallback
-        return runCatching {
-            json.parseToJsonElement(raw).jsonArray.map { it.jsonPrimitive.content }
-        }.getOrElse { fallback }
-    }
-
-    private fun decodeLongList(raw: String?): List<Long> {
-        if (raw.isNullOrBlank()) return emptyList()
-        return runCatching {
-            json.parseToJsonElement(raw).jsonArray.mapNotNull { it.jsonPrimitive.longOrNull }
-        }.getOrElse { emptyList() }
-    }
-
-    private fun decodeDoubleList(raw: String?, fallback: List<Double>): List<Double> {
-        if (raw.isNullOrBlank()) return fallback
-        return runCatching {
-            val decoded = json.parseToJsonElement(raw).jsonArray.mapNotNull { it.jsonPrimitive.doubleOrNull }
-            if (decoded.size >= 48) decoded else fallback
-        }.getOrElse { fallback }
-    }
-
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         context.settingsDataStore.edit(block)
     }
 
-    private companion object {
+    internal object Keys {
+        val DARK_THEME = booleanPreferencesKey("dark_theme")
+            val DYNAMIC_THEMING = booleanPreferencesKey("enable_dynamic_theming")
+            val DYNAMIC_ACCENT = booleanPreferencesKey("dynamic_accent_color")
+            val SAVE_DYNAMIC_COLOR = booleanPreferencesKey("save_dynamic_color")
+            val ACCENT_COLOR = intPreferencesKey("accent_color")
+            val ACCENT_VIBRANCY = floatPreferencesKey("accent_vibrancy")
+            val FONT_FAMILY = stringPreferencesKey("custom_font_family")
+            val PLAYER_STYLE = stringPreferencesKey("player_style")
+            val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
+            val PLAYER_GRADIENT = booleanPreferencesKey("enable_player_gradient")
+            val ANIMATE_PLAYER_GRADIENT = booleanPreferencesKey("animate_player_gradient")
+            val PLAYER_LYRIC_LINE = booleanPreferencesKey("player_lyric_line")
+            val SHOW_QUALITY_BADGE = booleanPreferencesKey("show_quality_badge")
+            val SHOW_ALBUM_ARTIST = booleanPreferencesKey("show_album_next_to_artist")
+            val SHUFFLE = booleanPreferencesKey("shuffle")
+            val REPEAT_MODE = intPreferencesKey("repeat_mode")
+            val VOLUME = floatPreferencesKey("volume")
+            val LAST_SONG_ID = longPreferencesKey("last_played_song_id")
+            val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
+            val STOP_ON_TASK_REMOVED = booleanPreferencesKey("stop_on_task_removed")
+            val PERSIST_QUEUE = booleanPreferencesKey("persist_queue")
+            val KEEP_SONG_PROGRESS = booleanPreferencesKey("keep_song_progress")
+            val RESUME_BT = booleanPreferencesKey("resume_on_bt_connect")
+            val RESUME_ON_START = booleanPreferencesKey("resume_on_start")
+            val DISABLE_HAPTICS = booleanPreferencesKey("disable_haptics")
+            val HAPTIC_STRENGTH = intPreferencesKey("haptic_strength")
+            val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
+            val ENABLE_INTERNET = booleanPreferencesKey("enable_internet")
+            val SONG_SORT = intPreferencesKey("song_sort_option")
+            val SORT_ASC = booleanPreferencesKey("sort_ascending")
+            val KEEP_SCREEN_AWAKE = booleanPreferencesKey("keep_screen_awake")
+
+            // Appearance / Blur / Darkness
+            val KEEP_BACKGROUND_GRADIENT = booleanPreferencesKey("keep_background_gradient")
+            val ANIMATE_BACKGROUND_GRADIENT = booleanPreferencesKey("animate_background_gradient")
+            val APP_BLUR_STYLE = stringPreferencesKey("app_blur_style")
+            val PLAYER_BLUR_STYLE = stringPreferencesKey("player_blur_style")
+            val DISABLE_BLUR = booleanPreferencesKey("disable_blur")
+            val ALWAYS_BLUR_SHEETS = booleanPreferencesKey("always_blur_sheets")
+            val SHEET_BLUR_INTENSITY = floatPreferencesKey("sheet_blur_intensity")
+            val PAGE_HEADER_BLUR = booleanPreferencesKey("page_header_blur")
+            val PAGE_HEADER_BLUR_PREF = booleanPreferencesKey("page_header_blur_pref")
+            val HEADER_BLUR_INTENSITY = floatPreferencesKey("header_blur_intensity")
+            val STATUS_BAR_BLUR = booleanPreferencesKey("status_bar_blur")
+            val STATUS_BAR_BLUR_INTENSITY = floatPreferencesKey("status_bar_blur_intensity")
+            val HOME_DARKNESS = floatPreferencesKey("home_darkness")
+            val SONGS_DARKNESS = floatPreferencesKey("songs_darkness")
+            val LIBRARY_DARKNESS = floatPreferencesKey("library_darkness")
+            val MUSIC_DARKNESS = floatPreferencesKey("music_darkness")
+            val LYRICS_DARKNESS = floatPreferencesKey("lyrics_darkness")
+            val DESKTOP_BACKGROUND_DARKNESS = floatPreferencesKey("desktop_background_darkness")
+            val PLAYER_BLUR_INTENSITY = floatPreferencesKey("player_blur_intensity")
+            val LYRICS_BLUR_INTENSITY = floatPreferencesKey("lyrics_blur_intensity")
+            val CUSTOM_BG_IMAGE_PATH = stringPreferencesKey("custom_bg_image_path")
+            val BG_BRIGHTNESS = floatPreferencesKey("bg_brightness")
+            val BG_OPACITY = floatPreferencesKey("bg_opacity")
+
+            // Music Bar & Navbar
+            val MUSIC_BAR_STYLE = stringPreferencesKey("music_bar_style")
+            val MUSIC_BAR_STYLE_PREF = stringPreferencesKey("music_bar_style_pref")
+            val BLUR_MUSIC_BAR = booleanPreferencesKey("blur_music_bar")
+            val MUSIC_BAR_BLUR_INTENSITY = floatPreferencesKey("music_bar_blur_intensity")
+            val FROSTED_MUSIC_BAR = booleanPreferencesKey("frosted_music_bar")
+            val FROSTED_MUSIC_BAR_PREF = booleanPreferencesKey("frosted_music_bar_pref")
+            val PILL_MUSIC_BAR = booleanPreferencesKey("pill_music_bar")
+            val PILL_MUSIC_BAR_PREF = booleanPreferencesKey("pill_music_bar_pref")
+            val NAVBAR_STYLE = stringPreferencesKey("navbar_style")
+            val NAVBAR_STYLE_PREF = stringPreferencesKey("navbar_style_pref")
+            val BLUR_NAVBAR = booleanPreferencesKey("blur_navbar")
+            val NAVBAR_BLUR_INTENSITY = floatPreferencesKey("navbar_blur_intensity")
+            val CLASSIC_NAVBAR = booleanPreferencesKey("classic_navbar")
+
+            // Display & Home Rows
+            val FORCE_HIGH_REFRESH_RATE = booleanPreferencesKey("force_high_refresh_rate")
+            val ARTIST_GROUP_BY_ALBUM = booleanPreferencesKey("artist_group_by_album")
+            val SHOW_ALBUM_IN_QUICK_PICKS = booleanPreferencesKey("show_album_in_quick_picks")
+            val SHOW_CACHED_SONGS = booleanPreferencesKey("show_cached_songs")
+            val SHOW_HOME_ARTISTS = booleanPreferencesKey("show_home_artists")
+            val SHOW_HOME_ALBUMS = booleanPreferencesKey("show_home_albums")
+            val SHOW_HOME_GENRES = booleanPreferencesKey("show_home_genres")
+            val SHOW_HOME_RECENT = booleanPreferencesKey("show_home_recent")
+            val SHOW_HOME_PLAYLISTS = booleanPreferencesKey("show_home_playlists")
+            val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
+            val LIBRARY_PINS = stringPreferencesKey("library_pins")
+
+            // Fonts
+            val UI_SCALE = floatPreferencesKey("ui_scale")
+            val DESKTOP_UI_SCALE = floatPreferencesKey("desktop_ui_scale")
+            val LETTER_SPACING_PERCENT = floatPreferencesKey("letter_spacing_percent")
+            val USE_NEW_FONT = booleanPreferencesKey("use_new_font")
+            val CUSTOM_FONT_WEIGHT = intPreferencesKey("custom_font_weight")
+            val CUSTOM_FONT_WEIGHT_DELTA = intPreferencesKey("custom_font_weight_delta")
+            val USE_NEW_FONT_LYRICS = booleanPreferencesKey("use_new_font_lyrics")
+            val CUSTOM_FONT_FAMILY_LYRICS = stringPreferencesKey("custom_font_family_lyrics")
+            val CUSTOM_FONT_WEIGHT_LYRICS = stringPreferencesKey("custom_font_weight_lyrics")
+            val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
+            val LYRICS_WEIGHT_OVERRIDE = intPreferencesKey("lyrics_weight_override")
+            val LYRICS_ITALIC = booleanPreferencesKey("lyrics_italic")
+            val LYRICS_LINE_SPACING = floatPreferencesKey("lyrics_line_spacing")
+            val LYRICS_TEXT_CASE = stringPreferencesKey("lyrics_text_case")
+            val LYRICS_ALIGNMENT = stringPreferencesKey("lyrics_alignment")
+            val CUSTOM_FONT_WEIGHT_LYRICS_DELTA = intPreferencesKey("custom_font_weight_lyrics_delta")
+            val ACTIVE_LYRICS_FONT_WEIGHT_DELTA = intPreferencesKey("active_lyrics_font_weight_delta")
+
+            // Now Playing
+            val IMMERSIVE_BACKGROUND = booleanPreferencesKey("immersive_background")
+            val PLAYER_DYNAMIC_BACKGROUND = booleanPreferencesKey("player_dynamic_background")
+            val PLAYER_STYLE_BLUR = booleanPreferencesKey("player_style_blur")
+            val PLAYER_STYLE_ACCENT = booleanPreferencesKey("player_style_accent")
+            val CARD_BLACK_BACKGROUND = booleanPreferencesKey("card_black_background")
+            val CARD_ACCENT_BACKGROUND = booleanPreferencesKey("card_accent_background")
+            val CARD_ACCENT_COLORS = booleanPreferencesKey("card_accent_colors")
+            val FULL_ACCENT_COLORS = booleanPreferencesKey("full_accent_colors")
+            val M3_STYLED_ICONS = booleanPreferencesKey("m3_styled_icons")
+            val ENABLE_SLIDE_GESTURE = booleanPreferencesKey("enable_slide_gesture")
+            val PLAYER_LYRIC_LINE_TRANSITION = stringPreferencesKey("player_lyric_line_transition")
+            val PLAYER_ART_SCALE = floatPreferencesKey("player_art_scale")
+            val LIKE_CELEBRATION_ANIMATION = booleanPreferencesKey("like_celebration_animation")
+            val SHOW_REMAINING_TIME = booleanPreferencesKey("show_remaining_time")
+            val SEGMENTED_UTILITY_BUTTONS = booleanPreferencesKey("segmented_utility_buttons")
+            val DISABLE_ANIMATED_DURATION = booleanPreferencesKey("disable_animated_duration")
+
+            // Quality Badge
+            val QUALITY_BADGE_LOOK = intPreferencesKey("quality_badge_look")
+            val QUALITY_BADGE_ICON = intPreferencesKey("quality_badge_icon")
+            val QUALITY_BADGE_COLORS = intPreferencesKey("quality_badge_colors")
+            val QUALITY_BADGE_SEPARATOR = intPreferencesKey("quality_badge_separator")
+            val QUALITY_BADGE_SHAPE = intPreferencesKey("quality_badge_shape")
+            val QUALITY_BADGE_LAYOUT = intPreferencesKey("quality_badge_layout")
+            val QUALITY_BADGE_FIELDS = intPreferencesKey("quality_badge_fields")
+
+            // Progress Bar Style
+            val DISABLE_SQUIGGLE = booleanPreferencesKey("disable_squiggle")
+            val PROGRESS_BAR_THICKNESS = floatPreferencesKey("progress_bar_thickness")
+            val PROGRESS_WAVE_HEIGHT = floatPreferencesKey("progress_wave_height")
+            val PROGRESS_WAVE_LENGTH = floatPreferencesKey("progress_wave_length")
+            val PROGRESS_WAVE_SPEED = floatPreferencesKey("progress_wave_speed")
+            val PROGRESS_THUMB_STYLE = intPreferencesKey("progress_thumb_style")
+            val PROGRESS_THUMB_WIDTH = floatPreferencesKey("progress_thumb_width")
+            val PROGRESS_THUMB_HEIGHT = floatPreferencesKey("progress_thumb_height")
+            val PROGRESS_THUMB_GAP = floatPreferencesKey("progress_thumb_gap")
+            val PROGRESS_INACTIVE_OPACITY = floatPreferencesKey("progress_inactive_opacity")
+            val PROGRESS_WAVE_FROM_START = booleanPreferencesKey("progress_wave_from_start")
+            val PROGRESS_FREEZE_WHEN_PAUSED = booleanPreferencesKey("progress_freeze_when_paused")
+            val PROGRESS_GROW_THUMB_ON_DRAG = booleanPreferencesKey("progress_grow_thumb_on_drag")
+
+            // Artwork Visualizer
+            val ARTWORK_VISUALIZER_TYPE = intPreferencesKey("artwork_visualizer_type")
+            val ARTWORK_VISUALIZER_INTENSITY = intPreferencesKey("artwork_visualizer_intensity")
+            val ARTWORK_VISUALIZER_COLORS = intPreferencesKey("artwork_visualizer_colors")
+            val ARTWORK_VISUALIZER_SYNC_MS = intPreferencesKey("artwork_visualizer_sync_ms")
+
+            // Animated Artworks
+            val ANIMATED_ARTWORK_MODE = stringPreferencesKey("animated_artwork_mode")
+            val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
+            val ANIMATE_ALBUM_COVER = booleanPreferencesKey("animate_album_cover")
+            val ANIMATE_ALBUM_COVER_BY_STYLE = stringPreferencesKey("animate_album_cover_by_style")
+            val AMBIENT_GLOW = booleanPreferencesKey("ambient_glow")
+            val ANIMATED_ARTWORK_CACHE_LIMIT_MB = intPreferencesKey("animated_artwork_cache_limit_mb")
+
+            // Lyrics
+            val LYRICS_SYNC_STYLE = stringPreferencesKey("lyrics_sync_style")
+            val DYNAMIC_LYRICS = booleanPreferencesKey("dynamic_lyrics")
+            val DYNAMIC_COLOR_ACTIVE_LYRICS = booleanPreferencesKey("dynamic_color_active_lyrics")
+            val ACTIVE_LYRICS_INTENSITY = floatPreferencesKey("active_lyrics_intensity")
+            val INACTIVE_LYRICS_OPACITY = floatPreferencesKey("inactive_lyrics_opacity")
+            val LYRICS_NO_LINE_GROUPING = booleanPreferencesKey("lyrics_no_line_grouping")
+            val SHOW_LYRICS_TRANSLATION = booleanPreferencesKey("show_lyrics_translation")
+            val SHOW_LYRICS_ROMANIZATION = booleanPreferencesKey("show_lyrics_romanization")
+            val LYRICS_OWN_BACKGROUND = booleanPreferencesKey("lyrics_own_background")
+            val ENABLE_LYRICS_GRADIENT = booleanPreferencesKey("enable_lyrics_gradient")
+            val AMBIENT_COLOR_BACKGROUND = booleanPreferencesKey("ambient_color_background")
+            val BLURRED_ARTWORK_FOR_LYRICS = booleanPreferencesKey("blurred_artwork_for_lyrics")
+            val LYRICS_PROVIDER = stringPreferencesKey("lyrics_provider")
+            val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
+            val LYRICS_PROVIDERS_OFF = stringPreferencesKey("lyrics_providers_off")
+            val AUTO_LYRICS_FALLBACK = booleanPreferencesKey("auto_lyrics_fallback")
+            val LYRICS_OFFSET_MS = intPreferencesKey("lyrics_offset_ms")
+            val LYRICS_GESTURE_TUTORIAL_SEEN = booleanPreferencesKey("lyrics_gesture_tutorial_seen")
+
+            // Playback / Audio Focus / Crossmix / EQ
+            val LAST_QUEUE_SONG_IDS = stringPreferencesKey("last_queue_song_ids")
+            val LAST_QUEUE_INDEX = intPreferencesKey("last_queue_index")
+            val AUDIO_FOCUS = booleanPreferencesKey("audio_focus")
+            val AUDIO_FOCUS_REQUEST_ON_PLAY = booleanPreferencesKey("audio_focus_request_on_play")
+            val AUDIO_FOCUS_RELEASE_ON_PAUSE = booleanPreferencesKey("audio_focus_release_on_pause")
+            val AUDIO_FOCUS_STOP_ON_OTHER_SESSION = booleanPreferencesKey("audio_focus_stop_on_other_session")
+            val AUDIO_FOCUS_RESTART_ON_GAIN = booleanPreferencesKey("audio_focus_restart_on_gain")
+            val RESUME_AFTER_CALL = booleanPreferencesKey("resume_after_call")
+            val PAUSE_ON_DUCK = booleanPreferencesKey("pause_on_duck")
+            val PERMANENT_AUDIO_FOCUS_CHANGE = booleanPreferencesKey("permanent_audio_focus_change")
+            val SEARCH_PLAYS_ONLY_SONG = booleanPreferencesKey("search_plays_only_song")
+            val FADE_PLAY_PAUSE_STOP = booleanPreferencesKey("fade_play_pause_stop")
+            val PLAY_PAUSE_STOP_FADE_MS = intPreferencesKey("play_pause_stop_fade_ms")
+            val CROSSFADE_ENABLED = booleanPreferencesKey("crossfade_enabled")
+            val CROSSMIX_DURATION_SECONDS = floatPreferencesKey("crossmix_duration_seconds")
+            val CROSSMIX_SMART_TRANSITIONS = booleanPreferencesKey("crossmix_smart_transitions")
+            val CROSSMIX_BEAT_MIXING = booleanPreferencesKey("crossmix_beat_mixing")
+            val EQUALIZER_GLOBAL_MODE = booleanPreferencesKey("equalizer_global_mode")
+            val FIRST_TIME_EQUALIZER = booleanPreferencesKey("first_time_equalizer")
+            val GLOBAL_EQUALIZER_GAINS = stringPreferencesKey("global_equalizer_gains")
+            val EXCLUSIVE_HARDWARE_MODE = booleanPreferencesKey("exclusive_hardware_mode")
+            val ENABLE_AUDIO_CACHE = booleanPreferencesKey("enable_audio_cache")
+            val AUDIO_CACHE_SIZE_MB = intPreferencesKey("audio_cache_size_mb")
+            val AUDIO_CACHE_SECS = intPreferencesKey("audio_cache_secs")
+            val AUDIO_BACK_CACHE_SIZE_MB = intPreferencesKey("audio_back_cache_size_mb")
+
+            // Online & Sources
+            val DOWNLOAD_ARTWORK = booleanPreferencesKey("download_artwork")
+            val ONLINE_ENABLED = booleanPreferencesKey("online_enabled")
+            val ONLINE_DISCLAIMER_ACCEPTED = booleanPreferencesKey("online_disclaimer_accepted")
+            val ONLINE_QUALITY_WIFI = stringPreferencesKey("online_quality_wifi")
+            val ONLINE_QUALITY_MOBILE = stringPreferencesKey("online_quality_mobile")
+            val ONLINE_CACHE_PLAYED = booleanPreferencesKey("online_cache_played")
+            val ONLINE_CACHE_PLAYED_ON_MOBILE = booleanPreferencesKey("online_cache_played_on_mobile")
+            val ONLINE_PRELOAD = booleanPreferencesKey("online_preload")
+            val ONLINE_PRELOAD_ON_MOBILE = booleanPreferencesKey("online_preload_on_mobile")
+            val ONLINE_CACHE_LIMIT_MB = intPreferencesKey("online_cache_limit_mb")
+            val ONLINE_PREFER_LOCAL = booleanPreferencesKey("online_prefer_local")
+            val ONLINE_DOWNLOAD_DIR = stringPreferencesKey("online_download_dir")
+            val ONLINE_DOWNLOAD_QUALITY = stringPreferencesKey("online_download_quality")
+            val CONTENT_REGION = stringPreferencesKey("content_region")
+            val CONTENT_LANGUAGE = stringPreferencesKey("content_language")
+            val USE_ACCOUNT = booleanPreferencesKey("use_account")
+            val SEND_HISTORY_TO_YOUTUBE = booleanPreferencesKey("send_history_to_youtube")
+            val SEND_DISLIKES_TO_YOUTUBE = booleanPreferencesKey("send_dislikes_to_youtube")
+            val PRIVATE_SESSION_UNTIL_MS = longPreferencesKey("private_session_until_ms")
+
+            val SOURCE_QUALITY_WIFI = stringPreferencesKey("source_quality_wifi")
+            val SOURCE_QUALITY_MOBILE = stringPreferencesKey("source_quality_mobile")
+            val SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS = booleanPreferencesKey("source_lossless_only_on_lossless_outputs")
+            val SOURCE_SUBSTITUTE_YOUTUBE = booleanPreferencesKey("source_substitute_youtube")
+            val SOURCE_DOWNLOAD_QUALITY = stringPreferencesKey("source_download_quality")
+            val SOURCE_CACHE_LIMIT_MB = intPreferencesKey("source_cache_limit_mb")
+            val SOURCE_UPGRADE_WHILE_PLAYING = booleanPreferencesKey("source_upgrade_while_playing")
+
+            // Library & Sorting
+            val LIBRARY_FOLDERS = stringPreferencesKey("library_folders")
+            val EXCLUDED_FOLDERS = stringPreferencesKey("excluded_folders")
+            val SAF_TREE_URIS = stringPreferencesKey("saf_tree_uris")
+            val INCLUDE_SYSTEM_AND_MESSAGING_AUDIO = booleanPreferencesKey("include_system_and_messaging_audio")
+            val SONG_SORT_STRATEGY = intPreferencesKey("song_sort_strategy_index")
+            val ALBUM_SORT_OPTION = intPreferencesKey("album_sort_option_index")
+            val ARTIST_SORT_OPTION = intPreferencesKey("artist_sort_option_index")
+            val GENRE_SORT_OPTION = intPreferencesKey("genre_sort_option_index")
+            val COLLECTION_SORT_OPTION = intPreferencesKey("collection_sort_option_index")
+
+            // Misc, Language, Account, Onboarding & Migrations
+            val LANGUAGE = stringPreferencesKey("language")
+            val USER_NAME = stringPreferencesKey("user_name")
+            val USER_PHOTO_PATH = stringPreferencesKey("user_photo_path")
+            val SHOW_HEADER_PROFILE_PHOTO = booleanPreferencesKey("show_header_profile_photo")
+            val SELECTED_AVATAR_ASSET = stringPreferencesKey("selected_avatar_asset")
+            val AVATAR_DYNAMIC_COLOR = booleanPreferencesKey("avatar_dynamic_color")
+            val WELCOME_COMPLETED = booleanPreferencesKey("welcome_completed")
+            val TASTE_SETUP_COMPLETED = booleanPreferencesKey("taste_setup_completed")
+            val FIRST_SCAN_COMPLETED = booleanPreferencesKey("first_scan_completed")
+            val HOME_REDESIGN_V1 = booleanPreferencesKey("home_redesign_v1")
+            val SETTINGS_V2 = booleanPreferencesKey("settings_v2")
+            val SETTINGS_V3 = booleanPreferencesKey("settings_v3")
+            val SHOW_PERFORMANCE_OPTIMIZER = booleanPreferencesKey("show_performance_optimizer")
+            val LYRICS_PROVIDER_WORD_SYNC_MIGRATED = booleanPreferencesKey("lyrics_provider_word_sync_migrated")
+            val LYRICS_OFFSET_PER_SONG_MIGRATED = booleanPreferencesKey("lyrics_offset_per_song_migrated")
+            val LYRICS_OFFSET_EARLIER_MIGRATED = booleanPreferencesKey("lyrics_offset_earlier_migrated")
+        val STACK_SANS_DEFAULT_MIGRATED = booleanPreferencesKey("stack_sans_default_migrated")
+        val ACTIVE_LYRICS_INTENSITY_DEFAULT_MIGRATED = booleanPreferencesKey("active_lyrics_intensity_default_migrated")
+    }
+
+    internal companion object {
+        private val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        private fun Preferences.getFiniteFloat(key: Preferences.Key<Float>, default: Float): Float {
+            val v = this[key] ?: return default
+            return if (v.isNaN() || v.isInfinite()) default else v
+        }
+
+        internal fun mapPrefsToState(prefs: Preferences): AppSettingsState {
+            val songSortOption = SongSortOption.entries.getOrElse(prefs[Keys.SONG_SORT] ?: 0) { SongSortOption.TitleAZ }
+            val songSortStrategy = prefs[Keys.SONG_SORT_STRATEGY]?.let { LibrarySortOption.fromIndex(it) }
+                ?: LibrarySortOption.fromSongSortOption(songSortOption)
+
+            return AppSettingsState(
+                darkTheme = prefs[Keys.DARK_THEME] ?: AppDefaults.DARK_THEME,
+                enableDynamicTheming = prefs[Keys.DYNAMIC_THEMING] ?: AppDefaults.ENABLE_DYNAMIC_THEMING,
+                dynamicAccentColor = prefs[Keys.DYNAMIC_ACCENT] ?: AppDefaults.DYNAMIC_ACCENT_COLOR,
+                saveDynamicColor = prefs[Keys.SAVE_DYNAMIC_COLOR] ?: AppDefaults.SAVE_DYNAMIC_COLOR,
+                accentColor = prefs[Keys.ACCENT_COLOR] ?: AppDefaults.ACCENT_COLOR,
+                accentVibrancy = prefs.getFiniteFloat(Keys.ACCENT_VIBRANCY, AppDefaults.DEFAULT_ACCENT_VIBRANCY),
+                customFontFamily = prefs[Keys.FONT_FAMILY] ?: AppDefaults.CUSTOM_FONT_FAMILY,
+                playerStyle = PlayerStyle.fromId(prefs[Keys.PLAYER_STYLE] ?: AppDefaults.PLAYER_STYLE),
+                lyricsStyle = LyricsStyle.fromId(prefs[Keys.LYRICS_STYLE] ?: AppDefaults.LYRICS_STYLE),
+                enablePlayerGradient = prefs[Keys.PLAYER_GRADIENT] ?: AppDefaults.ENABLE_PLAYER_GRADIENT,
+                animatePlayerGradient = prefs[Keys.ANIMATE_PLAYER_GRADIENT] ?: AppDefaults.ANIMATE_PLAYER_GRADIENT,
+                playerLyricLine = prefs[Keys.PLAYER_LYRIC_LINE] ?: AppDefaults.PLAYER_LYRIC_LINE,
+                showQualityBadge = prefs[Keys.SHOW_QUALITY_BADGE] ?: AppDefaults.SHOW_QUALITY_BADGE,
+                showAlbumNextToArtist = prefs[Keys.SHOW_ALBUM_ARTIST] ?: AppDefaults.SHOW_ALBUM_NEXT_TO_ARTIST,
+                shuffle = prefs[Keys.SHUFFLE] ?: AppDefaults.SHUFFLE,
+                repeatMode = RepeatMode.fromInt(prefs[Keys.REPEAT_MODE] ?: AppDefaults.REPEAT_MODE),
+                volume = prefs.getFiniteFloat(Keys.VOLUME, AppDefaults.VOLUME),
+                lastPlayedSongId = prefs[Keys.LAST_SONG_ID],
+                lastPositionMs = prefs[Keys.LAST_POSITION_MS] ?: 0L,
+                stopOnTaskRemoved = prefs[Keys.STOP_ON_TASK_REMOVED] ?: AppDefaults.STOP_ON_TASK_REMOVED,
+                persistQueue = prefs[Keys.PERSIST_QUEUE] ?: AppDefaults.PERSIST_QUEUE,
+                keepSongProgress = prefs[Keys.KEEP_SONG_PROGRESS] ?: AppDefaults.KEEP_SONG_PROGRESS,
+                resumeOnBluetoothConnect = prefs[Keys.RESUME_BT] ?: AppDefaults.RESUME_ON_BLUETOOTH_CONNECT,
+                resumeOnStart = prefs[Keys.RESUME_ON_START] ?: AppDefaults.RESUME_ON_START,
+                disableHaptics = prefs[Keys.DISABLE_HAPTICS] ?: AppDefaults.DISABLE_HAPTICS,
+                hapticStrength = (prefs[Keys.HAPTIC_STRENGTH] ?: AppDefaults.HAPTIC_STRENGTH).coerceIn(0, 2),
+                equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: AppDefaults.EQUALIZER_ENABLED,
+                enableInternet = prefs[Keys.ENABLE_INTERNET] ?: AppDefaults.ENABLE_INTERNET,
+                songSortOption = songSortOption,
+                sortAscending = prefs[Keys.SORT_ASC] ?: AppDefaults.DEFAULT_SORT_ASCENDING,
+                keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: AppDefaults.KEEP_SCREEN_AWAKE,
+
+                keepBackgroundGradient = prefs[Keys.KEEP_BACKGROUND_GRADIENT] ?: AppDefaults.KEEP_BACKGROUND_GRADIENT,
+                animateBackgroundGradient = prefs[Keys.ANIMATE_BACKGROUND_GRADIENT] ?: AppDefaults.ANIMATE_BACKGROUND_GRADIENT,
+                appBlurStylePref = prefs[Keys.APP_BLUR_STYLE],
+                playerBlurStylePref = prefs[Keys.PLAYER_BLUR_STYLE],
+                disableBlur = prefs[Keys.DISABLE_BLUR] ?: AppDefaults.DISABLE_BLUR,
+                alwaysBlurSheets = prefs[Keys.ALWAYS_BLUR_SHEETS] ?: AppDefaults.ALWAYS_BLUR_SHEETS,
+                sheetBlurIntensity = prefs.getFiniteFloat(Keys.SHEET_BLUR_INTENSITY, AppDefaults.SHEET_BLUR_INTENSITY),
+                pageHeaderBlur = prefs[Keys.PAGE_HEADER_BLUR] ?: AppDefaults.PAGE_HEADER_BLUR,
+                pageHeaderBlurPref = prefs[Keys.PAGE_HEADER_BLUR_PREF],
+                headerBlurIntensity = prefs.getFiniteFloat(Keys.HEADER_BLUR_INTENSITY, AppDefaults.HEADER_BLUR_INTENSITY),
+                statusBarBlur = prefs[Keys.STATUS_BAR_BLUR] ?: AppDefaults.STATUS_BAR_BLUR,
+                statusBarBlurIntensity = prefs.getFiniteFloat(Keys.STATUS_BAR_BLUR_INTENSITY, AppDefaults.STATUS_BAR_BLUR_INTENSITY),
+                homeDarkness = prefs.getFiniteFloat(Keys.HOME_DARKNESS, AppDefaults.HOME_DARKNESS),
+                songsDarkness = prefs.getFiniteFloat(Keys.SONGS_DARKNESS, AppDefaults.SONGS_DARKNESS),
+                libraryDarkness = prefs.getFiniteFloat(Keys.LIBRARY_DARKNESS, AppDefaults.LIBRARY_DARKNESS),
+                musicDarkness = prefs.getFiniteFloat(Keys.MUSIC_DARKNESS, AppDefaults.MUSIC_DARKNESS),
+                lyricsDarkness = prefs.getFiniteFloat(Keys.LYRICS_DARKNESS, AppDefaults.LYRICS_DARKNESS),
+                desktopBackgroundDarkness = prefs.getFiniteFloat(Keys.DESKTOP_BACKGROUND_DARKNESS, AppDefaults.DEFAULT_DESKTOP_BACKGROUND_DARKNESS),
+                playerBlurIntensity = prefs.getFiniteFloat(Keys.PLAYER_BLUR_INTENSITY, AppDefaults.PLAYER_BLUR_INTENSITY),
+                lyricsBlurIntensity = prefs.getFiniteFloat(Keys.LYRICS_BLUR_INTENSITY, AppDefaults.LYRICS_BLUR_INTENSITY),
+                customBackgroundImagePath = prefs[Keys.CUSTOM_BG_IMAGE_PATH],
+                bgBrightness = prefs.getFiniteFloat(Keys.BG_BRIGHTNESS, AppDefaults.BG_BRIGHTNESS),
+                bgOpacity = prefs.getFiniteFloat(Keys.BG_OPACITY, AppDefaults.BG_OPACITY),
+
+                musicBarStyle = MusicBarStyle.fromId(prefs[Keys.MUSIC_BAR_STYLE]),
+                musicBarStylePref = prefs[Keys.MUSIC_BAR_STYLE_PREF],
+                blurMusicBar = prefs[Keys.BLUR_MUSIC_BAR] ?: AppDefaults.BLUR_MUSIC_BAR,
+                musicBarBlurIntensity = prefs.getFiniteFloat(Keys.MUSIC_BAR_BLUR_INTENSITY, AppDefaults.MUSIC_BAR_BLUR_INTENSITY),
+                frostedMusicBar = prefs[Keys.FROSTED_MUSIC_BAR] ?: AppDefaults.FROSTED_MUSIC_BAR,
+                frostedMusicBarPref = prefs[Keys.FROSTED_MUSIC_BAR_PREF],
+                pillMusicBar = prefs[Keys.PILL_MUSIC_BAR] ?: AppDefaults.PILL_MUSIC_BAR,
+                pillMusicBarPref = prefs[Keys.PILL_MUSIC_BAR_PREF],
+                navbarStyle = NavbarStyle.fromId(prefs[Keys.NAVBAR_STYLE]),
+                navbarStylePref = prefs[Keys.NAVBAR_STYLE_PREF],
+                blurNavbar = prefs[Keys.BLUR_NAVBAR] ?: AppDefaults.BLUR_NAVBAR,
+                navbarBlurIntensity = prefs.getFiniteFloat(Keys.NAVBAR_BLUR_INTENSITY, AppDefaults.NAVBAR_BLUR_INTENSITY),
+                classicNavbar = prefs[Keys.CLASSIC_NAVBAR] ?: AppDefaults.CLASSIC_NAVBAR,
+
+                forceHighRefreshRate = prefs[Keys.FORCE_HIGH_REFRESH_RATE] ?: AppDefaults.FORCE_HIGH_REFRESH_RATE,
+                artistGroupByAlbum = prefs[Keys.ARTIST_GROUP_BY_ALBUM] ?: AppDefaults.ARTIST_GROUP_BY_ALBUM,
+                showAlbumInQuickPicks = prefs[Keys.SHOW_ALBUM_IN_QUICK_PICKS] ?: AppDefaults.SHOW_ALBUM_IN_QUICK_PICKS,
+                showCachedSongs = prefs[Keys.SHOW_CACHED_SONGS] ?: AppDefaults.SHOW_CACHED_SONGS,
+                showHomeArtists = prefs[Keys.SHOW_HOME_ARTISTS] ?: AppDefaults.SHOW_HOME_ARTISTS,
+                showHomeAlbums = prefs[Keys.SHOW_HOME_ALBUMS] ?: AppDefaults.SHOW_HOME_ALBUMS,
+                showHomeGenres = prefs[Keys.SHOW_HOME_GENRES] ?: AppDefaults.SHOW_HOME_GENRES,
+                showHomeRecent = prefs[Keys.SHOW_HOME_RECENT] ?: AppDefaults.SHOW_HOME_RECENT,
+                showHomePlaylists = prefs[Keys.SHOW_HOME_PLAYLISTS] ?: AppDefaults.SHOW_HOME_PLAYLISTS,
+                homeSectionOrder = decodeStringList(prefs[Keys.HOME_SECTION_ORDER], AppDefaults.defaultHomeSectionOrder),
+                libraryPins = decodeStringList(prefs[Keys.LIBRARY_PINS], emptyList()),
+
+                uiScale = prefs.getFiniteFloat(Keys.UI_SCALE, AppDefaults.UI_SCALE),
+                desktopUiScale = prefs.getFiniteFloat(Keys.DESKTOP_UI_SCALE, AppDefaults.DESKTOP_UI_SCALE),
+                letterSpacingPercent = prefs.getFiniteFloat(Keys.LETTER_SPACING_PERCENT, AppDefaults.LETTER_SPACING_PERCENT),
+                useNewFont = prefs[Keys.USE_NEW_FONT] ?: AppDefaults.USE_NEW_FONT,
+                customFontWeight = prefs[Keys.CUSTOM_FONT_WEIGHT] ?: AppDefaults.CUSTOM_FONT_WEIGHT,
+                customFontWeightDelta = prefs[Keys.CUSTOM_FONT_WEIGHT_DELTA] ?: AppDefaults.CUSTOM_FONT_WEIGHT_DELTA,
+                useNewFontLyrics = prefs[Keys.USE_NEW_FONT_LYRICS] ?: AppDefaults.USE_NEW_FONT_LYRICS,
+                customFontFamilyLyrics = prefs[Keys.CUSTOM_FONT_FAMILY_LYRICS],
+                customFontWeightLyrics = prefs[Keys.CUSTOM_FONT_WEIGHT_LYRICS] ?: AppDefaults.CUSTOM_FONT_WEIGHT_LYRICS,
+                lyricsFontScale = prefs.getFiniteFloat(Keys.LYRICS_FONT_SCALE, AppDefaults.LYRICS_FONT_SCALE),
+                lyricsWeightOverride = prefs[Keys.LYRICS_WEIGHT_OVERRIDE] ?: AppDefaults.LYRICS_WEIGHT_OVERRIDE,
+                lyricsItalic = prefs[Keys.LYRICS_ITALIC] ?: AppDefaults.LYRICS_ITALIC,
+                lyricsLineSpacing = prefs.getFiniteFloat(Keys.LYRICS_LINE_SPACING, AppDefaults.LYRICS_LINE_SPACING),
+                lyricsTextCase = LyricsTextCase.fromId(prefs[Keys.LYRICS_TEXT_CASE]),
+                lyricsAlignment = LyricsAlignment.fromId(prefs[Keys.LYRICS_ALIGNMENT]),
+                customFontWeightLyricsDelta = prefs[Keys.CUSTOM_FONT_WEIGHT_LYRICS_DELTA] ?: AppDefaults.CUSTOM_FONT_WEIGHT_LYRICS_DELTA,
+                activeLyricsFontWeightDelta = prefs[Keys.ACTIVE_LYRICS_FONT_WEIGHT_DELTA] ?: AppDefaults.ACTIVE_LYRICS_FONT_WEIGHT_DELTA,
+
+                immersiveBackground = prefs[Keys.IMMERSIVE_BACKGROUND] ?: AppDefaults.ANIMATED_ARTWORK_IMMERSIVE_BACKGROUND,
+                playerDynamicBackground = prefs[Keys.PLAYER_DYNAMIC_BACKGROUND] ?: AppDefaults.PLAYER_DYNAMIC_BACKGROUND,
+                playerStyleBlur = prefs[Keys.PLAYER_STYLE_BLUR] ?: AppDefaults.PLAYER_STYLE_BLUR,
+                playerStyleAccent = prefs[Keys.PLAYER_STYLE_ACCENT] ?: AppDefaults.PLAYER_STYLE_ACCENT,
+                cardBlackBackground = prefs[Keys.CARD_BLACK_BACKGROUND] ?: AppDefaults.CARD_BLACK_BACKGROUND,
+                cardAccentBackground = prefs[Keys.CARD_ACCENT_BACKGROUND] ?: AppDefaults.CARD_ACCENT_BACKGROUND,
+                cardAccentColors = prefs[Keys.CARD_ACCENT_COLORS] ?: AppDefaults.CARD_ACCENT_COLORS,
+                fullAccentColors = prefs[Keys.FULL_ACCENT_COLORS] ?: AppDefaults.FULL_ACCENT_COLORS,
+                m3StyledIcons = prefs[Keys.M3_STYLED_ICONS] ?: AppDefaults.M3_STYLED_ICONS,
+                enableSlideGesture = prefs[Keys.ENABLE_SLIDE_GESTURE] ?: AppDefaults.ENABLE_SLIDE_GESTURE,
+                playerLyricLineTransition = LyricLineTransition.fromId(prefs[Keys.PLAYER_LYRIC_LINE_TRANSITION]),
+                playerArtScale = prefs.getFiniteFloat(Keys.PLAYER_ART_SCALE, AppDefaults.PLAYER_ART_SCALE),
+                likeCelebrationAnimation = prefs[Keys.LIKE_CELEBRATION_ANIMATION] ?: AppDefaults.LIKE_CELEBRATION_ANIMATION,
+                showRemainingTime = prefs[Keys.SHOW_REMAINING_TIME] ?: AppDefaults.SHOW_REMAINING_TIME,
+                segmentedUtilityButtons = prefs[Keys.SEGMENTED_UTILITY_BUTTONS] ?: AppDefaults.SEGMENTED_UTILITY_BUTTONS,
+                disableAnimatedDuration = prefs[Keys.DISABLE_ANIMATED_DURATION] ?: AppDefaults.DISABLE_ANIMATED_DURATION,
+
+                qualityBadgeLook = prefs[Keys.QUALITY_BADGE_LOOK] ?: AppDefaults.QUALITY_BADGE_LOOK,
+                qualityBadgeIcon = prefs[Keys.QUALITY_BADGE_ICON] ?: AppDefaults.QUALITY_BADGE_ICON,
+                qualityBadgeColors = prefs[Keys.QUALITY_BADGE_COLORS] ?: AppDefaults.QUALITY_BADGE_COLORS,
+                qualityBadgeSeparator = prefs[Keys.QUALITY_BADGE_SEPARATOR] ?: AppDefaults.QUALITY_BADGE_SEPARATOR,
+                qualityBadgeShape = prefs[Keys.QUALITY_BADGE_SHAPE] ?: AppDefaults.QUALITY_BADGE_SHAPE,
+                qualityBadgeLayout = prefs[Keys.QUALITY_BADGE_LAYOUT] ?: AppDefaults.QUALITY_BADGE_LAYOUT,
+                qualityBadgeFields = prefs[Keys.QUALITY_BADGE_FIELDS] ?: AppDefaults.QUALITY_BADGE_FIELDS,
+
+                disableSquiggle = prefs[Keys.DISABLE_SQUIGGLE] ?: AppDefaults.DISABLE_SQUIGGLE,
+                progressBarThickness = prefs.getFiniteFloat(Keys.PROGRESS_BAR_THICKNESS, AppDefaults.PROGRESS_BAR_THICKNESS),
+                progressWaveHeight = prefs.getFiniteFloat(Keys.PROGRESS_WAVE_HEIGHT, AppDefaults.PROGRESS_WAVE_HEIGHT),
+                progressWaveLength = prefs.getFiniteFloat(Keys.PROGRESS_WAVE_LENGTH, AppDefaults.PROGRESS_WAVE_LENGTH),
+                progressWaveSpeed = prefs.getFiniteFloat(Keys.PROGRESS_WAVE_SPEED, AppDefaults.PROGRESS_WAVE_SPEED),
+                progressThumbStyle = prefs[Keys.PROGRESS_THUMB_STYLE] ?: AppDefaults.PROGRESS_THUMB_STYLE,
+                progressThumbWidth = prefs.getFiniteFloat(Keys.PROGRESS_THUMB_WIDTH, AppDefaults.PROGRESS_THUMB_WIDTH),
+                progressThumbHeight = prefs.getFiniteFloat(Keys.PROGRESS_THUMB_HEIGHT, AppDefaults.PROGRESS_THUMB_HEIGHT),
+                progressThumbGap = prefs.getFiniteFloat(Keys.PROGRESS_THUMB_GAP, AppDefaults.PROGRESS_THUMB_GAP),
+                progressInactiveOpacity = prefs.getFiniteFloat(Keys.PROGRESS_INACTIVE_OPACITY, AppDefaults.PROGRESS_INACTIVE_OPACITY),
+                progressWaveFromStart = prefs[Keys.PROGRESS_WAVE_FROM_START] ?: AppDefaults.PROGRESS_WAVE_FROM_START,
+                progressFreezeWhenPaused = prefs[Keys.PROGRESS_FREEZE_WHEN_PAUSED] ?: AppDefaults.PROGRESS_FREEZE_WHEN_PAUSED,
+                progressGrowThumbOnDrag = prefs[Keys.PROGRESS_GROW_THUMB_ON_DRAG] ?: AppDefaults.PROGRESS_GROW_THUMB_ON_DRAG,
+
+                artworkVisualizerType = prefs[Keys.ARTWORK_VISUALIZER_TYPE] ?: AppDefaults.ARTWORK_VISUALIZER_TYPE,
+                artworkVisualizerIntensity = prefs[Keys.ARTWORK_VISUALIZER_INTENSITY] ?: AppDefaults.ARTWORK_VISUALIZER_INTENSITY,
+                artworkVisualizerColors = prefs[Keys.ARTWORK_VISUALIZER_COLORS] ?: AppDefaults.ARTWORK_VISUALIZER_COLORS,
+                artworkVisualizerSyncMs = prefs[Keys.ARTWORK_VISUALIZER_SYNC_MS] ?: AppDefaults.ARTWORK_VISUALIZER_SYNC_MS,
+
+                animatedArtworkMode = AnimatedArtworkMode.fromId(prefs[Keys.ANIMATED_ARTWORK_MODE]),
+                animatedArtworkSource = AnimatedArtworkSource.fromId(prefs[Keys.ANIMATED_ARTWORK_SOURCE]),
+                animateAlbumCover = prefs[Keys.ANIMATE_ALBUM_COVER] ?: AppDefaults.ANIMATED_ARTWORK_ANIMATE_ALBUM_COVER,
+                animateAlbumCoverByStyleJson = prefs[Keys.ANIMATE_ALBUM_COVER_BY_STYLE] ?: "{}",
+                ambientGlow = prefs[Keys.AMBIENT_GLOW] ?: AppDefaults.ANIMATED_ARTWORK_AMBIENT_GLOW,
+                animatedArtworkCacheLimitMb = prefs[Keys.ANIMATED_ARTWORK_CACHE_LIMIT_MB] ?: AppDefaults.ANIMATED_ARTWORK_CACHE_LIMIT_MB,
+
+                lyricsSyncStyle = LyricsSyncStyle.fromId(prefs[Keys.LYRICS_SYNC_STYLE] ?: AppDefaults.LYRICS_SYNC_STYLE),
+                dynamicLyrics = prefs[Keys.DYNAMIC_LYRICS] ?: AppDefaults.DYNAMIC_LYRICS,
+                dynamicColorActiveLyrics = prefs[Keys.DYNAMIC_COLOR_ACTIVE_LYRICS] ?: AppDefaults.DYNAMIC_COLOR_ACTIVE_LYRICS,
+                activeLyricsIntensity = prefs.getFiniteFloat(Keys.ACTIVE_LYRICS_INTENSITY, AppDefaults.ACTIVE_LYRICS_INTENSITY),
+                inactiveLyricsOpacity = prefs.getFiniteFloat(Keys.INACTIVE_LYRICS_OPACITY, AppDefaults.DEFAULT_INACTIVE_LYRICS_OPACITY),
+                lyricsNoLineGrouping = prefs[Keys.LYRICS_NO_LINE_GROUPING] ?: AppDefaults.LYRICS_NO_LINE_GROUPING,
+                showLyricsTranslation = prefs[Keys.SHOW_LYRICS_TRANSLATION] ?: AppDefaults.SHOW_LYRICS_TRANSLATION,
+                showLyricsRomanization = prefs[Keys.SHOW_LYRICS_ROMANIZATION] ?: AppDefaults.SHOW_LYRICS_ROMANIZATION,
+                lyricsOwnBackground = prefs[Keys.LYRICS_OWN_BACKGROUND] ?: AppDefaults.LYRICS_OWN_BACKGROUND,
+                enableLyricsGradient = prefs[Keys.ENABLE_LYRICS_GRADIENT] ?: AppDefaults.ENABLE_LYRICS_GRADIENT,
+                ambientColorBackground = prefs[Keys.AMBIENT_COLOR_BACKGROUND] ?: AppDefaults.AMBIENT_COLOR_BACKGROUND,
+                blurredArtworkForLyrics = prefs[Keys.BLURRED_ARTWORK_FOR_LYRICS] ?: AppDefaults.BLURRED_ARTWORK_FOR_LYRICS,
+                lyricsProvider = prefs[Keys.LYRICS_PROVIDER] ?: AppDefaults.DEFAULT_LYRICS_PROVIDER,
+                lyricsProviderOrder = decodeStringList(prefs[Keys.LYRICS_PROVIDER_ORDER], AppDefaults.defaultLyricsProviderOrder),
+                lyricsProvidersOff = decodeStringList(prefs[Keys.LYRICS_PROVIDERS_OFF], emptyList()),
+                autoLyricsFallback = prefs[Keys.AUTO_LYRICS_FALLBACK] ?: AppDefaults.AUTO_LYRICS_FALLBACK,
+                lyricsOffsetMs = prefs[Keys.LYRICS_OFFSET_MS] ?: AppDefaults.DEFAULT_LYRICS_OFFSET_MS,
+                lyricsGestureTutorialSeen = prefs[Keys.LYRICS_GESTURE_TUTORIAL_SEEN] ?: AppDefaults.LYRICS_GESTURE_TUTORIAL_SEEN,
+
+                lastQueueSongIds = decodeLongList(prefs[Keys.LAST_QUEUE_SONG_IDS]),
+                lastQueueIndex = prefs[Keys.LAST_QUEUE_INDEX] ?: -1,
+                audioFocus = prefs[Keys.AUDIO_FOCUS] ?: AppDefaults.AUDIO_FOCUS,
+                audioFocusRequestOnPlay = prefs[Keys.AUDIO_FOCUS_REQUEST_ON_PLAY] ?: AppDefaults.AUDIO_FOCUS_REQUEST_ON_PLAY,
+                audioFocusReleaseOnPause = prefs[Keys.AUDIO_FOCUS_RELEASE_ON_PAUSE] ?: AppDefaults.AUDIO_FOCUS_RELEASE_ON_PAUSE,
+                audioFocusStopOnOtherSession = prefs[Keys.AUDIO_FOCUS_STOP_ON_OTHER_SESSION] ?: AppDefaults.AUDIO_FOCUS_STOP_ON_OTHER_SESSION,
+                audioFocusRestartOnGain = prefs[Keys.AUDIO_FOCUS_RESTART_ON_GAIN] ?: AppDefaults.AUDIO_FOCUS_RESTART_ON_GAIN,
+                resumeAfterCall = prefs[Keys.RESUME_AFTER_CALL] ?: AppDefaults.RESUME_AFTER_CALL,
+                pauseOnDuck = prefs[Keys.PAUSE_ON_DUCK] ?: AppDefaults.PAUSE_ON_DUCK,
+                permanentAudioFocusChange = prefs[Keys.PERMANENT_AUDIO_FOCUS_CHANGE] ?: AppDefaults.PERMANENT_AUDIO_FOCUS_CHANGE,
+                searchPlaysOnlySong = prefs[Keys.SEARCH_PLAYS_ONLY_SONG] ?: AppDefaults.SEARCH_PLAYS_ONLY_SONG,
+                fadePlayPauseStop = prefs[Keys.FADE_PLAY_PAUSE_STOP] ?: AppDefaults.FADE_PLAY_PAUSE_STOP,
+                playPauseStopFadeMs = prefs[Keys.PLAY_PAUSE_STOP_FADE_MS] ?: AppDefaults.PLAY_PAUSE_STOP_FADE_MS,
+                crossfadeEnabled = prefs[Keys.CROSSFADE_ENABLED] ?: AppDefaults.CROSSFADE_ENABLED,
+                crossmixDurationSeconds = prefs.getFiniteFloat(Keys.CROSSMIX_DURATION_SECONDS, AppDefaults.CROSSMIX_DURATION_SECONDS),
+                crossmixSmartTransitions = prefs[Keys.CROSSMIX_SMART_TRANSITIONS] ?: AppDefaults.CROSSMIX_SMART_TRANSITIONS,
+                crossmixBeatMixing = prefs[Keys.CROSSMIX_BEAT_MIXING] ?: AppDefaults.CROSSMIX_BEAT_MIXING,
+                equalizerGlobalMode = prefs[Keys.EQUALIZER_GLOBAL_MODE] ?: AppDefaults.EQUALIZER_GLOBAL_MODE,
+                firstTimeEqualizer = prefs[Keys.FIRST_TIME_EQUALIZER] ?: AppDefaults.FIRST_TIME_EQUALIZER,
+                globalEqualizerGains = decodeDoubleList(prefs[Keys.GLOBAL_EQUALIZER_GAINS], AppDefaults.createDefaultEqualizerGains()),
+                exclusiveHardwareMode = prefs[Keys.EXCLUSIVE_HARDWARE_MODE] ?: AppDefaults.EXCLUSIVE_HARDWARE_MODE,
+                enableAudioCache = prefs[Keys.ENABLE_AUDIO_CACHE] ?: AppDefaults.ENABLE_AUDIO_CACHE,
+                audioCacheSizeMb = prefs[Keys.AUDIO_CACHE_SIZE_MB] ?: AppDefaults.AUDIO_CACHE_SIZE_MB,
+                audioCacheSecs = prefs[Keys.AUDIO_CACHE_SECS] ?: AppDefaults.AUDIO_CACHE_SECS,
+                audioBackCacheSizeMb = prefs[Keys.AUDIO_BACK_CACHE_SIZE_MB] ?: AppDefaults.AUDIO_BACK_CACHE_SIZE_MB,
+
+                downloadArtwork = prefs[Keys.DOWNLOAD_ARTWORK] ?: AppDefaults.DOWNLOAD_ARTWORK,
+                onlineEnabled = prefs[Keys.ONLINE_ENABLED] ?: AppDefaults.ONLINE_ENABLED,
+                onlineDisclaimerAccepted = prefs[Keys.ONLINE_DISCLAIMER_ACCEPTED] ?: AppDefaults.ONLINE_DISCLAIMER_ACCEPTED,
+                onlineQualityWifi = OnlineQuality.fromId(prefs[Keys.ONLINE_QUALITY_WIFI] ?: AppDefaults.ONLINE_QUALITY_WIFI),
+                onlineQualityMobile = OnlineQuality.fromId(prefs[Keys.ONLINE_QUALITY_MOBILE] ?: AppDefaults.ONLINE_QUALITY_MOBILE),
+                onlineCachePlayed = prefs[Keys.ONLINE_CACHE_PLAYED] ?: AppDefaults.ONLINE_CACHE_PLAYED,
+                onlineCachePlayedOnMobile = prefs[Keys.ONLINE_CACHE_PLAYED_ON_MOBILE] ?: AppDefaults.ONLINE_CACHE_PLAYED_ON_MOBILE,
+                onlinePreload = prefs[Keys.ONLINE_PRELOAD] ?: AppDefaults.ONLINE_PRELOAD,
+                onlinePreloadOnMobile = prefs[Keys.ONLINE_PRELOAD_ON_MOBILE] ?: AppDefaults.ONLINE_PRELOAD_ON_MOBILE,
+                onlineCacheLimitMb = prefs[Keys.ONLINE_CACHE_LIMIT_MB] ?: AppDefaults.ONLINE_CACHE_LIMIT_MB,
+                onlinePreferLocal = prefs[Keys.ONLINE_PREFER_LOCAL] ?: AppDefaults.ONLINE_PREFER_LOCAL,
+                onlineDownloadDir = prefs[Keys.ONLINE_DOWNLOAD_DIR],
+                onlineDownloadQuality = OnlineQuality.fromId(prefs[Keys.ONLINE_DOWNLOAD_QUALITY] ?: AppDefaults.ONLINE_DOWNLOAD_QUALITY),
+                contentRegion = prefs[Keys.CONTENT_REGION],
+                contentLanguage = prefs[Keys.CONTENT_LANGUAGE],
+                useAccount = prefs[Keys.USE_ACCOUNT] ?: AppDefaults.ONLINE_USE_ACCOUNT,
+                sendHistoryToYouTube = prefs[Keys.SEND_HISTORY_TO_YOUTUBE] ?: AppDefaults.ONLINE_SEND_HISTORY_TO_YOUTUBE,
+                sendDislikesToYouTube = prefs[Keys.SEND_DISLIKES_TO_YOUTUBE] ?: AppDefaults.ONLINE_SEND_DISLIKES_TO_YOUTUBE,
+                privateSessionUntilMs = prefs[Keys.PRIVATE_SESSION_UNTIL_MS],
+
+                sourceQualityWifi = SourceQuality.fromId(prefs[Keys.SOURCE_QUALITY_WIFI] ?: AppDefaults.SOURCE_QUALITY_WIFI),
+                sourceQualityMobile = SourceQuality.fromId(prefs[Keys.SOURCE_QUALITY_MOBILE] ?: AppDefaults.SOURCE_QUALITY_MOBILE),
+                losslessOnlyOnLosslessOutputs = prefs[Keys.SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS] ?: AppDefaults.SOURCE_LOSSLESS_ONLY_ON_LOSSLESS_OUTPUTS,
+                substituteYoutube = prefs[Keys.SOURCE_SUBSTITUTE_YOUTUBE] ?: AppDefaults.SOURCE_SUBSTITUTE_YOUTUBE,
+                sourceDownloadQuality = SourceQuality.fromId(prefs[Keys.SOURCE_DOWNLOAD_QUALITY] ?: AppDefaults.SOURCE_DOWNLOAD_QUALITY),
+                sourceCacheLimitMb = prefs[Keys.SOURCE_CACHE_LIMIT_MB] ?: AppDefaults.SOURCE_CACHE_LIMIT_MB,
+                upgradeWhilePlaying = prefs[Keys.SOURCE_UPGRADE_WHILE_PLAYING] ?: AppDefaults.SOURCE_UPGRADE_WHILE_PLAYING,
+
+                libraryFolders = decodeStringList(prefs[Keys.LIBRARY_FOLDERS], emptyList()),
+                excludedFolders = decodeStringList(prefs[Keys.EXCLUDED_FOLDERS], emptyList()),
+                safTreeUris = decodeStringList(prefs[Keys.SAF_TREE_URIS], emptyList()),
+                includeSystemAndMessagingAudio = prefs[Keys.INCLUDE_SYSTEM_AND_MESSAGING_AUDIO] ?: AppDefaults.INCLUDE_SYSTEM_AND_MESSAGING_AUDIO,
+                songSortStrategy = songSortStrategy,
+                albumSortOption = AlbumSortOption.fromIndex(prefs[Keys.ALBUM_SORT_OPTION] ?: AppDefaults.DEFAULT_ALBUM_SORT_OPTION_INDEX),
+                artistSortOption = ArtistSortOption.fromIndex(prefs[Keys.ARTIST_SORT_OPTION] ?: AppDefaults.DEFAULT_ARTIST_SORT_OPTION_INDEX),
+                genreSortOption = GenreSortOption.fromIndex(prefs[Keys.GENRE_SORT_OPTION] ?: AppDefaults.DEFAULT_GENRE_SORT_OPTION_INDEX),
+                collectionSortOption = CollectionSortOption.fromIndex(prefs[Keys.COLLECTION_SORT_OPTION] ?: AppDefaults.DEFAULT_COLLECTION_SORT_OPTION_INDEX),
+
+                language = prefs[Keys.LANGUAGE] ?: AppDefaults.LANGUAGE,
+                userName = prefs[Keys.USER_NAME] ?: "",
+                userPhotoPath = prefs[Keys.USER_PHOTO_PATH],
+                showHeaderProfilePhoto = prefs[Keys.SHOW_HEADER_PROFILE_PHOTO] ?: AppDefaults.SHOW_HEADER_PROFILE_PHOTO,
+                selectedAvatarAsset = prefs[Keys.SELECTED_AVATAR_ASSET] ?: AppDefaults.SELECTED_AVATAR_ASSET,
+                avatarDynamicColor = prefs[Keys.AVATAR_DYNAMIC_COLOR] ?: AppDefaults.AVATAR_DYNAMIC_COLOR,
+                welcomeCompleted = prefs[Keys.WELCOME_COMPLETED] ?: false,
+                tasteSetupCompleted = prefs[Keys.TASTE_SETUP_COMPLETED] ?: false,
+                firstScanCompleted = prefs[Keys.FIRST_SCAN_COMPLETED] ?: false,
+                homeRedesignV1 = prefs[Keys.HOME_REDESIGN_V1] ?: false,
+                settingsV2 = prefs[Keys.SETTINGS_V2] ?: false,
+                settingsV3 = prefs[Keys.SETTINGS_V3] ?: false,
+                showPerformanceOptimizer = prefs[Keys.SHOW_PERFORMANCE_OPTIMIZER] ?: AppDefaults.SHOW_PERFORMANCE_OPTIMIZER,
+                lyricsProviderWordSyncMigrated = prefs[Keys.LYRICS_PROVIDER_WORD_SYNC_MIGRATED] ?: false,
+                lyricsOffsetPerSongMigrated = prefs[Keys.LYRICS_OFFSET_PER_SONG_MIGRATED] ?: false,
+                lyricsOffsetEarlierMigrated = prefs[Keys.LYRICS_OFFSET_EARLIER_MIGRATED] ?: false,
+                stackSansDefaultMigrated = prefs[Keys.STACK_SANS_DEFAULT_MIGRATED] ?: false,
+                activeLyricsIntensityDefaultMigrated = prefs[Keys.ACTIVE_LYRICS_INTENSITY_DEFAULT_MIGRATED] ?: false,
+            )
+        }
+
+        private fun decodeStringList(raw: String?, fallback: List<String>): List<String> {
+            if (raw.isNullOrBlank()) return fallback
+            return runCatching {
+                json.parseToJsonElement(raw).jsonArray.map { it.jsonPrimitive.content }
+            }.getOrElse { fallback }
+        }
+
+        private fun decodeLongList(raw: String?): List<Long> {
+            if (raw.isNullOrBlank()) return emptyList()
+            return runCatching {
+                json.parseToJsonElement(raw).jsonArray.mapNotNull { it.jsonPrimitive.longOrNull }
+            }.getOrElse { emptyList() }
+        }
+
+        private fun decodeDoubleList(raw: String?, fallback: List<Double>): List<Double> {
+            if (raw.isNullOrBlank()) return fallback
+            return runCatching {
+                val decoded = json.parseToJsonElement(raw).jsonArray.mapNotNull { it.jsonPrimitive.doubleOrNull }
+                if (decoded.size >= 48) decoded else fallback
+            }.getOrElse { fallback }
+        }
         val booleanKeys = listOf(
             Keys.DARK_THEME, Keys.DYNAMIC_THEMING, Keys.DYNAMIC_ACCENT, Keys.SAVE_DYNAMIC_COLOR,
             Keys.PLAYER_GRADIENT, Keys.ANIMATE_PLAYER_GRADIENT, Keys.PLAYER_LYRIC_LINE,
@@ -1518,11 +1594,17 @@ class SettingsRepository @Inject constructor(
             Keys.SOURCE_UPGRADE_WHILE_PLAYING, Keys.INCLUDE_SYSTEM_AND_MESSAGING_AUDIO,
             Keys.SHOW_HEADER_PROFILE_PHOTO, Keys.AVATAR_DYNAMIC_COLOR,
             Keys.WELCOME_COMPLETED, Keys.TASTE_SETUP_COMPLETED, Keys.FIRST_SCAN_COMPLETED,
+            Keys.PAGE_HEADER_BLUR_PREF, Keys.FROSTED_MUSIC_BAR_PREF, Keys.PILL_MUSIC_BAR_PREF,
+            Keys.HOME_REDESIGN_V1, Keys.SETTINGS_V2, Keys.SETTINGS_V3, Keys.SHOW_PERFORMANCE_OPTIMIZER,
+            Keys.LYRICS_PROVIDER_WORD_SYNC_MIGRATED, Keys.LYRICS_OFFSET_PER_SONG_MIGRATED,
+            Keys.LYRICS_OFFSET_EARLIER_MIGRATED, Keys.STACK_SANS_DEFAULT_MIGRATED,
+            Keys.ACTIVE_LYRICS_INTENSITY_DEFAULT_MIGRATED,
         )
 
         val intKeys = listOf(
             Keys.ACCENT_COLOR, Keys.REPEAT_MODE, Keys.HAPTIC_STRENGTH, Keys.SONG_SORT,
-            Keys.CUSTOM_FONT_WEIGHT_DELTA, Keys.LYRICS_WEIGHT_OVERRIDE, Keys.CUSTOM_FONT_WEIGHT_LYRICS_DELTA,
+            Keys.CUSTOM_FONT_WEIGHT, Keys.CUSTOM_FONT_WEIGHT_DELTA, Keys.LYRICS_WEIGHT_OVERRIDE,
+            Keys.CUSTOM_FONT_WEIGHT_LYRICS_DELTA,
             Keys.ACTIVE_LYRICS_FONT_WEIGHT_DELTA, Keys.QUALITY_BADGE_LOOK, Keys.QUALITY_BADGE_ICON,
             Keys.QUALITY_BADGE_COLORS, Keys.QUALITY_BADGE_SEPARATOR, Keys.QUALITY_BADGE_SHAPE,
             Keys.QUALITY_BADGE_LAYOUT, Keys.QUALITY_BADGE_FIELDS, Keys.PROGRESS_THUMB_STYLE,
@@ -1541,9 +1623,11 @@ class SettingsRepository @Inject constructor(
         val floatKeys = listOf(
             Keys.ACCENT_VIBRANCY, Keys.VOLUME, Keys.SHEET_BLUR_INTENSITY, Keys.HEADER_BLUR_INTENSITY,
             Keys.STATUS_BAR_BLUR_INTENSITY, Keys.HOME_DARKNESS, Keys.SONGS_DARKNESS, Keys.LIBRARY_DARKNESS,
-            Keys.MUSIC_DARKNESS, Keys.LYRICS_DARKNESS, Keys.PLAYER_BLUR_INTENSITY, Keys.LYRICS_BLUR_INTENSITY,
+            Keys.MUSIC_DARKNESS, Keys.LYRICS_DARKNESS, Keys.DESKTOP_BACKGROUND_DARKNESS,
+            Keys.PLAYER_BLUR_INTENSITY, Keys.LYRICS_BLUR_INTENSITY,
             Keys.BG_BRIGHTNESS, Keys.BG_OPACITY, Keys.MUSIC_BAR_BLUR_INTENSITY, Keys.NAVBAR_BLUR_INTENSITY,
-            Keys.UI_SCALE, Keys.LETTER_SPACING_PERCENT, Keys.LYRICS_FONT_SCALE, Keys.LYRICS_LINE_SPACING,
+            Keys.UI_SCALE, Keys.DESKTOP_UI_SCALE, Keys.LETTER_SPACING_PERCENT, Keys.LYRICS_FONT_SCALE,
+            Keys.LYRICS_LINE_SPACING,
             Keys.PLAYER_ART_SCALE, Keys.PROGRESS_BAR_THICKNESS, Keys.PROGRESS_WAVE_HEIGHT,
             Keys.PROGRESS_WAVE_LENGTH, Keys.PROGRESS_WAVE_SPEED, Keys.PROGRESS_THUMB_WIDTH,
             Keys.PROGRESS_THUMB_HEIGHT, Keys.PROGRESS_THUMB_GAP, Keys.PROGRESS_INACTIVE_OPACITY,
@@ -1552,8 +1636,10 @@ class SettingsRepository @Inject constructor(
 
         val stringKeys = listOf(
             Keys.FONT_FAMILY, Keys.PLAYER_STYLE, Keys.LYRICS_STYLE, Keys.APP_BLUR_STYLE,
-            Keys.PLAYER_BLUR_STYLE, Keys.CUSTOM_BG_IMAGE_PATH, Keys.MUSIC_BAR_STYLE, Keys.NAVBAR_STYLE,
+            Keys.PLAYER_BLUR_STYLE, Keys.CUSTOM_BG_IMAGE_PATH, Keys.MUSIC_BAR_STYLE, Keys.MUSIC_BAR_STYLE_PREF,
+            Keys.NAVBAR_STYLE, Keys.NAVBAR_STYLE_PREF,
             Keys.HOME_SECTION_ORDER, Keys.LIBRARY_PINS, Keys.CUSTOM_FONT_FAMILY_LYRICS,
+            Keys.CUSTOM_FONT_WEIGHT_LYRICS,
             Keys.LYRICS_TEXT_CASE, Keys.LYRICS_ALIGNMENT, Keys.PLAYER_LYRIC_LINE_TRANSITION,
             Keys.ANIMATED_ARTWORK_MODE, Keys.ANIMATED_ARTWORK_SOURCE, Keys.ANIMATE_ALBUM_COVER_BY_STYLE,
             Keys.LYRICS_SYNC_STYLE, Keys.LYRICS_PROVIDER, Keys.LYRICS_PROVIDER_ORDER,

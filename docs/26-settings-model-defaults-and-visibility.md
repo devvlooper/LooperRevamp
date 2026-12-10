@@ -9,7 +9,7 @@
 Every persisted setting with its type, its default (resolved through `AppDefaults`) and its notes, plus all `AppDefaults` constants, the settings notifier (every setter) and the settings domain helpers.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/data/settings`
-- **Source files:** 7 (2,278 lines) · **Public declarations found in Kotlin:** 16/21
+- **Source files:** 7 (2,278 lines) · **Public declarations found in Kotlin:** 19/21
 
 ## Settings model — every persisted field
 
@@ -53,7 +53,7 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 34 | `progressWaveFromStart` | `bool` | `AppDefaults.progressWaveFromStart` | `false` |  | ✅ |
 | 35 | `progressFreezeWhenPaused` | `bool` | `AppDefaults.progressFreezeWhenPaused` | `false` |  | ✅ |
 | 36 | `progressGrowThumbOnDrag` | `bool` | `AppDefaults.progressGrowThumbOnDrag` | `true` |  | ✅ |
-| 37 | `artworkVisualizer` | `int?` | `—` | `` | Now Playing artwork visualizer, see ArtworkVisualizerType. Null means none / the default intensity / artwork colors. | ❌ |
+| 37 | `artworkVisualizer` | `int?` | `—` | `` | Now Playing artwork visualizer, see ArtworkVisualizerType. Null means none / the default intensity / artwork colors. | ✅ |
 | 38 | `artworkVisualizerIntensity` | `int?` | `—` | `` |  | ✅ |
 | 39 | `artworkVisualizerColors` | `int?` | `—` | `` |  | ✅ |
 | 40 | `artworkVisualizerSyncMs` | `int?` | `—` | `` | How long the effect waits after the audio is analysed, to line up with what's actually heard (output buffers, Bluetooth). | ✅ |
@@ -61,20 +61,20 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 42 | `alwaysBlurSheets` | `bool` | `AppDefaults.alwaysBlurSheets` | `false` | Forces the blur behind bottom sheets on regardless of Dynamic Theming -- that toggle changes accent colors/gradients app-wide too, so this gives sheets their blur without needing all of that. Indepen… | ✅ |
 | 43 | `blurMusicBar` | `bool` | `AppDefaults.blurMusicBar` | `false` | The Dynamic Theming music bar blur, with that theme off. | ✅ |
 | 44 | `blurNavbar` | `bool?` | `—` | `` | Blur the navigation bar (Classic, Capsule, Minimal) when Dynamic Theming is off. Nullable so existing databases default to false. | ✅ |
-| 45 | `pillMusicBarPref` | `bool?` | `—` | `` | Music bar with pill-shaped corners and circular artwork (2.7 shape). Null (never set, including settings saved before it existed): default. | ❌ |
+| 45 | `pillMusicBarPref` | `bool?` | `—` | `` | Music bar with pill-shaped corners and circular artwork (2.7 shape). Null (never set, including settings saved before it existed): default. | ✅ |
 | 46 | `classicNavbar` | `bool` | `false` | `` | The old (2.x) three-pill navbar, Search opening from the top bars. Off by default. | ✅ |
-| 47 | `frostedMusicBarPref` | `bool?` | `—` | `` | Music bar with the light white frost of 2.7 instead of the dark tint. A kind of the bar's blur: only while that blur is on (musicBarShouldBlur). | ❌ |
-| 48 | `musicBarStylePref` | `String?` | `—` | `` | Music bar style: 'pill', 'sections', 'artglow', 'bare'. Null defaults to 'pill'. | ❌ |
+| 47 | `frostedMusicBarPref` | `bool?` | `—` | `` | Music bar with the light white frost of 2.7 instead of the dark tint. A kind of the bar's blur: only while that blur is on (musicBarShouldBlur). | ✅ |
+| 48 | `musicBarStylePref` | `String?` | `—` | `` | Music bar style: 'pill', 'sections', 'artglow', 'bare'. Null defaults to 'pill'. | ✅ |
 | 49 | `appBlurStylePref` | `String?` | `—` | `` | Blur Style of Dynamic Theming's tab background (ArtBlurStyle name). Null: Classic, the original tab blur. | ✅ |
 | 50 | `playerBlurStylePref` | `String?` | `—` | `` | Now Playing Blur Style (ArtBlurStyle name). Null: each player style's own. | ✅ |
-| 51 | `navbarStylePref` | `String?` | `—` | `` | Navbar style: 'premium', 'classic', 'capsule', 'minimal'. Null migrates from classicNavbar. | ❌ |
+| 51 | `navbarStylePref` | `String?` | `—` | `` | Navbar style: 'premium', 'classic', 'capsule', 'minimal'. Null migrates from classicNavbar. | ✅ |
 | 52 | `statusBarBlur` | `bool` | `AppDefaults.statusBarBlur` | `false` | The fading blur under Home's pinned status-bar header; on its own toggle, independent of the sheet blur settings. | ✅ |
 | 53 | `pageHeaderBlurPref` | `bool?` | `—` | `` | The blur behind scrolled page headers, on its own toggle. Null (never set): follows the sheet blur, as it did before it had one. | ✅ |
 | 54 | `playerDynamicBackground` | `bool` | `AppDefaults.playerDynamicBackground` | `true` | The Dynamic Theming art background on the player screen only, without the app-wide accent/gradient changes. | ✅ |
 | 55 | `enableInternet` | `bool` | `AppDefaults.enableInternet` | `true` |  | ✅ |
 | 56 | `downloadArtwork` | `bool` | `AppDefaults.downloadArtwork` | `true` |  | ✅ |
 | 57 | `keepBackgroundGradient` | `bool` | `AppDefaults.keepBackgroundGradient` | `false` |  | ✅ |
-| 58 | `homeRedesignV1` | `bool` | `false` | `` | Set once the Home redesign's new defaults (▶▶ avatar, no kept background gradient) were applied to settings saved before it. | ❌ |
+| 58 | `homeRedesignV1` | `bool` | `false` | `` | Set once the Home redesign's new defaults (▶▶ avatar, no kept background gradient) were applied to settings saved before it. | ✅ |
 | 59 | `showQualityBadge` | `bool` | `AppDefaults.showQualityBadge` | `true` |  | ✅ |
 | 60 | `qualityBadgeLook` | `int?` | `—` | `` | Quality badge style (see QualityBadgeStyle); enum indices, null = default. | ✅ |
 | 61 | `qualityBadgeIcon` | `int?` | `—` | `` |  | ✅ |
@@ -102,9 +102,9 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 83 | `disableHaptics` | `bool` | `AppDefaults.disableHaptics` | `false` | Master switch for every haptic (AppHaptics). Stored inverted so rows saved before it existed read back as "haptics on". | ✅ |
 | 84 | `hapticStrength` | `int` | `AppDefaults.hapticStrength` | `0` | Haptic strength: 0 = Low (the original tuning), 1 = Medium, 2 = High. Rows saved before it existed read back as 0, i.e. unchanged. | ✅ |
 | 85 | `animateBackgroundGradient` | `bool` | `AppDefaults.animateBackgroundGradient` | `false` | Same animated gradient on the Home/Songs/Library background. Only takes effect while keepBackgroundGradient is on. | ✅ |
-| 86 | `settingsV2` | `bool` | `false` | `` |  | ❌ |
-| 87 | `settingsV3` | `bool` | `false` | `` |  | ❌ |
-| 88 | `showPerformanceOptimizer` | `bool` | `AppDefaults.showPerformanceOptimizer` | `false` |  | ❌ |
+| 86 | `settingsV2` | `bool` | `false` | `` |  | ✅ |
+| 87 | `settingsV3` | `bool` | `false` | `` |  | ✅ |
+| 88 | `showPerformanceOptimizer` | `bool` | `AppDefaults.showPerformanceOptimizer` | `false` |  | ✅ |
 | 89 | `customBackgroundImagePath` | `String?` | `—` | `` |  | ✅ |
 | 90 | `bgBrightness` | `double` | `AppDefaults.bgBrightness` | `0.5` |  | ✅ |
 | 91 | `bgOpacity` | `double` | `AppDefaults.bgOpacity` | `0.3` |  | ✅ |
@@ -135,12 +135,12 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 116 | `enableLyricsGradient` | `bool` | `AppDefaults.enableLyricsGradient` | `true` |  | ✅ |
 | 117 | `ambientColorBackground` | `bool` | `AppDefaults.ambientColorBackground` | `true` |  | ✅ |
 | 118 | `dynamicAccentColor` | `bool` | `AppDefaults.dynamicAccentColor` | `true` |  | ✅ |
-| 119 | `sortStrategyIndex` | `int` | `AppDefaults.defaultSongSortStrategyIndex` | `0` |  | ❌ |
+| 119 | `sortStrategyIndex` | `int` | `AppDefaults.defaultSongSortStrategyIndex` | `0` |  | ✅ |
 | 120 | `sortAscending` | `bool` | `AppDefaults.defaultSortAscending` | `false` |  | ✅ |
-| 121 | `albumSortOptionIndex` | `int` | `AppDefaults.defaultAlbumSortOptionIndex` | `0` |  | ❌ |
-| 122 | `artistSortOptionIndex` | `int` | `AppDefaults.defaultArtistSortOptionIndex` | `0` |  | ❌ |
-| 123 | `genreSortOptionIndex` | `int` | `AppDefaults.defaultGenreSortOptionIndex` | `0` |  | ❌ |
-| 124 | `collectionSortOptionIndex` | `int` | `AppDefaults.defaultCollectionSortOptionIndex` | `0` |  | ❌ |
+| 121 | `albumSortOptionIndex` | `int` | `AppDefaults.defaultAlbumSortOptionIndex` | `0` |  | ✅ |
+| 122 | `artistSortOptionIndex` | `int` | `AppDefaults.defaultArtistSortOptionIndex` | `0` |  | ✅ |
+| 123 | `genreSortOptionIndex` | `int` | `AppDefaults.defaultGenreSortOptionIndex` | `0` |  | ✅ |
+| 124 | `collectionSortOptionIndex` | `int` | `AppDefaults.defaultCollectionSortOptionIndex` | `0` |  | ✅ |
 | 125 | `artistGroupByAlbum` | `bool` | `AppDefaults.artistGroupByAlbum` | `true` | Artist pages list songs under album headers instead of one list. | ✅ |
 | 126 | `homeDarkness` | `double` | `AppDefaults.homeDarkness` | `0.35` |  | ✅ |
 | 127 | `songsDarkness` | `double` | `AppDefaults.songsDarkness` | `0.72` |  | ✅ |
@@ -154,7 +154,7 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 135 | `sheetBlurIntensity` | `double` | `AppDefaults.sheetBlurIntensity` | `16.0` |  | ✅ |
 | 136 | `playerBlurIntensity` | `double` | `AppDefaults.playerBlurIntensity` | `18.0` |  | ✅ |
 | 137 | `lyricsBlurIntensity` | `double` | `AppDefaults.lyricsBlurIntensity` | `20.0` |  | ✅ |
-| 138 | `desktopBackgroundDarkness` | `double` | `defaultDesktopBackgroundDarkness` | `` |  | ❌ |
+| 138 | `desktopBackgroundDarkness` | `double` | `defaultDesktopBackgroundDarkness` | `` |  | ✅ |
 | 139 | `selectedAvatarAsset` | `String` | `AppDefaults.selectedAvatarAsset` | `'looper_mark.svg'` | Home screen app-bar avatar. Filename only (not a full path) - it's always resolved against AppAssets.avatarDir, so renaming that folder is a one-place change instead of a data migration. | ✅ |
 | 140 | `userName` | `String` | `''` | `` | Name shown on the Account screen greeting. Empty = not set yet. | ✅ |
 | 141 | `userPhotoPath` | `String` | `''` | `` | Profile photo the user picked, copied into app support storage. | ✅ |
@@ -162,12 +162,12 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 143 | `avatarDynamicColor` | `bool` | `AppDefaults.avatarDynamicColor` | `false` | Only the default avatar (looper_main.svg) contains the swappable "#C0E200" accent color - see SelectedAvatar's doc comment. | ✅ |
 | 144 | `useNewFont` | `bool` | `AppDefaults.useNewFont` | `true` |  | ✅ |
 | 145 | `customFontFamily` | `String` | `AppDefaults.customFontFamily` | `'DM Sans'` |  | ✅ |
-| 146 | `customFontWeight` | `int` | `AppDefaults.customFontWeight` | `400` |  | ❌ |
+| 146 | `customFontWeight` | `int` | `AppDefaults.customFontWeight` | `400` |  | ✅ |
 | 147 | `customFontWeightDelta` | `int` | `AppDefaults.customFontWeightDelta` | `0` |  | ✅ |
 | 148 | `letterSpacingPercent` | `double` | `AppDefaults.letterSpacingPercent` | `-2.0` | NaN on rows saved before this field existed; read through the getter. | ✅ |
 | 149 | `useNewFontLyrics` | `bool` | `AppDefaults.useNewFontLyrics` | `true` |  | ✅ |
 | 150 | `customFontFamilyLyrics` | `String?` | `AppDefaults.customFontFamilyLyrics` | `null` |  | ✅ |
-| 151 | `customFontWeightLyrics` | `String` | `AppDefaults.customFontWeightLyrics` | `'Normal'` |  | ❌ |
+| 151 | `customFontWeightLyrics` | `String` | `AppDefaults.customFontWeightLyrics` | `'Normal'` |  | ✅ |
 | 152 | `customFontWeightLyricsDelta` | `int` | `AppDefaults.customFontWeightLyricsDelta` | `0` |  | ✅ |
 | 153 | `activeLyricsFontWeightDelta` | `int` | `AppDefaults.activeLyricsFontWeightDelta` | `0` |  | ✅ |
 | 154 | `lyricsWeightOverride` | `int` | `AppDefaults.lyricsWeightOverride` | `0` |  | ✅ |
@@ -179,24 +179,24 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | 160 | `equalizerGlobalMode` | `bool` | `AppDefaults.equalizerGlobalMode` | `true` |  | ✅ |
 | 161 | `firstTimeEqualizer` | `bool` | `AppDefaults.firstTimeEqualizer` | `true` |  | ✅ |
 | 162 | `enableAudioCache` | `bool` | `AppDefaults.enableAudioCache` | `true` |  | ✅ |
-| 163 | `audioCacheSizeMB` | `int` | `AppDefaults.audioCacheSizeMB` | `200` |  | ❌ |
+| 163 | `audioCacheSizeMB` | `int` | `AppDefaults.audioCacheSizeMB` | `200` |  | ✅ |
 | 164 | `audioCacheSecs` | `int` | `AppDefaults.audioCacheSecs` | `120` |  | ✅ |
-| 165 | `audioBackCacheSizeMB` | `int` | `AppDefaults.audioBackCacheSizeMB` | `100` |  | ❌ |
+| 165 | `audioBackCacheSizeMB` | `int` | `AppDefaults.audioBackCacheSizeMB` | `100` |  | ✅ |
 | 166 | `exclusiveHardwareMode` | `bool` | `AppDefaults.exclusiveHardwareMode` | `false` |  | ✅ |
 | 167 | `lyricsProvider` | `String` | `AppDefaults.defaultLyricsProvider` | `'lrc.red'` | Legacy: the single provider picked before [lyricsProviderOrder] existed. It heads the order until the user arranges the list. | ✅ |
 | 168 | `autoLyricsFallback` | `bool` | `AppDefaults.autoLyricsFallback` | `true` |  | ✅ |
 | 169 | `lyricsProviderOrder` | `List<String>` | `[]` | `` | The lyrics services (LyricsProviderInfo ids) in the order lookups ask them. Empty = the default order; services added in a later version slot in at their default position. | ✅ |
 | 170 | `lyricsProvidersOff` | `List<String>` | `[]` | `` | Services the user switched off - skipped by automatic lookups. | ✅ |
-| 171 | `lyricsProviderWordSyncMigrated` | `bool` | `false` | `` | One-time move of installs still on the old LRCLIB default to lrc.red (word-synced lyrics). Set once so a later deliberate LRCLIB pick sticks. | ❌ |
+| 171 | `lyricsProviderWordSyncMigrated` | `bool` | `false` | `` | One-time move of installs still on the old LRCLIB default to lrc.red (word-synced lyrics). Set once so a later deliberate LRCLIB pick sticks. | ✅ |
 | 172 | `lyricsSyncStyle` | `String` | `AppDefaults.lyricsSyncStyle` | `'char'` | How the active lyric line is highlighted: 'line' (whole line), 'word' (each word lights up as it's sung) or 'char' (smooth wipe through the letters). Word/char use real word timing when the lyrics ha… | ✅ |
 | 173 | `lyricsStyle` | `String` | `AppDefaults.lyricsStyle` | `'classic'` | Portrait Lyrics Screen layout style ('classic', 'arc', 'spatial', 'vinyl', 'editorial', 'karaoke', 'poster', 'oled', 'm3', 'timeline', 'zen', 'carddeck'). Empty/unknown falls back to 'classic'. | ✅ |
 | 174 | `lyricsOffsetMs` | `int` | `defaultLyricsOffsetMs` | `` | Legacy: the old user-adjustable offset for all songs. Only read by the [lyricsOffsetPerSongMigrated] migration. | ✅ |
-| 175 | `lyricsOffsetPerSongMigrated` | `bool` | `false` | `` | [Song.lyricsOffsetMs] used to be added on top of [lyricsOffsetMs]; set once stored song offsets have been turned into the song's full offset. | ❌ |
-| 176 | `lyricsOffsetEarlierMigrated` | `bool` | `false` | `` | [lyricsOffsetMs] used to mean positive = later; set once stored values have been flipped to the positive = earlier meaning. | ❌ |
-| 177 | `stackSansDefaultMigrated` | `bool` | `false` | `` | One-time move of installs still on the old default app font (Space Grotesk) to Stack Sans Text. Set once so a later deliberate pick sticks. | ❌ |
-| 178 | `activeLyricsIntensityDefaultMigrated` | `bool` | `false` | `` | One-time move of installs still on the old 0 % active-line intensity default to the new 35 %. Set once so a later deliberate 0 % sticks. | ❌ |
+| 175 | `lyricsOffsetPerSongMigrated` | `bool` | `false` | `` | [Song.lyricsOffsetMs] used to be added on top of [lyricsOffsetMs]; set once stored song offsets have been turned into the song's full offset. | ✅ |
+| 176 | `lyricsOffsetEarlierMigrated` | `bool` | `false` | `` | [lyricsOffsetMs] used to mean positive = later; set once stored values have been flipped to the positive = earlier meaning. | ✅ |
+| 177 | `stackSansDefaultMigrated` | `bool` | `false` | `` | One-time move of installs still on the old default app font (Space Grotesk) to Stack Sans Text. Set once so a later deliberate pick sticks. | ✅ |
+| 178 | `activeLyricsIntensityDefaultMigrated` | `bool` | `false` | `` | One-time move of installs still on the old 0 % active-line intensity default to the new 35 %. Set once so a later deliberate 0 % sticks. | ✅ |
 | 179 | `lyricsGestureTutorialSeen` | `bool` | `AppDefaults.lyricsGestureTutorialSeen` | `false` | Whether the user has already been shown the one-time "hidden gestures" tutorial on the Lyrics screen (tap to seek, long-press to select lines to share, pinch to resize, swipe down to close). | ✅ |
-| 180 | `desktopUiScale` | `double` | `AppDefaults.desktopUiScale` | `1.0` | Whole-UI scale on every platform, one of UiScaleSteps.steps. The name predates Android support; renaming it would drop saved values. Rows saved before this field existed come back as NaN - read it th… | ❌ |
+| 180 | `desktopUiScale` | `double` | `AppDefaults.desktopUiScale` | `1.0` | Whole-UI scale on every platform, one of UiScaleSteps.steps. The name predates Android support; renaming it would drop saved values. Rows saved before this field existed come back as NaN - read it th… | ✅ |
 | 181 | `lyricsFontScale` | `double` | `AppDefaults.lyricsFontScale` | `1.0` | Desktop only: lyrics text scale chosen by the user, multiplied by the automatic window-based scale. NaN on old rows - read it through LyricsScale.normalize. | ✅ |
 | 182 | `keepScreenAwake` | `bool?` | `—` | `` | Whether to keep the screen on while the player or lyrics are open. Null on existing installs, treated as true. | ✅ |
 | 183 | `forceHighRefreshRate` | `bool?` | `—` | `` | Whether to lock display to the highest available refresh rate (e.g. 120Hz). Null on existing installs, treated as true. | ✅ |
@@ -237,9 +237,9 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | `resumeOnStart` | `bool` | `false` | ✅ |
 | `permanentAudioFocusChange` | `bool` | `false` | ✅ |
 | `enableAudioCache` | `bool` | `true` | ✅ |
-| `audioCacheSizeMB` | `int` | `200` | ❌ |
+| `audioCacheSizeMB` | `int` | `200` | ✅ |
 | `audioCacheSecs` | `int` | `120` | ✅ |
-| `audioBackCacheSizeMB` | `int` | `100` | ❌ |
+| `audioBackCacheSizeMB` | `int` | `100` | ✅ |
 | `exclusiveHardwareMode` | `bool` | `false` | ✅ |
 | `equalizerEnabled` | `bool` | `false` | ✅ |
 | `equalizerGlobalMode` | `bool` | `true` | ✅ |
@@ -291,14 +291,14 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | `defaultDesktopBackgroundDarkness` | `double` | `0.92` | ❌ |
 | `bgBrightness` | `double` | `0.5` | ✅ |
 | `bgOpacity` | `double` | `0.3` | ✅ |
-| `desktopUiScale` | `double` | `1.0` | ❌ |
+| `desktopUiScale` | `double` | `1.0` | ✅ |
 | `lyricsFontScale` | `double` | `1.0` | ✅ |
 | `keepScreenAwake` | `bool` | `true` | ✅ |
 | `forceHighRefreshRate` | `bool` | `true` | ✅ |
 | `likeCelebrationAnimation` | `bool` | `true` | ✅ |
 | `selectedAvatarAsset` | `String` | `'looper_mark.svg'` | ✅ |
 | `avatarDynamicColor` | `bool` | `false` | ✅ |
-| `showPerformanceOptimizer` | `bool` | `false` | ❌ |
+| `showPerformanceOptimizer` | `bool` | `false` | ✅ |
 | `showHomeArtists` | `bool` | `true` | ✅ |
 | `showHomeAlbums` | `bool` | `false` | ✅ |
 | `showHomeGenres` | `bool` | `true` | ✅ |
@@ -308,12 +308,12 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | `enableSlideGesture` | `bool` | `true` | ✅ |
 | `useNewFont` | `bool` | `true` | ✅ |
 | `customFontFamily` | `String` | `'DM Sans'` | ✅ |
-| `customFontWeight` | `int` | `400` | ❌ |
+| `customFontWeight` | `int` | `400` | ✅ |
 | `customFontWeightDelta` | `int` | `0` | ✅ |
 | `letterSpacingPercent` | `double` | `-2.0` | ✅ |
 | `useNewFontLyrics` | `bool` | `true` | ✅ |
 | `customFontFamilyLyrics` | `String?` | `null` | ✅ |
-| `customFontWeightLyrics` | `String` | `'Normal'` | ❌ |
+| `customFontWeightLyrics` | `String` | `'Normal'` | ✅ |
 | `customFontWeightLyricsDelta` | `int` | `0` | ✅ |
 | `activeLyricsFontWeightDelta` | `int` | `0` | ✅ |
 | `lyricsWeightOverride` | `int` | `0` | ✅ |
@@ -374,7 +374,7 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | `onlineCachePlayedOnMobile` | `bool` | `true` | ✅ |
 | `onlinePreload` | `bool` | `true` | ✅ |
 | `onlinePreloadOnMobile` | `bool` | `true` | ✅ |
-| `onlineCacheLimitMB` | `int` | `5120` | ❌ |
+| `onlineCacheLimitMB` | `int` | `5120` | ✅ |
 | `onlinePreferLocal` | `bool` | `true` | ✅ |
 | `onlineDownloadQuality` | `String` | `'high'` | ✅ |
 | `crossfadeEnabled` | `bool` | `false` | ✅ |
@@ -385,7 +385,7 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | `animatedArtworkImmersiveBackground` | `bool` | `true` | ❌ |
 | `animatedArtworkAnimateAlbumCover` | `bool` | `true` | ❌ |
 | `animatedArtworkAmbientGlow` | `bool` | `false` | ❌ |
-| `animatedArtworkCacheLimitMB` | `int` | `300` | ❌ |
+| `animatedArtworkCacheLimitMB` | `int` | `300` | ✅ |
 
 
 ## 4. File map
@@ -421,8 +421,8 @@ Every persisted setting with its type, its default (resolved through `AppDefault
 | --- | --- | --- | --- |
 | `ArtworkVisualizerType` | enum | `` | ✅ `app/src/main/java/com/looper/music/ui/player/ArtworkVisualizer.kt` |
 | `ArtworkVisualizerIntensity` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
-| `ArtworkVisualizerColors` | enum | `` | ❌ missing |
-| `ArtworkVisualizerStyle` | class | `` | ❌ missing |
+| `ArtworkVisualizerColors` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
+| `ArtworkVisualizerStyle` | class | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
 
 - **enum `ArtworkVisualizerType`** (6): `none`, `aura`, `ring`, `wave`, `bars`, `breathing`
 - **enum `ArtworkVisualizerIntensity`** (3): `subtle`, `normal`, `strong`
@@ -467,7 +467,7 @@ L44    ArtworkVisualizerColors.values,
 | `QualityBadgeLayout` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
 | `QualityBadgeSeparator` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
 | `QualityBadgeField` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
-| `QualityBadgeStyle` | class | `` | ❌ missing |
+| `QualityBadgeStyle` | class | `` | ✅ `app/src/main/java/com/looper/music/core/defaults/AppDefaults.kt` |
 
 - **enum `QualityBadgeLook`** (3): `pill`, `outlined`, `text`
 - **enum `QualityBadgeIcon`** (8): `none`, `audioLines`, `waveform`, `disc`, `headphones`, `sparkles`, `gem`, `ribbon`

@@ -41,7 +41,7 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [00](00-index-and-how-to-use.md) Index & how to use this doc set | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [01](01-execution-plan.md) Execution plan (phases, tasks, gates) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [02](02-architecture-build-and-dependencies.md) Architecture, build, dependencies & app bootstrap | 9 | 1,344 | 12 | 12 | 1 | 3 | 44 | 8 |
-| [03](03-design-system-theme-colors-fonts.md) Design system: theme, colors, fonts, scale | 9 | 1,148 | 16 | 8 | 0 | 31 | 85 | 0 |
+| [03](03-design-system-theme-colors-fonts.md) Design system: theme, colors, fonts, scale | 9 | 1,148 | 16 | 14 | 0 | 31 | 85 | 0 |
 | [04](04-motion-scroll-physics-and-haptics.md) Motion system, scroll physics & haptics | 11 | 1,089 | 12 | 12 | 0 | 22 | 3 | 0 |
 | [05](05-common-widgets-and-building-blocks.md) Common widgets & building blocks | 29 | 3,388 | 34 | 5 | 7 | 24 | 133 | 15 |
 | [06](06-shell-navigation-navbars-and-music-bar.md) Shell, navigation, 5 navbars, 4 music bars & fluid player | 19 | 6,241 | 27 | 10 | 26 | 56 | 152 | 25 |
@@ -64,7 +64,7 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [23](23-song-info-audio-analysis-and-animated-artwork.md) Song info, audio analysis & animated artwork | 12 | 4,964 | 19 | 16 | 8 | 38 | 109 | 56 |
 | [24](24-analyze-listening-insights.md) Analyze: listening insights dashboard | 14 | 2,888 | 23 | 16 | 4 | 23 | 233 | 44 |
 | [25](25-bottom-sheets-dialogs-and-shared-android-widgets.md) Bottom sheets, dialogs & shared Android widgets | 21 | 8,129 | 38 | 12 | 11 | 37 | 741 | 158 |
-| [26](26-settings-model-defaults-and-visibility.md) Settings model: every field, default & visibility rule | 7 | 2,278 | 21 | 16 | 0 | 1 | 5 | 20 |
+| [26](26-settings-model-defaults-and-visibility.md) Settings model: every field, default & visibility rule | 7 | 2,278 | 21 | 19 | 0 | 1 | 5 | 20 |
 | [27](27-settings-screens-tiles-and-search.md) Settings UI: categories, every tile, pickers, previews & search | 29 | 14,415 | 176 | 8 | 16 | 42 | 1020 | 688 |
 | [28](28-android-platform-native-widgets-and-updates.md) Android platform: native code, home-screen widgets, QuickPlay, updates & system UI | 7 | 1,016 | 13 | 8 | 0 | 6 | 7 | 8 |
 | [29](29-assets-fonts-icons-and-shaders.md) Assets, fonts, icons & shaders | 1 | 338 | 11 | 0 | 0 | 0 | 0 | 0 |
@@ -73,4 +73,4 @@ This doc set is the full plan for porting **looper_music** (Flutter) into **Loop
 | [32](32-index-motion-durations-curves-springs-haptics.md) Index: every duration, curve, spring, tween & haptic | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [33](33-index-network-storage-keys-and-channels.md) Index: network endpoints, storage keys & platform channels | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [34](34-verification-qa-and-acceptance.md) Verification, QA & acceptance gate | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **446** | **147,327** | **847** | **331** | **234** | **833** | **6800** | **1957** |
+| **Total** | **446** | **147,327** | **847** | **340** | **234** | **833** | **6800** | **1957** |

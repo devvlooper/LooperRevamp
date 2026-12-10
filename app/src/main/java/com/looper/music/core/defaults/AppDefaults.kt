@@ -429,15 +429,18 @@ data class ProgressBarStyle(
         get() = waveLength / (2f * Math.PI.toFloat())
 
     fun clamped(): ProgressBarStyle = copy(
-        thickness = thickness.coerceIn(MIN_THICKNESS, MAX_THICKNESS),
-        waveHeight = waveHeight.coerceIn(MIN_WAVE_HEIGHT, MAX_WAVE_HEIGHT),
-        waveLength = waveLength.coerceIn(MIN_WAVE_LENGTH, MAX_WAVE_LENGTH),
-        waveSpeed = waveSpeed.coerceIn(MIN_WAVE_SPEED, MAX_WAVE_SPEED),
-        thumbWidth = thumbWidth.coerceIn(MIN_THUMB_WIDTH, MAX_THUMB_WIDTH),
-        thumbHeight = thumbHeight.coerceIn(MIN_THUMB_HEIGHT, MAX_THUMB_HEIGHT),
-        thumbGap = thumbGap.coerceIn(MIN_THUMB_GAP, MAX_THUMB_GAP),
-        inactiveOpacity = inactiveOpacity.coerceIn(MIN_INACTIVE_OPACITY, MAX_INACTIVE_OPACITY),
+        thickness = finiteOr(thickness, AppDefaults.PROGRESS_BAR_THICKNESS).coerceIn(MIN_THICKNESS, MAX_THICKNESS),
+        waveHeight = finiteOr(waveHeight, AppDefaults.PROGRESS_WAVE_HEIGHT).coerceIn(MIN_WAVE_HEIGHT, MAX_WAVE_HEIGHT),
+        waveLength = finiteOr(waveLength, AppDefaults.PROGRESS_WAVE_LENGTH).coerceIn(MIN_WAVE_LENGTH, MAX_WAVE_LENGTH),
+        waveSpeed = finiteOr(waveSpeed, AppDefaults.PROGRESS_WAVE_SPEED).coerceIn(MIN_WAVE_SPEED, MAX_WAVE_SPEED),
+        thumbWidth = finiteOr(thumbWidth, AppDefaults.PROGRESS_THUMB_WIDTH).coerceIn(MIN_THUMB_WIDTH, MAX_THUMB_WIDTH),
+        thumbHeight = finiteOr(thumbHeight, AppDefaults.PROGRESS_THUMB_HEIGHT).coerceIn(MIN_THUMB_HEIGHT, MAX_THUMB_HEIGHT),
+        thumbGap = finiteOr(thumbGap, AppDefaults.PROGRESS_THUMB_GAP).coerceIn(MIN_THUMB_GAP, MAX_THUMB_GAP),
+        inactiveOpacity = finiteOr(inactiveOpacity, AppDefaults.PROGRESS_INACTIVE_OPACITY).coerceIn(MIN_INACTIVE_OPACITY, MAX_INACTIVE_OPACITY),
     )
+
+    private fun finiteOr(value: Float, fallback: Float): Float =
+        if (value.isNaN() || value.isInfinite()) fallback else value
 
     companion object {
         const val MIN_THICKNESS = 3f
@@ -583,6 +586,8 @@ data class QualityBadgeConfig(
     }
 }
 
+typealias QualityBadgeStyle = QualityBadgeConfig
+
 enum class ArtworkVisualizerType(val label: String) {
     None("None"),
     Aura("Aura"),
@@ -616,6 +621,8 @@ enum class ArtworkVisualizerColorMode(val label: String) {
     }
 }
 
+typealias ArtworkVisualizerColors = ArtworkVisualizerColorMode
+
 data class ArtworkVisualizerConfig(
     val type: ArtworkVisualizerType = ArtworkVisualizerType.None,
     val intensity: ArtworkVisualizerIntensity = ArtworkVisualizerIntensity.Normal,
@@ -644,6 +651,8 @@ data class ArtworkVisualizerConfig(
         )
     }
 }
+
+typealias ArtworkVisualizerStyle = ArtworkVisualizerConfig
 
 data class ContentRegion(val code: String, val name: String)
 
@@ -856,6 +865,7 @@ object AppDefaults {
     const val KEEP_SONG_PROGRESS = false
     const val FADE_PLAY_PAUSE_STOP = true
     const val PLAY_PAUSE_STOP_FADE_MS = 150
+    const val PLAY_PAUSE_STOP_FADE_LENGTH = PLAY_PAUSE_STOP_FADE_MS
     const val RESUME_AFTER_CALL = true
     const val PAUSE_ON_DUCK = false
     const val RESUME_ON_BLUETOOTH_CONNECT = false
@@ -970,12 +980,13 @@ object AppDefaults {
     // Fonts & Typography Defaults
     // =========================================================================
     const val USE_NEW_FONT = true
-    const val CUSTOM_FONT_FAMILY = "Stack Sans Text"
+    const val CUSTOM_FONT_FAMILY = "DM Sans"
     const val APP_FONT_FAMILY = "DM Sans"
     const val CUSTOM_FONT_WEIGHT = 400
     const val CUSTOM_FONT_WEIGHT_DELTA = 0
     const val LETTER_SPACING_PERCENT = -2.0f
     const val USE_NEW_FONT_LYRICS = true
+    val CUSTOM_FONT_FAMILY_LYRICS: String? = null
     const val CUSTOM_FONT_WEIGHT_LYRICS = "Normal"
     const val CUSTOM_FONT_WEIGHT_LYRICS_DELTA = 0
     const val ACTIVE_LYRICS_FONT_WEIGHT_DELTA = 0
@@ -993,15 +1004,15 @@ object AppDefaults {
     const val ACTIVE_LYRICS_INTENSITY = 0.7f
     const val DEFAULT_INACTIVE_LYRICS_OPACITY = 0.35f
     const val LYRICS_NO_LINE_GROUPING = false
-    const val SHOW_LYRICS_TRANSLATION = true
-    const val SHOW_LYRICS_ROMANIZATION = true
+    const val SHOW_LYRICS_TRANSLATION = false
+    const val SHOW_LYRICS_ROMANIZATION = false
     const val LYRICS_OWN_BACKGROUND = false
     const val ENABLE_LYRICS_GRADIENT = true
     const val AMBIENT_COLOR_BACKGROUND = true
     const val LYRICS_ALIGNMENT = "auto"
-    const val LYRICS_SYNC_STYLE = "word"
+    const val LYRICS_SYNC_STYLE = "char"
     const val LYRICS_STYLE = "classic"
-    const val DEFAULT_LYRICS_OFFSET_MS = 0
+    const val DEFAULT_LYRICS_OFFSET_MS = 200
     const val DEFAULT_LYRICS_OFFSET_MS_V2 = 200
     const val DEFAULT_LYRICS_PROVIDER = "lrc.red"
     const val AUTO_LYRICS_FALLBACK = true

@@ -266,6 +266,14 @@ object SettingsVisibility {
 
     fun showUpdatesTile(): Boolean =
         BuildConfig.IS_GITHUB_FLAVOR
+
+    fun showImmersiveRow(
+        settings: AppSettingsState,
+        style: PlayerStyle = settings.playerStyle,
+    ): Boolean = isClassicPlayer(settings, style)
+
+    fun validBlur(value: Float, fallback: Float): Float =
+        if (value.isNaN() || value.isInfinite()) fallback else value
 }
 
 val AppSettingsState.appBackgroundMode: AppBackgroundMode
@@ -476,3 +484,76 @@ val AppSettingsState.showHapticStrength: Boolean
 
 val AppSettingsState.showUpdatesTile: Boolean
     get() = SettingsVisibility.showUpdatesTile()
+
+val AppSettingsState.showImmersiveRow: Boolean
+    get() = SettingsVisibility.showImmersiveRow(this)
+
+fun AppSettingsState.showImmersiveRow(style: PlayerStyle = playerStyle): Boolean =
+    SettingsVisibility.showImmersiveRow(this, style)
+
+// Dart-aligned visibility aliases
+val AppSettingsState.showSheetBlurSliders: Boolean
+    get() = showSheetBlurIntensity
+
+val AppSettingsState.showStatusBarBlurSlider: Boolean
+    get() = showStatusBarBlurIntensity
+
+val AppSettingsState.showHeaderBlurSlider: Boolean
+    get() = showHeaderBlurIntensity
+
+val AppSettingsState.showTabDarkness: Boolean
+    get() = showBackgroundDarknessSliders
+
+fun AppSettingsState.showPlayerBlur(
+    style: PlayerStyle = playerStyle,
+    ambientGlowActive: Boolean = showAnimatedArtworkSource && ambientGlow,
+): Boolean = showPlayerBlurIntensity(style, ambientGlowActive)
+
+val AppSettingsState.showLyricsBackgroundCard: Boolean
+    get() = showLyricsFollowPlayerBackground
+
+val AppSettingsState.showLyricsBlurSlider: Boolean
+    get() = showLyricsBlurIntensity
+
+// SheetBlur sigma helpers (from settings_notifier.dart SheetBlur extension)
+val AppSettingsState.statusBarBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        statusBarBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.STATUS_BAR_BLUR_INTENSITY,
+    ).coerceIn(0f, 20f)
+
+val AppSettingsState.headerBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        headerBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.HEADER_BLUR_INTENSITY,
+    ).coerceIn(0f, 40f)
+
+val AppSettingsState.musicBarBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        musicBarBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.MUSIC_BAR_BLUR_INTENSITY,
+    ).coerceIn(0f, 32f)
+
+val AppSettingsState.navbarBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        navbarBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.NAVBAR_BLUR_INTENSITY,
+    ).coerceIn(0f, 32f)
+
+val AppSettingsState.sheetBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        sheetBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.SHEET_BLUR_INTENSITY,
+    ).coerceIn(0f, 32f)
+
+val AppSettingsState.playerBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        playerBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.PLAYER_BLUR_INTENSITY,
+    ).coerceIn(0f, 40f)
+
+val AppSettingsState.lyricsBlurSigma: Float
+    get() = SettingsVisibility.validBlur(
+        lyricsBlurIntensity,
+        com.looper.music.core.defaults.AppDefaults.LYRICS_BLUR_INTENSITY,
+    ).coerceIn(0f, 40f)
