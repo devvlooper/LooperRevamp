@@ -36,6 +36,32 @@ object AppFonts {
     const val DEFAULT_FONT_FAMILY = DM_SANS
     const val DEFAULT_LETTER_SPACING_PERCENT = -2.0f
 
+    // CamelCase aliases matching Dart `AppFonts` tokens
+    const val dmSans = DM_SANS
+    const val stackSansText = STACK_SANS_TEXT
+    const val stackSansHeadline = STACK_SANS_HEADLINE
+    const val jost = JOST
+    const val poppins = POPPINS
+    const val spaceGrotesk = SPACE_GROTESK
+    const val plusJakartaSans = PLUS_JAKARTA_SANS
+    const val sora = SORA
+    const val googleSans = GOOGLE_SANS
+    const val notoSansDevanagari = NOTO_SANS_DEVANAGARI
+    const val playfairDisplay = PLAYFAIR_DISPLAY
+    const val jetBrainsMono = JETBRAINS_MONO
+
+    /**
+     * Ordered fallback font families per script when [family] lacks a glyph (e.g., Devanagari
+     * or other Indic scripts). Matches `AppFonts.scriptFallbackFor` in Dart.
+     */
+    fun scriptFallbackFor(family: String?): List<String> = when (family) {
+        GOOGLE_SANS -> emptyList()
+        POPPINS -> listOf(GOOGLE_SANS)
+        STACK_SANS_TEXT -> listOf(NOTO_SANS_DEVANAGARI, GOOGLE_SANS)
+        JOST, DM_SANS, SORA, PLUS_JAKARTA_SANS -> listOf(POPPINS, GOOGLE_SANS)
+        else -> listOf(GOOGLE_SANS)
+    }
+
     @Volatile
     var activeFontFamilyName: String = DEFAULT_FONT_FAMILY
 
@@ -349,6 +375,37 @@ object AppFonts {
         }
         return TextStyle(
             fontFamily = loadFontFamily(assets, familyName),
+            color = color,
+            fontSize = fontSize,
+            fontWeight = resolvedWeight,
+            fontStyle = fontStyle,
+            lineHeight = lineHeight,
+            letterSpacing = resolvedTracking,
+        )
+    }
+
+    fun getLyricsStyle(
+        assets: AssetManager,
+        useNewFontLyrics: Boolean,
+        family: String?,
+        activeWeightDelta: Int,
+        fontWeight: FontWeight? = null,
+        fontStyle: FontStyle = FontStyle.Normal,
+        letterSpacing: TextUnit = TextUnit.Unspecified,
+        color: Color = Color.Unspecified,
+        fontSize: TextUnit = 18.sp,
+        lineHeight: TextUnit = TextUnit.Unspecified,
+    ): TextStyle {
+        val activeFamily = if (useNewFontLyrics) (family ?: SPACE_GROTESK) else STACK_SANS_TEXT
+        val delta = if (useNewFontLyrics) activeWeightDelta else 0
+        val resolvedWeight = fontWeight ?: getAdjustedWeight(FontWeight.SemiBold, delta)
+        val resolvedTracking = if (letterSpacing.isUnspecified) {
+            spacingFor(fontSize)
+        } else {
+            letterSpacing
+        }
+        return TextStyle(
+            fontFamily = loadFontFamily(assets, activeFamily),
             color = color,
             fontSize = fontSize,
             fontWeight = resolvedWeight,

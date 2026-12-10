@@ -16,8 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.graphics.ColorUtils
-import androidx.palette.graphics.Palette
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -33,15 +31,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
+
+data class ThemeState(
+    val colorScheme: ColorScheme,
+    val isDynamic: Boolean = true,
+)
 
 data class ArtworkThemePalette(
     val primary: Color,
@@ -55,6 +51,7 @@ data class ArtworkThemePalette(
  * downscaling to 112x112, caching up to 48 palettes, and applying HCT-equivalent tone & vibrancy.
  */
 object ArtworkColorExtractor {
+    const val APPLY_AFTER_MS = 450L
     private const val MAX_SAMPLE_DIM = 112
     private const val CACHE_SIZE = 48
     private const val VIBRANCY_CACHE_SIZE = 512
@@ -110,11 +107,25 @@ object ArtworkColorExtractor {
         val shouldRecycle = loaded.owned
 
         val palette = try {
-            val generated = Palette.from(bitmap)
-                .maximumColorCount(64)
-                .clearFilters()
-                .generate()
-            buildPalette(generated)
+            val w = bitmap.width
+            val h = bitmap.height
+            val pixels = IntArray(w * h)
+            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+            val extracted = ArtworkColors.extractFromPixels(pixels)
+            if (extracted != null) {
+                val p = readableOnDark(extracted.primary)
+                val s = readableOnDark(extracted.secondary)
+                val liftedAccents = extracted.accents.map { readableOnDark(it) }
+                ArtworkThemePalette(
+                    primary = p,
+                    secondary = s,
+                    dominant = extracted.dominant,
+                    accents = if (liftedAccents.size >= 2) liftedAccents else listOf(p, s),
+                )
+            } else {
+                val fallback = readableOnDark(AppColors.Lime)
+                ArtworkThemePalette(primary = fallback, secondary = fallback)
+            }
         } finally {
             if (shouldRecycle && !bitmap.isRecycled) {
                 bitmap.recycle()
@@ -237,136 +248,17 @@ object ArtworkColorExtractor {
         return LoadedBitmap(current, owned)
     }
 
-    private fun buildPalette(palette: Palette): ArtworkThemePalette {
-        val swatches = palette.swatches
-        if (swatches.isEmpty()) {
-            val fallback = readableOnDark(AppColors.Lime)
-            return ArtworkThemePalette(primary = fallback, secondary = fallback)
-        }
-
-        val totalPopulation = swatches.sumOf { it.population }.coerceAtLeast(1)
-        val dominantRgb = swatches.maxByOrNull { it.population }?.rgb ?: AppColors.Lime.toArgb()
-
-        val hueShare = FloatArray(360)
-        val lab = DoubleArray(3)
-        data class RankedSwatch(
-            val rgb: Int,
-            val tone: Float,
-            val chroma: Float,
-            val hue: Float,
-            val score: Float,
-        )
-
-        val candidates = ArrayList<RankedSwatch>(swatches.size)
-        for (swatch in swatches) {
-            ColorUtils.colorToLAB(swatch.rgb, lab)
-            val tone = lab[0].toFloat()
-            val chroma = hypot(lab[1], lab[2]).toFloat()
-            val hue = sanitizeDegrees((Math.toDegrees(atan2(lab[2], lab[1]))).toFloat())
-            val share = swatch.population.toFloat() / totalPopulation
-            if (chroma >= 10f && tone >= 8f) {
-                val baseHue = floor(hue).toInt()
-                for (d in -14 until 16) {
-                    hueShare[sanitizeDegreesInt(baseHue + d)] += share
-                }
-            }
-            candidates.add(RankedSwatch(swatch.rgb, tone, chroma, hue, 0f))
-        }
-
-        val ranked = candidates.mapNotNull { item ->
-            val share = hueShare[sanitizeDegreesInt(item.hue.roundToInt())]
-            if (item.chroma < 8f || share <= 0.01f) return@mapNotNull null
-            if (item.tone < 12f || item.tone > 94f) return@mapNotNull null
-            val chromaWeight = if (item.chroma < 48f) 0.1f else 0.3f
-            val score = share * 100f * 0.7f + (item.chroma - 48f) * chromaWeight
-            item.copy(score = score)
-        }.sortedByDescending { it.score }
-
-        if (ranked.isEmpty()) {
-            val primaryInt = palette.getVibrantColor(
-                palette.getLightVibrantColor(dominantRgb),
-            )
-            val secondaryInt = palette.getMutedColor(
-                palette.getDarkVibrantColor(primaryInt),
-            )
-            val p = readableOnDark(Color(primaryInt))
-            val s = readableOnDark(Color(secondaryInt))
-            return ArtworkThemePalette(
-                primary = p,
-                secondary = s,
-                dominant = Color(dominantRgb),
-                accents = listOf(p, s),
-            )
-        }
-
-        val chosen = mutableListOf(ranked.first())
-        fun fill(distinct: (RankedSwatch, RankedSwatch) -> Boolean) {
-            for (candidate in ranked) {
-                if (chosen.size >= 4) return
-                if (chosen.all { distinct(it, candidate) }) {
-                    chosen.add(candidate)
-                }
-            }
-        }
-
-        fill { a, b -> hueDiff(a.hue, b.hue) >= 40f }
-        if (chosen.size < 2) fill { a, b -> hueDiff(a.hue, b.hue) >= 25f }
-        fill { a, b ->
-            hueDiff(a.hue, b.hue) >= 25f ||
-                (hueDiff(a.hue, b.hue) >= 8f && abs(a.tone - b.tone) >= 22f)
-        }
-        if (chosen.size < 2) fill { a, b -> hueDiff(a.hue, b.hue) >= 15f }
-
-        val primaryRaw = chosen.first()
-        val secondaryRaw = if (chosen.size > 1) {
-            chosen[1]
-        } else {
-            ranked.firstOrNull { abs(it.tone - primaryRaw.tone) >= 15f }
-                ?: primaryRaw
-        }
-
-        val primaryColor = readableOnDark(Color(primaryRaw.rgb))
-        val secondaryColor = readableOnDark(Color(secondaryRaw.rgb))
-        val accentColors = chosen.map { readableOnDark(Color(it.rgb)) }
-
-        return ArtworkThemePalette(
-            primary = primaryColor,
-            secondary = secondaryColor,
-            dominant = Color(dominantRgb),
-            accents = if (accentColors.size >= 2) accentColors else listOf(primaryColor, secondaryColor),
-        )
-    }
-
     /**
      * Lifts [color] just enough to stay legible as an accent on a dark/OLED background,
-     * preserving hue and perceptual chroma (CIE Lab L* tone, not HSL lightness, so colors
+     * preserving hue and perceptual chroma (HCT tone, not HSL lightness, so colors
      * don't wash out toward pastel). Colors with tone >= [minTone] are returned unchanged.
      */
-    fun readableOnDark(color: Color, minTone: Float = 58f): Color {
-        val argb = color.toArgb()
-        val lab = DoubleArray(3)
-        ColorUtils.colorToLAB(argb, lab)
-        if (lab[0] >= minTone) return color
-
-        val chroma = hypot(lab[1], lab[2])
-        if (chroma < 1.0) {
-            val lifted = ColorUtils.LABToColor(minTone.toDouble(), 0.0, 0.0)
-            return Color(lifted).copy(alpha = color.alpha)
-        }
-        val hueRad = atan2(lab[2], lab[1])
-        val maxChroma = maxInGamutChroma(minTone.toDouble(), hueRad)
-        val targetChroma = min(chroma, maxChroma)
-        val lifted = ColorUtils.LABToColor(
-            minTone.toDouble(),
-            targetChroma * cos(hueRad),
-            targetChroma * sin(hueRad),
-        )
-        return Color(lifted).copy(alpha = color.alpha)
-    }
+    fun readableOnDark(color: Color, minTone: Float = 58f): Color =
+        ArtworkColors.readableOnDark(color, minTone)
 
     /**
      * Increases [color] vibrancy by [vibrancy] in `[0, 1]`, pushing chroma toward the maximum
-     * displayable sRGB chroma at constant perceptual tone & hue. Memoized by `(rgb, t)`.
+     * displayable sRGB chroma at constant perceptual HCT tone & hue. Memoized by `(rgb, t)`.
      */
     fun applyVibrancy(color: Color, vibrancy: Float): Color {
         if (vibrancy.isNaN() || vibrancy <= 0f) return color
@@ -379,87 +271,10 @@ object ArtworkColorExtractor {
             return Color(cachedRgb).copy(alpha = color.alpha)
         }
 
-        val lab = DoubleArray(3)
-        ColorUtils.colorToLAB(color.toArgb(), lab)
-        val tone = lab[0]
-        val chroma = hypot(lab[1], lab[2])
-        if (chroma < 4.0) {
-            vibrancyCache.put(cacheKey, color.toArgb())
-            return color
-        }
-
-        val hueRad = atan2(lab[2], lab[1])
-        val maxChroma = maxInGamutChroma(tone, hueRad)
-        if (maxChroma <= chroma) {
-            vibrancyCache.put(cacheKey, color.toArgb())
-            return color
-        }
-
-        val boostedChroma = chroma + (maxChroma - chroma) * t
-        val resultInt = ColorUtils.LABToColor(
-            tone,
-            boostedChroma * cos(hueRad),
-            boostedChroma * sin(hueRad),
-        )
-        vibrancyCache.put(cacheKey, resultInt)
-        return Color(resultInt).copy(alpha = color.alpha)
+        val boosted = ArtworkColors.boostChroma(color, t)
+        vibrancyCache.put(cacheKey, boosted.toArgb())
+        return boosted
     }
-
-    /**
-     * Binary-searches the maximum sRGB-gamut chroma for a given CIE Lab [tone] (L*) and [hueRad].
-     */
-    private fun maxInGamutChroma(tone: Double, hueRad: Double): Double {
-        var low = 0.0
-        var high = 150.0
-        val cosH = cos(hueRad)
-        val sinH = sin(hueRad)
-        repeat(14) {
-            val mid = (low + high) * 0.5
-            if (isLabInSrgbGamut(tone, mid * cosH, mid * sinH)) {
-                low = mid
-            } else {
-                high = mid
-            }
-        }
-        return low
-    }
-
-    private fun isLabInSrgbGamut(l: Double, a: Double, b: Double): Boolean {
-        val fy = (l + 16.0) / 116.0
-        val fx = a / 500.0 + fy
-        val fz = fy - b / 200.0
-
-        val xr = if (fx.pow(3.0) > 0.008856) fx.pow(3.0) else (116.0 * fx - 16.0) / 903.3
-        val yr = if (l > 7.9996248) ((l + 16.0) / 116.0).pow(3.0) else l / 903.3
-        val zr = if (fz.pow(3.0) > 0.008856) fz.pow(3.0) else (116.0 * fz - 16.0) / 903.3
-
-        // D65 reference white
-        val x = xr * 0.95047
-        val y = yr * 1.00000
-        val z = zr * 1.08883
-
-        val rLin = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z
-        val gLin = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z
-        val bLin = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z
-
-        val eps = 0.002
-        return rLin in -eps..(1.0 + eps) &&
-            gLin in -eps..(1.0 + eps) &&
-            bLin in -eps..(1.0 + eps)
-    }
-
-    private fun sanitizeDegrees(deg: Float): Float {
-        val rem = deg % 360f
-        return if (rem < 0f) rem + 360f else rem
-    }
-
-    private fun sanitizeDegreesInt(deg: Int): Int {
-        val rem = deg % 360
-        return if (rem < 0) rem + 360 else rem
-    }
-
-    private fun hueDiff(a: Float, b: Float): Float =
-        180f - abs(abs(a - b) - 180f)
 }
 
 /**

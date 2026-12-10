@@ -9,7 +9,7 @@
 Tokens, the color palette, OLED vs warm-dark surfaces, dynamic artwork colors and vibrancy, accent colors, the 12 font families with letter spacing and weight offset, UI scale steps, and responsive helpers.
 
 - **Kotlin package:** `app/src/main/java/com/looper/music/core/theme`
-- **Source files:** 9 (1,148 lines) · **Public declarations found in Kotlin:** 8/16
+- **Source files:** 9 (1,148 lines) · **Public declarations found in Kotlin:** 14/16
 
 ## 2. Porting rules for this area
 
@@ -158,14 +158,14 @@ Resolve names such as `AppRadius.x4l` or `AppSpacing.s6` in other docs with this
 | `AppFonts.jost` | `String` | `'Jost'` | ✅ |
 | `AppFonts.spaceGrotesk` | `String` | `'Space Grotesk'` | ✅ |
 | `AppFonts.sora` | `String` | `'Sora'` | ✅ |
-| `AppFonts.googleSans` | `String` | `'Google Sans'` | ❌ |
-| `AppFonts.plusJakartaSans` | `String` | `'Plus Jakarta Sans'` | ❌ |
+| `AppFonts.googleSans` | `String` | `'Google Sans'` | ✅ |
+| `AppFonts.plusJakartaSans` | `String` | `'Plus Jakarta Sans'` | ✅ |
 | `AppFonts.poppins` | `String` | `'Poppins'` | ✅ |
-| `AppFonts.notoSansDevanagari` | `String` | `'Noto Sans Devanagari'` | ❌ |
-| `AppFonts.playfairDisplay` | `String` | `'Playfair Display'` | ❌ |
-| `AppFonts.jetBrainsMono` | `String` | `'JetBrains Mono'` | ❌ |
+| `AppFonts.notoSansDevanagari` | `String` | `'Noto Sans Devanagari'` | ✅ |
+| `AppFonts.playfairDisplay` | `String` | `'Playfair Display'` | ✅ |
+| `AppFonts.jetBrainsMono` | `String` | `'JetBrains Mono'` | ✅ |
 | `AppFonts.selectableFamilies` | `List<String>` | `[ 'Jost', 'Stack Sans Text', 'DM Sans', 'Poppins', 'Space Grotesk', 'Plus Jakarta Sans', 'Sora', 'Google Sans', ]` | ✅ |
-| `AppFonts.dmSans` | `String` | `'DM Sans'` | ❌ |
+| `AppFonts.dmSans` | `String` | `'DM Sans'` | ✅ |
 | `AppIcons._base` | `String` | `'assets/icons/android/'` | ❌ |
 | `AppIcons.home` | `String` | `'${_base}home.svg'` | ✅ |
 | `AppIcons.songs` | `String` | `'${_base}songs.svg'` | ✅ |
@@ -342,11 +342,11 @@ Resolve names such as `AppRadius.x4l` or `AppSpacing.s6` in other docs with this
 | `lib/core/theme/app_fonts.dart` | 274 | ✅ `app/src/main/java/com/looper/music/core/theme/AppFonts.kt` |
 | `lib/core/theme/app_icons.dart` | 52 | ✅ `app/src/main/java/com/looper/music/core/theme/AppIcons.kt` |
 | `lib/core/theme/app_tokens.dart` | 182 | ✅ `app/src/main/java/com/looper/music/core/theme/AppTokens.kt` |
-| `lib/core/theme/theme_provider.dart` | 217 | ❌ missing |
-| `lib/core/utils/artwork_colors.dart` | 272 | ❌ missing |
-| `lib/core/utils/responsive.dart` | 32 | ❌ missing |
-| `lib/core/utils/ui_scale_steps.dart` | 25 | ❌ missing |
-| `lib/core/utils/ui_utils.dart` | 54 | ❌ missing |
+| `lib/core/theme/theme_provider.dart` | 217 | ✅ `app/src/main/java/com/looper/music/core/theme/LooperTheme.kt` |
+| `lib/core/utils/artwork_colors.dart` | 272 | ✅ `app/src/main/java/com/looper/music/core/theme/ArtworkColors.kt` |
+| `lib/core/utils/responsive.dart` | 32 | ✅ `app/src/main/java/com/looper/music/core/theme/Responsive.kt` |
+| `lib/core/utils/ui_scale_steps.dart` | 25 | ✅ `app/src/main/java/com/looper/music/core/theme/UiScaleSteps.kt` |
+| `lib/core/utils/ui_utils.dart` | 54 | ✅ `app/src/main/java/com/looper/music/core/theme/UiUtils.kt` |
 
 ## 5. File-by-file inventory
 
@@ -507,12 +507,12 @@ L180   static const Color black35 = Color(0x59000000);
 
 ### `lib/core/theme/theme_provider.dart`
 
-- **Size:** 217 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/theme/ThemeProvider.kt`
+- **Size:** 217 lines · **Kotlin target:** `app/src/main/java/com/looper/music/core/theme/LooperTheme.kt`
 - [ ] Ported  - [ ] Every value below matches  - [ ] Checked on device next to the Flutter build
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ThemeState` | class | `` | ❌ missing |
+| `ThemeState` | class | `` | ✅ `app/src/main/java/com/looper/music/core/theme/LooperTheme.kt` |
 | `AppTheme` | class | `extends _$AppTheme` | ❌ missing |
 
 
@@ -543,7 +543,7 @@ L204   : AppColors.grey1E;
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `ArtworkColors` | class | `` | ❌ missing |
+| `ArtworkColors` | class | `` | ✅ `app/src/main/java/com/looper/music/core/theme/ArtworkColors.kt` |
 
 
 **Design values (colors · spacing · radii · type · sizes)** (2)
@@ -559,8 +559,8 @@ L146   return Color(hct.toInt()).withValues(alpha: color.a);
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `WindowClass` | enum | `` | ❌ missing |
-| `Responsive` | class | `` | ❌ missing |
+| `WindowClass` | enum | `` | ✅ `app/src/main/java/com/looper/music/core/theme/Responsive.kt` |
+| `Responsive` | class | `` | ✅ `app/src/main/java/com/looper/music/core/theme/Responsive.kt` |
 
 - **enum `WindowClass`** (3): `compact`, `medium`, `expanded`
 
@@ -571,7 +571,7 @@ L146   return Color(hct.toInt()).withValues(alpha: color.a);
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `UiScaleSteps` | class | `` | ❌ missing |
+| `UiScaleSteps` | class | `` | ✅ `app/src/main/java/com/looper/music/core/theme/UiScaleSteps.kt` |
 
 
 ### `lib/core/utils/ui_utils.dart`
@@ -581,7 +581,7 @@ L146   return Color(hct.toInt()).withValues(alpha: color.a);
 
 | Declaration | Kind | Signature | Kotlin |
 | --- | --- | --- | --- |
-| `UiUtils` | class | `` | ❌ missing |
+| `UiUtils` | class | `` | ✅ `app/src/main/java/com/looper/music/core/theme/UiUtils.kt` |
 | `UiScalingExtension` | extension | `` | ❌ missing |
 
 
