@@ -1,5 +1,6 @@
 package com.looper.music.ui.sheets
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,6 +49,41 @@ class SheetBackdropState {
 }
 
 val LocalSheetBackdropState = compositionLocalOf { SheetBackdropState() }
+
+typealias SheetBackdropBlurState = SheetBackdropState
+
+class SheetProgress(val progress: Float = 0f)
+
+@Composable
+fun SheetBackdropBlur(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = (0.55f * progress).coerceIn(0f, 0.55f))),
+    )
+}
+
+@Composable
+fun SheetBackdrop(
+    progress: Float,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SheetBackdropBlur(progress = progress, modifier = modifier)
+}
+
+@Composable
+fun AppBottomSheetContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        content()
+    }
+}
 
 /**
  * Wraps the main page content and applies the `1 - 0.08 * t` receding scale

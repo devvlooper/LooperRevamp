@@ -29,6 +29,54 @@ import com.looper.music.core.theme.AppSpacing
 import com.looper.music.ui.components.ArtworkBox
 
 @Composable
+fun EditSheetScaffold(
+    title: String,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        content()
+        EditSheetActions(onCancel = onCancel, onSave = onSave)
+    }
+}
+
+@Composable
+fun EditSheetArtwork(
+    artPath: String?,
+    onPickImageUri: (String) -> Unit,
+    onRemoveArtwork: (() -> Unit)? = null,
+) {
+    EditArtworkPickerRow(
+        artPath = artPath,
+        onPickImageUri = onPickImageUri,
+        onRemoveArtwork = onRemoveArtwork,
+    )
+}
+
+@Composable
+fun EditSheetRemoveArtworkButton(
+    onRemove: () -> Unit,
+) {
+    androidx.compose.material3.TextButton(onClick = onRemove) {
+        Text("Remove Artwork")
+    }
+}
+
+@Composable
+fun EditSheetField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    EditField(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+    )
+}
+
+@Composable
 fun EditArtworkPickerRow(
     artPath: String?,
     onPickImageUri: (String) -> Unit,

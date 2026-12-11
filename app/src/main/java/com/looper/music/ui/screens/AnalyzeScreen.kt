@@ -38,6 +38,30 @@ import com.looper.music.features.analyze.AnalyzeSnapshot
 import com.looper.music.features.analyze.DayPart
 import com.looper.music.ui.components.ArtworkBox
 
+/**
+ * 1:1 port of `AnalyzeTopSongsLimit` (`analyze_notifier.dart`).
+ */
+object AnalyzeTopSongsLimit {
+    const val DEFAULT = 10
+    const val EXPANDED = 20
+}
+
+/**
+ * 1:1 port of `LooperAnalyzeView` (`looper_analyze_view.dart`).
+ */
+@Composable
+fun LooperAnalyzeView(
+    snapshot: AnalyzeSnapshot,
+    onBack: () -> Unit,
+    onPlaySong: (SongEntity) -> Unit,
+) {
+    AnalyzeScreen(
+        snapshot = snapshot,
+        onBack = onBack,
+        onPlaySong = onPlaySong,
+    )
+}
+
 @Composable
 fun AnalyzeScreen(
     snapshot: AnalyzeSnapshot,

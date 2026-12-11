@@ -25,6 +25,12 @@ enum class DayPart(val label: String) {
     }
 }
 
+typealias SongStat = SongListenStat
+typealias ArtistStat = GroupListenStat
+typealias AlbumStat = GroupListenStat
+typealias DailyCount = DailyPlayPoint
+typealias DayPartCount = DayPartCell
+
 data class SongListenStat(
     val song: SongEntity,
     val score: Double,

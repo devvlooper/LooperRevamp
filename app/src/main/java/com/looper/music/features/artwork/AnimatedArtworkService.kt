@@ -44,6 +44,45 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Serializable
+/**
+ * 1:1 port of `AnimatedArtworkSettings` (`animated_artwork_service.dart`).
+ */
+data class AnimatedArtworkSettings(
+    val mode: AnimatedArtworkMode = AnimatedArtworkMode.WifiOnly,
+    val showOnNowPlaying: Boolean = true,
+    val showOnCollections: Boolean = true,
+)
+
+/**
+ * 1:1 port of `AnimatedArtworkSettingsNotifier` (`animated_artwork_service.dart`).
+ */
+@Singleton
+class AnimatedArtworkSettingsNotifier @Inject constructor() {
+    private val _state = kotlinx.coroutines.flow.MutableStateFlow(AnimatedArtworkSettings())
+    val state: kotlinx.coroutines.flow.StateFlow<AnimatedArtworkSettings> = _state
+
+    fun update(next: AnimatedArtworkSettings) {
+        _state.value = next
+    }
+}
+
+/**
+ * 1:1 port of `FailedMotionArtwork` (`animated_artwork_service.dart`).
+ */
+@Singleton
+class FailedMotionArtwork @Inject constructor() {
+    private val _failed = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    val failed: kotlinx.coroutines.flow.StateFlow<Set<String>> = _failed
+
+    fun markFailed(key: String) {
+        _failed.value = _failed.value + key
+    }
+
+    fun clear() {
+        _failed.value = emptySet()
+    }
+}
+
 data class MotionArtworkResult(
     val squareMp4Url: String? = null,
     val tallMp4Url: String? = null,

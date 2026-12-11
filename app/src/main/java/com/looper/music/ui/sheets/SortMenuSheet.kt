@@ -43,6 +43,8 @@ data class SortOption(
     val label: String,
 )
 
+typealias SortMenuItem = SortOption
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SortMenuSheet(
