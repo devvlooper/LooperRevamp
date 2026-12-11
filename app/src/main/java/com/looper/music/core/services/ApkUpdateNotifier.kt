@@ -265,6 +265,24 @@ private val NON_DIGIT_DOT_REGEX = Regex("""[^0-9.]""")
  * selects the device ABI or universal APK, downloads with streaming progress (`0f..1f`),
  * verifies byte length and SHA-256 digest, and hands the verified [File] to [InAppUpdater.installApk].
  */
+enum class ApkInstallStatus {
+    Idle,
+    Installing,
+    Installed,
+    Failed,
+}
+
+object ApkInstaller {
+    fun canInstallPackages(context: android.content.Context): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+}
+
+typealias ApkUpdate = ApkUpdateNotifier
+
 @Singleton
 class ApkUpdateNotifier @Inject constructor(
     @ApplicationContext private val context: Context,

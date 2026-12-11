@@ -17,6 +17,8 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
+typealias GithubRelease = GithubReleaseInfo
+
 data class GithubReleaseInfo(
     val tag: String,
     val notes: String,

@@ -26,6 +26,19 @@ import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 
 /**
+ * 1:1 port of `SystemNavigationBar` (`lib/core/services/system_navigation_bar.dart`).
+ */
+object SystemNavigationBar {
+    fun apply(activity: Activity, transparent: Boolean = true) {
+        WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+        if (transparent) {
+            @Suppress("DEPRECATION")
+            activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        }
+    }
+}
+
+/**
  * Ref-counted Android system bar visibility controller (maintaining edge-to-edge layout
  * with [WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE]) plus
  * `AudioManager.STREAM_MUSIC` volume observation and control.
