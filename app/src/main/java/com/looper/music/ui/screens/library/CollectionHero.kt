@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,66 +115,29 @@ fun CollectionHero(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Play pill
-                Row(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(AppRadius.full))
-                        .background(accent)
-                        .clickable(onClick = onPlay)
-                        .padding(horizontal = 22.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LooperAssetIcon(
-                        assetPath = AppIcons.play,
-                        contentDescription = "Play",
-                        tint = Color.Black,
-                        size = 22.dp,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Play",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black,
-                    )
-                }
+                HeroPillButton(
+                    iconAsset = AppIcons.play,
+                    label = "Play",
+                    containerColor = accent,
+                    contentColor = Color.Black,
+                    onClick = onPlay,
+                )
 
-                // Shuffle round button
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isShuffleActive) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f),
-                        )
-                        .clickable(onClick = onShuffle),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LooperAssetIcon(
-                        assetPath = AppIcons.shuffle,
-                        contentDescription = "Shuffle",
-                        tint = if (isShuffleActive) accent else Color.White,
-                        size = AppIcons.miniPlayerIcon,
-                    )
-                }
+                HeroRoundButton(
+                    iconAsset = AppIcons.shuffle,
+                    contentDescription = "Shuffle",
+                    containerColor = if (isShuffleActive) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f),
+                    tint = if (isShuffleActive) accent else Color.White,
+                    onClick = onShuffle,
+                )
 
-                // Sort round button
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .clickable(onClick = onSort),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Sort,
-                        contentDescription = "Sort",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                HeroRoundButton(
+                    icon = Icons.AutoMirrored.Rounded.Sort,
+                    contentDescription = "Sort",
+                    containerColor = Color.White.copy(alpha = 0.12f),
+                    tint = Color.White,
+                    onClick = onSort,
+                )
 
                 if (type == CollectionType.ARTIST && onFollowToggle != null) {
                     Box(
@@ -195,23 +158,154 @@ fun CollectionHero(
                         )
                     }
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.12f))
-                            .clickable(onClick = onMore),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LooperAssetIcon(
-                            assetPath = AppIcons.more,
-                            contentDescription = "More",
-                            tint = Color.White,
-                            size = AppIcons.miniPlayerIcon,
-                        )
-                    }
+                    HeroRoundButton(
+                        iconAsset = AppIcons.more,
+                        contentDescription = "More",
+                        containerColor = Color.White.copy(alpha = 0.12f),
+                        tint = Color.White,
+                        onClick = onMore,
+                    )
                 }
             }
         }
+    }
+}
+
+/**
+ * 1:1 port of `CollectionHeroBar` (`collection_hero.dart`).
+ */
+@Composable
+fun CollectionHeroBar(
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onSort: () -> Unit,
+    onMore: () -> Unit,
+    isShuffleActive: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HeroPillButton(
+            iconAsset = AppIcons.play,
+            label = "Play",
+            containerColor = accent,
+            contentColor = Color.Black,
+            onClick = onPlay,
+        )
+        HeroRoundButton(
+            iconAsset = AppIcons.shuffle,
+            contentDescription = "Shuffle",
+            containerColor = if (isShuffleActive) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f),
+            tint = if (isShuffleActive) accent else Color.White,
+            onClick = onShuffle,
+        )
+        HeroRoundButton(
+            icon = Icons.AutoMirrored.Rounded.Sort,
+            contentDescription = "Sort",
+            containerColor = Color.White.copy(alpha = 0.12f),
+            tint = Color.White,
+            onClick = onSort,
+        )
+        HeroRoundButton(
+            iconAsset = AppIcons.more,
+            contentDescription = "More",
+            containerColor = Color.White.copy(alpha = 0.12f),
+            tint = Color.White,
+            onClick = onMore,
+        )
+    }
+}
+
+/**
+ * 1:1 port of `HeaderBackdrop` (`collection_hero.dart`).
+ */
+@Composable
+fun HeaderBackdrop(
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = alpha.coerceIn(0f, 1f))),
+    )
+}
+
+/**
+ * 1:1 port of `HeroRoundButton` (`collection_hero.dart`).
+ */
+@Composable
+fun HeroRoundButton(
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconAsset: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    containerColor: Color = Color.White.copy(alpha = 0.12f),
+    tint: Color = Color.White,
+) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(containerColor)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            iconAsset != null -> LooperAssetIcon(
+                assetPath = iconAsset,
+                contentDescription = contentDescription,
+                tint = tint,
+                size = AppIcons.miniPlayerIcon,
+            )
+            icon != null -> Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * 1:1 port of `HeroPillButton` (`collection_hero.dart`).
+ */
+@Composable
+fun HeroPillButton(
+    iconAsset: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = Color.Black,
+) {
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(AppRadius.full))
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LooperAssetIcon(
+            assetPath = iconAsset,
+            contentDescription = label,
+            tint = contentColor,
+            size = 22.dp,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = contentColor,
+        )
     }
 }

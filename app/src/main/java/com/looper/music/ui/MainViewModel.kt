@@ -590,6 +590,48 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun reorderPlaylistSong(playlist: PlaylistEntity, fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = playlistDao.getById(playlist.id) ?: playlist
+            if (fromIndex !in existing.songPaths.indices || toIndex !in existing.songPaths.indices) return@launch
+            val updated = existing.songPaths.toMutableList()
+            val item = updated.removeAt(fromIndex)
+            updated.add(toIndex, item)
+            playlistDao.update(existing.copy(songPaths = updated, dateModified = now))
+        }
+    }
+
+    fun renamePlaylist(playlist: PlaylistEntity, newName: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = playlistDao.getById(playlist.id) ?: playlist
+            playlistDao.update(existing.copy(name = trimmed, dateModified = now))
+        }
+    }
+
+    fun setPlaylistCover(playlist: PlaylistEntity, coverPath: String?) {
+        val now = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            playlistDao.updateCoverPath(playlist.id, coverPath, now)
+        }
+    }
+
+    fun toggleLibraryPin(key: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsRepository.toggleLibraryPin(key)
+        }
+    }
+
+    fun updateLibraryPins(pins: List<String>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsRepository.updateLibraryPins(pins)
+        }
+    }
+
     suspend fun deleteSongs(songsToDelete: List<SongEntity>): List<String> {
         if (songsToDelete.isEmpty()) return emptyList()
         return mediaStoreWriteService.deleteMediaFilesBatch(songsToDelete.map { it.path })
