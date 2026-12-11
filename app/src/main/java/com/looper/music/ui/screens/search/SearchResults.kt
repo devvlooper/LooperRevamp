@@ -381,3 +381,57 @@ private fun TopResultCard(
         }
     }
 }
+
+/**
+ * 1:1 port of `SearchView` (`lib/features/search/presentation/screens/search_view.dart`).
+ */
+@Composable
+fun SearchView(
+    query: String,
+    songs: List<SongEntity>,
+    artists: List<ArtistEntity>,
+    albums: List<AlbumEntity>,
+    playlists: List<PlaylistEntity>,
+    onlineTracks: List<OnlineTrack>,
+    recentLocal: List<String>,
+    recentOnline: List<String>,
+    currentSongId: Long?,
+    isPlaying: Boolean,
+    onSelectQuery: (String) -> Unit,
+    onRemoveQuery: (String) -> Unit,
+    onClearAllQueries: () -> Unit,
+    onSongClick: (SongEntity) -> Unit,
+    onFavoriteClick: (SongEntity) -> Unit,
+    onArtistClick: (ArtistEntity) -> Unit,
+    onAlbumClick: (AlbumEntity) -> Unit,
+    onOnlineTrackClick: (OnlineTrack) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (query.isBlank()) {
+        SearchIdle(
+            recentLocal = recentLocal,
+            recentOnline = recentOnline,
+            onSelectQuery = onSelectQuery,
+            onRemoveQuery = onRemoveQuery,
+            onClearAll = onClearAllQueries,
+            modifier = modifier,
+        )
+    } else {
+        SearchResults(
+            query = query,
+            songs = songs,
+            artists = artists,
+            albums = albums,
+            playlists = playlists,
+            onlineTracks = onlineTracks,
+            currentSongId = currentSongId,
+            isPlaying = isPlaying,
+            onSongClick = onSongClick,
+            onFavoriteClick = onFavoriteClick,
+            onArtistClick = onArtistClick,
+            onAlbumClick = onAlbumClick,
+            onOnlineTrackClick = onOnlineTrackClick,
+            modifier = modifier,
+        )
+    }
+}

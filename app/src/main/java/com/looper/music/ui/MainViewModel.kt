@@ -61,6 +61,7 @@ import com.looper.music.playback.PlaybackUiState
 import com.looper.music.playback.dsp.AutoEqIndexEntry
 import com.looper.music.playback.dsp.AutoEqRepository
 import com.looper.music.playback.dsp.DspConfig
+import com.looper.music.ui.screens.search.RecentSearches
 import com.looper.music.ui.sheets.SongEditResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -98,6 +99,7 @@ class MainViewModel @Inject constructor(
     private val onlineApi: OnlineApi,
     private val guestFeedService: GuestFeedService,
     private val githubUpdateChecker: GithubUpdateChecker,
+    private val recentSearchesStore: RecentSearches,
     val playback: PlaybackController,
 ) : ViewModel() {
 
@@ -109,6 +111,23 @@ class MainViewModel @Inject constructor(
 
     val playbackState: StateFlow<PlaybackUiState> = playback.state
     val scanProgress: StateFlow<ScanProgress> = scanner.progress
+    val recentSearches: StateFlow<List<String>> = recentSearchesStore.searches
+
+    init {
+        viewModelScope.launch { recentSearchesStore.load() }
+    }
+
+    fun addRecentSearch(query: String) {
+        viewModelScope.launch { recentSearchesStore.add(query) }
+    }
+
+    fun removeRecentSearch(query: String) {
+        viewModelScope.launch { recentSearchesStore.remove(query) }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch { recentSearchesStore.clear() }
+    }
 
     private val _isLibraryInitialized = MutableStateFlow(false)
     val isLibraryInitialized: StateFlow<Boolean> = _isLibraryInitialized.asStateFlow()

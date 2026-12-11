@@ -195,6 +195,7 @@ class AppJsonStore @Inject constructor(
 
     object Keys {
         const val EXCLUDED_FOLDERS = "excluded_folders"
+        const val RECENT_SEARCHES = "recent_searches"
         const val QUALITY_REPORTS = "quality_reports"
         const val SOURCES = "sources"
         const val ONLINE_VISITOR = "online_visitor"
