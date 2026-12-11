@@ -48,6 +48,88 @@ import com.looper.music.ui.screens.settings.tiles.SettingsNavTile
 import com.looper.music.ui.screens.settings.tiles.SettingsSectionHeader
 import com.looper.music.ui.screens.settings.tiles.SettingsSwitchTile
 
+@Composable
+fun AccountView(
+    displayName: String,
+    avatarId: String,
+    avatarDynamicColor: Boolean,
+    headerProfilePhoto: Boolean,
+    onBack: () -> Unit,
+    onDisplayNameChange: (String) -> Unit,
+    onAvatarChange: (String) -> Unit,
+    onAvatarDynamicColorChange: (Boolean) -> Unit,
+    onHeaderProfilePhotoChange: (Boolean) -> Unit,
+    onOpenAccountManagement: () -> Unit,
+) {
+    AccountSettingsScreen(
+        displayName = displayName,
+        avatarId = avatarId,
+        avatarDynamicColor = avatarDynamicColor,
+        headerProfilePhoto = headerProfilePhoto,
+        onBack = onBack,
+        onDisplayNameChange = onDisplayNameChange,
+        onAvatarChange = onAvatarChange,
+        onAvatarDynamicColorChange = onAvatarDynamicColorChange,
+        onHeaderProfilePhotoChange = onHeaderProfilePhotoChange,
+        onOpenAccountManagement = onOpenAccountManagement,
+    )
+}
+
+@Composable
+fun ProfilePhoto(
+    photoPath: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Person, contentDescription = null)
+    }
+}
+
+@Composable
+fun ProfilePhotoTile(
+    photoPath: String?,
+    onClick: () -> Unit,
+) {
+    com.looper.music.ui.screens.settings.tiles.SettingsNavTile(
+        title = "Profile photo",
+        subtitle = "Pick any image from your device",
+        icon = Icons.Rounded.Person,
+        onClick = onClick,
+    )
+}
+
+@Composable
+fun HeaderProfilePhotoTile(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    com.looper.music.ui.screens.settings.tiles.SettingsSwitchTile(
+        title = "Photo in Top Bars",
+        subtitle = "Show your profile photo on Home, Songs and Library",
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
+}
+
+@Composable
+fun AccountNameTile(
+    userName: String,
+    onClick: () -> Unit,
+) {
+    com.looper.music.ui.screens.settings.tiles.SettingsNavTile(
+        title = "Your name",
+        subtitle = userName.ifBlank { "Shown on your account screen" },
+        icon = Icons.Rounded.Edit,
+        onClick = onClick,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSettingsScreen(

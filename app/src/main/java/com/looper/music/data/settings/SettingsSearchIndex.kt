@@ -3,6 +3,8 @@ package com.looper.music.data.settings
 /**
  * Searchable descriptor for a single Settings tile or control.
  */
+typealias SettingsSearchItem = SettingsSearchEntry
+
 data class SettingsSearchEntry(
     val categoryId: String,
     val categoryTitle: String,

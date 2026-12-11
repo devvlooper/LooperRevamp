@@ -44,6 +44,46 @@ import com.looper.music.platform.AudioSystemInfo
 import com.looper.music.ui.screens.settings.tiles.SettingsNavTile
 import com.looper.music.ui.screens.settings.tiles.SettingsSectionHeader
 
+object SupportUsSheetVisible {
+    var shownThisSession: Boolean = false
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsView(
+    settings: AppSettingsState,
+    audioSystemInfo: AudioSystemInfo?,
+    currentIconId: String,
+    latestRelease: GithubReleaseInfo?,
+    onBack: () -> Unit,
+    onOpenEqualizer: () -> Unit,
+    onOpenAnalyze: () -> Unit,
+    onDarkThemeChanged: (Boolean) -> Unit,
+    onDynamicThemingChanged: (Boolean) -> Unit,
+    onEnableInternetChanged: (Boolean) -> Unit,
+    onFontChanged: (String) -> Unit,
+    onOpenSources: () -> Unit = {},
+    onOpenAccountManagement: () -> Unit = {},
+    onOpenTasteProfiles: () -> Unit = {},
+) {
+    SettingsRootScreen(
+        settings = settings,
+        audioSystemInfo = audioSystemInfo,
+        currentIconId = currentIconId,
+        latestRelease = latestRelease,
+        onBack = onBack,
+        onOpenEqualizer = onOpenEqualizer,
+        onOpenAnalyze = onOpenAnalyze,
+        onDarkThemeChanged = onDarkThemeChanged,
+        onDynamicThemingChanged = onDynamicThemingChanged,
+        onEnableInternetChanged = onEnableInternetChanged,
+        onFontChanged = onFontChanged,
+        onOpenSources = onOpenSources,
+        onOpenAccountManagement = onOpenAccountManagement,
+        onOpenTasteProfiles = onOpenTasteProfiles,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRootScreen(
