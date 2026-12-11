@@ -16,7 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Code
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Public
@@ -46,11 +49,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looper.music.core.defaults.AnimatedArtworkMode
+import com.looper.music.core.defaults.AnimatedArtworkSource
+import com.looper.music.core.defaults.ArtworkVisualizerIntensity
+import com.looper.music.core.defaults.ArtworkVisualizerType
+import com.looper.music.core.defaults.MusicBarStyle
+import com.looper.music.core.defaults.NavbarStyle
+import com.looper.music.core.defaults.ProgressBarStyle
+import com.looper.music.core.defaults.ProgressThumbStyle
+import com.looper.music.core.defaults.QualityBadgeLook
+import com.looper.music.core.theme.AppColors
 import com.looper.music.core.theme.AppFonts
 import com.looper.music.core.theme.AppRadius
 import com.looper.music.core.theme.AppSpacing
 import com.looper.music.data.settings.AppSettingsState
 import com.looper.music.data.settings.SettingsVisibility
+import com.looper.music.ui.MainViewModel
 import com.looper.music.ui.screens.settings.pickers.AccentColorSheet
 import com.looper.music.ui.screens.settings.pickers.AppIconSheet
 import com.looper.music.ui.screens.settings.pickers.ArtworkVisualizerSheet
@@ -85,6 +99,9 @@ fun SettingsCategoryScreen(
     onOpenSources: () -> Unit,
     onOpenAccountManagement: () -> Unit,
     onOpenTasteProfiles: () -> Unit,
+    onOpenPlayerStylePicker: () -> Unit = {},
+    onOpenLyricsStylePicker: () -> Unit = {},
+    viewModel: MainViewModel? = null,
 ) {
     val context = LocalContext.current
     val assets = context.assets
@@ -100,32 +117,14 @@ fun SettingsCategoryScreen(
     var showRegionsSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showPlaylistImportSheet by remember { mutableStateOf(false) }
+    var showMusicBarStyleSheet by remember { mutableStateOf(false) }
+    var showNavbarStyleSheet by remember { mutableStateOf(false) }
+    var showAnimatedModeSheet by remember { mutableStateOf(false) }
+    var showAnimatedSourceSheet by remember { mutableStateOf(false) }
 
-    var accentArgb by remember { mutableIntStateOf(0xFF6C5CE7.toInt()) }
-    var homeDarkness by remember { mutableFloatStateOf(0.35f) }
-    var songsDarkness by remember { mutableFloatStateOf(0.72f) }
-    var libraryDarkness by remember { mutableFloatStateOf(0.72f) }
-    var sheetBlur by remember { mutableFloatStateOf(16f) }
-    var headerBlur by remember { mutableFloatStateOf(24f) }
-    var statusBarBlur by remember { mutableFloatStateOf(3f) }
-    var highRefreshRate by remember { mutableStateOf(true) }
-    var groupArtistByAlbum by remember { mutableStateOf(true) }
-    var showAlbumNextToArtist by remember { mutableStateOf(true) }
-    var showArtistsRow by remember { mutableStateOf(true) }
-    var showAlbumsRow by remember { mutableStateOf(true) }
-    var showGenresRow by remember { mutableStateOf(true) }
-    var showRecentRow by remember { mutableStateOf(true) }
-    var showPlaylistsRow by remember { mutableStateOf(true) }
-
-    var regionCode by remember { mutableStateOf("US") }
-    var localeCode by remember { mutableStateOf("") }
-    var progressBarStyle by remember { mutableStateOf("Wavy") }
-    var showQualityBadge by remember { mutableStateOf(true) }
-    var qualityBadgeLook by remember { mutableStateOf("Pill") }
-    var visualizerEnabled by remember { mutableStateOf(false) }
-    var visualizerIntensity by remember { mutableFloatStateOf(0.6f) }
-    var visualizerSyncMs by remember { mutableIntStateOf(120) }
-    var lyricsServices by remember { mutableStateOf(listOf("LrcLib", "Musixmatch", "Apple Music", "Genius")) }
+    val update: (suspend com.looper.music.data.settings.SettingsRepository.() -> Unit) -> Unit = { block ->
+        viewModel?.updateSettings(block)
+    }
 
     Scaffold(
         topBar = {
@@ -177,34 +176,34 @@ fun SettingsCategoryScreen(
                             title = "Animate Background Gradient",
                             subtitle = "Subtle ambient motion on gradient surfaces",
                             checked = settings.animateBackgroundGradient,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateAnimateBackgroundGradient(v) } },
                         )
                     }
                     if (!settings.enableDynamicTheming) {
                         SettingsChoiceTile(
                             title = "Accent Color",
                             subtitle = "Preset palette or custom HSV color",
-                            currentValue = "#${Integer.toHexString(accentArgb).uppercase().takeLast(6)}",
+                            currentValue = "#${Integer.toHexString(settings.accentColor).uppercase().takeLast(6)}",
                             onClick = { showAccentSheet = true },
                         )
                     }
                     if (SettingsVisibility.showBackgroundDarknessSliders(settings)) {
                         SettingsSliderTile(
                             title = "Home Darkness",
-                            value = homeDarkness,
-                            onValueChange = { homeDarkness = it },
+                            value = settings.homeDarkness,
+                            onValueChange = { v -> update { updateHomeDarkness(v) } },
                             valueRange = 0f..1f,
                         )
                         SettingsSliderTile(
                             title = "Songs Darkness",
-                            value = songsDarkness,
-                            onValueChange = { songsDarkness = it },
+                            value = settings.songsDarkness,
+                            onValueChange = { v -> update { updateSongsDarkness(v) } },
                             valueRange = 0f..1f,
                         )
                         SettingsSliderTile(
                             title = "Library Darkness",
-                            value = libraryDarkness,
-                            onValueChange = { libraryDarkness = it },
+                            value = settings.libraryDarkness,
+                            onValueChange = { v -> update { updateLibraryDarkness(v) } },
                             valueRange = 0f..1f,
                         )
                     }
@@ -213,20 +212,20 @@ fun SettingsCategoryScreen(
                         title = "Music Bar Style",
                         subtitle = "Pill, Sections, Art Glow, or Bare",
                         currentValue = settings.musicBarStyle.label,
-                        onClick = {},
+                        onClick = { showMusicBarStyleSheet = true },
                     )
                     if (SettingsVisibility.showFrostedMusicBar(settings)) {
                         SettingsSwitchTile(
                             title = "Frosted Music Bar",
                             checked = settings.frostedMusicBar,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateFrostedMusicBar(v) } },
                         )
                     }
                     SettingsChoiceTile(
                         title = "Navbar Style",
                         subtitle = "Premium, Classic, Capsule, Minimal, or Dock",
                         currentValue = settings.navbarStyle.label,
-                        onClick = {},
+                        onClick = { showNavbarStyleSheet = true },
                     )
                     SettingsSectionHeader("Blur & Backgrounds")
                     if (SettingsVisibility.showDisableBlur(settings)) {
@@ -234,34 +233,34 @@ fun SettingsCategoryScreen(
                             title = "Disable Blur Effects",
                             subtitle = "Turn off live blur across sheets and bars",
                             checked = settings.disableBlur,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateDisableBlur(v) } },
                         )
                     } else {
                         SettingsSwitchTile(
                             title = "Always Blur Sheets",
                             checked = settings.alwaysBlurSheets,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateAlwaysBlurSheets(v) } },
                         )
                     }
                     if (SettingsVisibility.showSheetBlurIntensity(settings)) {
                         SettingsSliderTile(
                             title = "Sheet Blur Intensity",
-                            value = sheetBlur,
-                            onValueChange = { sheetBlur = it },
-                            valueRange = 0f..40f,
+                            value = settings.sheetBlurIntensity,
+                            onValueChange = { v -> update { updateSheetBlurIntensity(v) } },
+                            valueRange = 0f..32f,
                             valueFormatter = { "${it.toInt()}dp" },
                         )
                     }
                     SettingsSwitchTile(
                         title = "Page Header Blur",
                         checked = settings.pageHeaderBlur,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updatePageHeaderBlur(v) } },
                     )
                     if (SettingsVisibility.showHeaderBlurIntensity(settings)) {
                         SettingsSliderTile(
                             title = "Header Blur Intensity",
-                            value = headerBlur,
-                            onValueChange = { headerBlur = it },
+                            value = settings.headerBlurIntensity,
+                            onValueChange = { v -> update { updateHeaderBlurIntensity(v) } },
                             valueRange = 0f..40f,
                             valueFormatter = { "${it.toInt()}dp" },
                         )
@@ -269,13 +268,13 @@ fun SettingsCategoryScreen(
                     SettingsSwitchTile(
                         title = "Status Bar Blur",
                         checked = settings.statusBarBlur,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updateStatusBarBlur(v) } },
                     )
                     if (SettingsVisibility.showStatusBarBlurIntensity(settings)) {
                         SettingsSliderTile(
                             title = "Status Bar Blur Intensity",
-                            value = statusBarBlur,
-                            onValueChange = { statusBarBlur = it },
+                            value = settings.statusBarBlurIntensity,
+                            onValueChange = { v -> update { updateStatusBarBlurIntensity(v) } },
                             valueRange = 0f..20f,
                             valueFormatter = { "${it.toInt()}dp" },
                         )
@@ -284,32 +283,32 @@ fun SettingsCategoryScreen(
                     SettingsSwitchTile(
                         title = "High Refresh Rate (120Hz)",
                         subtitle = "Prefer 120Hz frame rate when supported",
-                        checked = highRefreshRate,
-                        onCheckedChange = { highRefreshRate = it },
+                        checked = settings.forceHighRefreshRate,
+                        onCheckedChange = { v -> update { updateForceHighRefreshRate(v) } },
                     )
                     SettingsSwitchTile(
                         title = "Group Artist by Album",
-                        checked = groupArtistByAlbum,
-                        onCheckedChange = { groupArtistByAlbum = it },
+                        checked = settings.artistGroupByAlbum,
+                        onCheckedChange = { v -> update { updateArtistGroupByAlbum(v) } },
                     )
                     SettingsSwitchTile(
                         title = "Show Album Next to Artist",
-                        checked = showAlbumNextToArtist,
-                        onCheckedChange = { showAlbumNextToArtist = it },
+                        checked = settings.showAlbumNextToArtist,
+                        onCheckedChange = { v -> update { updateShowAlbumNextToArtist(v) } },
                     )
                     if (SettingsVisibility.showAlbumInQuickPicks(settings)) {
                         SettingsSwitchTile(
                             title = "Show Album in Quick Picks",
                             checked = settings.showAlbumInQuickPicks,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateShowAlbumInQuickPicks(v) } },
                         )
                     }
                     SettingsCollapsibleGroup(title = "Home Rows", subtitle = "Toggle dashboard sections") {
-                        SettingsSwitchTile("Show Artists Row", showArtistsRow, { showArtistsRow = it })
-                        SettingsSwitchTile("Show Albums Row", showAlbumsRow, { showAlbumsRow = it })
-                        SettingsSwitchTile("Show Genres Row", showGenresRow, { showGenresRow = it })
-                        SettingsSwitchTile("Show Recent Row", showRecentRow, { showRecentRow = it })
-                        SettingsSwitchTile("Show Playlists Row", showPlaylistsRow, { showPlaylistsRow = it })
+                        SettingsSwitchTile("Show Artists Row", settings.showHomeArtists, { v -> update { updateShowHomeArtists(v) } })
+                        SettingsSwitchTile("Show Albums Row", settings.showHomeAlbums, { v -> update { updateShowHomeAlbums(v) } })
+                        SettingsSwitchTile("Show Genres Row", settings.showHomeGenres, { v -> update { updateShowHomeGenres(v) } })
+                        SettingsSwitchTile("Show Recent Row", settings.showHomeRecent, { v -> update { updateShowHomeRecent(v) } })
+                        SettingsSwitchTile("Show Playlists Row", settings.showHomePlaylists, { v -> update { updateShowHomePlaylists(v) } })
                     }
                     SettingsCollapsibleGroup(title = "Fonts", subtitle = "8 selectable font families") {
                         SettingsChoiceTile(
@@ -326,20 +325,20 @@ fun SettingsCategoryScreen(
                         title = "Player Style",
                         subtitle = "14 portrait & landscape layouts",
                         currentValue = settings.playerStyle.label,
-                        onClick = {},
+                        onClick = onOpenPlayerStylePicker,
                     )
                     if (SettingsVisibility.showPlayerGradient(settings)) {
                         SettingsSwitchTile(
                             title = "Enable Player Gradient",
                             checked = settings.enablePlayerGradient,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateEnablePlayerGradient(v) } },
                         )
                     }
                     if (SettingsVisibility.showAnimatePlayerGradient(settings)) {
                         SettingsSwitchTile(
                             title = "Animate Player Gradient",
                             checked = settings.animatePlayerGradient,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updateAnimatePlayerGradient(v) } },
                         )
                     }
                     if (SettingsVisibility.showAnimatedArtworkSettings(settings)) {
@@ -347,13 +346,13 @@ fun SettingsCategoryScreen(
                         SettingsChoiceTile(
                             title = "Animated Artwork Mode",
                             currentValue = settings.animatedArtworkMode.label,
-                            onClick = {},
+                            onClick = { showAnimatedModeSheet = true },
                         )
                         if (SettingsVisibility.showAnimatedArtworkSource(settings)) {
                             SettingsChoiceTile(
                                 title = "Animated Artwork Source",
                                 currentValue = settings.animatedArtworkSource.label,
-                                onClick = {},
+                                onClick = { showAnimatedSourceSheet = true },
                             )
                         }
                     }
@@ -363,31 +362,31 @@ fun SettingsCategoryScreen(
                             title = "Player Lyric Line",
                             subtitle = "Show synced lyric line under controls",
                             checked = settings.playerLyricLine,
-                            onCheckedChange = {},
+                            onCheckedChange = { v -> update { updatePlayerLyricLine(v) } },
                         )
                     }
                     SettingsChoiceTile(
                         title = "Progress Bar Style",
-                        currentValue = progressBarStyle,
+                        currentValue = settings.progressBarStyle.thumbStyle.name,
                         onClick = { showProgressBarSheet = true },
                     )
                     SettingsChoiceTile(
                         title = "Quality Badge",
                         subtitle = "Look, icon, colors, and technical metadata",
-                        currentValue = if (showQualityBadge) qualityBadgeLook else "Hidden",
+                        currentValue = if (settings.showQualityBadge) "On" else "Hidden",
                         onClick = { showQualityBadgeSheet = true },
                     )
                     SettingsChoiceTile(
                         title = "Artwork Visualizer",
                         subtitle = "Type, intensity, and audio sync offset",
-                        currentValue = if (visualizerEnabled) "On" else "Off",
+                        currentValue = if (settings.artworkVisualizerType > 0) "On" else "Off",
                         onClick = { showVisualizerSheet = true },
                     )
                     SettingsSwitchTile(
                         title = "Keep Screen Awake",
                         subtitle = "Prevent display sleep on Now Playing",
                         checked = settings.keepScreenAwake,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updateKeepScreenAwake(v) } },
                     )
                 }
 
@@ -397,12 +396,12 @@ fun SettingsCategoryScreen(
                         title = "Lyrics Style",
                         subtitle = "12 visual styles including Arc & Spatial",
                         currentValue = settings.lyricsStyle.label,
-                        onClick = {},
+                        onClick = onOpenLyricsStylePicker,
                     )
                     SettingsSectionHeader("Sources")
                     SettingsNavTile(
                         title = "Lyrics Providers",
-                        subtitle = "${lyricsServices.size} of 21 providers enabled",
+                        subtitle = "${settings.lyricsProviderOrder.size} providers configured",
                         onClick = { showLyricsServicesSheet = true },
                     )
                 }
@@ -412,13 +411,13 @@ fun SettingsCategoryScreen(
                     SettingsSwitchTile(
                         title = "Resume on Bluetooth Connect",
                         checked = settings.resumeOnBluetoothConnect,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updateResumeOnBluetoothConnect(v) } },
                     )
                     SettingsSwitchTile(
                         title = "Resume on Start",
                         enabled = SettingsVisibility.showResumeOnStartEnabled(settings),
                         checked = settings.resumeOnStart,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updateResumeOnStart(v) } },
                     )
                     SettingsSectionHeader("Sound")
                     SettingsNavTile(
@@ -430,12 +429,12 @@ fun SettingsCategoryScreen(
                     SettingsSwitchTile(
                         title = "Persist Queue",
                         checked = settings.persistQueue,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updatePersistQueue(v) } },
                     )
                     SettingsSwitchTile(
                         title = "Keep Song Progress",
                         checked = settings.keepSongProgress,
-                        onCheckedChange = {},
+                        onCheckedChange = { v -> update { updateKeepSongProgress(v) } },
                     )
                 }
 
@@ -465,7 +464,7 @@ fun SettingsCategoryScreen(
                     SettingsChoiceTile(
                         title = "Content Region",
                         subtitle = "46 supported InnerTube countries",
-                        currentValue = regionCode,
+                        currentValue = settings.contentRegion ?: "US",
                         onClick = { showRegionsSheet = true },
                     )
                 }
@@ -484,7 +483,7 @@ fun SettingsCategoryScreen(
                     SettingsChoiceTile(
                         title = "Language",
                         subtitle = "14 languages + System Default",
-                        currentValue = if (localeCode.isEmpty()) "System" else localeCode.uppercase(),
+                        currentValue = if (settings.language.isEmpty()) "System" else settings.language.uppercase(),
                         onClick = { showLanguageSheet = true },
                     )
                 }
@@ -538,23 +537,23 @@ fun SettingsCategoryScreen(
     if (showAppIconSheet) {
         AppIconSheet(
             currentIconId = currentIconId,
-            onSelect = { /* handled by platform LauncherIcons */ },
+            onSelect = { id -> viewModel?.setLauncherIcon(id) },
             onDismiss = { showAppIconSheet = false },
         )
     }
     if (showAccentSheet) {
         AccentColorSheet(
-            currentColorArgb = accentArgb,
-            onSelectColor = { accentArgb = it },
+            currentColorArgb = settings.accentColor,
+            onSelectColor = { argb -> update { updateAccentColor(argb) } },
             onOpenCustomPicker = { showCustomAccentDialog = true },
             onDismiss = { showAccentSheet = false },
         )
     }
     if (showCustomAccentDialog) {
         CustomAccentColorDialog(
-            initialColorArgb = accentArgb,
-            onConfirm = {
-                accentArgb = it
+            initialColorArgb = settings.accentColor,
+            onConfirm = { argb ->
+                update { updateAccentColor(argb) }
                 showCustomAccentDialog = false
             },
             onDismiss = { showCustomAccentDialog = false },
@@ -569,49 +568,83 @@ fun SettingsCategoryScreen(
     }
     if (showLyricsServicesSheet) {
         LyricsServicesSheet(
-            enabledServices = lyricsServices,
-            onSave = { lyricsServices = it },
+            enabledServices = settings.lyricsProviderOrder,
+            onSave = { order -> update { updateLyricsProviderOrder(order) } },
             onDismiss = { showLyricsServicesSheet = false },
         )
     }
     if (showProgressBarSheet) {
         ProgressBarStyleSheet(
-            currentStyle = progressBarStyle,
-            onSelect = { progressBarStyle = it },
+            currentStyle = settings.progressBarStyle.thumbStyle.name,
+            onSelect = { styleName ->
+                val thumb = ProgressThumbStyle.entries.firstOrNull { it.name.equals(styleName, ignoreCase = true) }
+                    ?: settings.progressBarStyle.thumbStyle
+                update { updateProgressBarStyle(settings.progressBarStyle.copy(thumbStyle = thumb)) }
+            },
             onDismiss = { showProgressBarSheet = false },
         )
     }
     if (showQualityBadgeSheet) {
         QualityBadgeSheet(
-            showBadge = showQualityBadge,
-            currentLook = qualityBadgeLook,
-            onToggleShow = { showQualityBadge = it },
-            onSelectLook = { qualityBadgeLook = it },
+            showBadge = settings.showQualityBadge,
+            currentLook = settings.qualityBadgeLook.toString(),
+            onToggleShow = { show -> update { updateShowQualityBadge(show) } },
+            onSelectLook = { look ->
+                val lookEnum = QualityBadgeLook.entries.firstOrNull {
+                    it.name.equals(look, ignoreCase = true) || it.ordinal == look.toIntOrNull()
+                } ?: settings.qualityBadgeConfig.look
+                update { updateQualityBadgeConfig(settings.qualityBadgeConfig.copy(look = lookEnum)) }
+            },
             onDismiss = { showQualityBadgeSheet = false },
         )
     }
     if (showVisualizerSheet) {
         ArtworkVisualizerSheet(
-            enabled = visualizerEnabled,
-            intensity = visualizerIntensity,
-            syncMs = visualizerSyncMs,
-            onToggle = { visualizerEnabled = it },
-            onIntensityChange = { visualizerIntensity = it },
-            onSyncMsChange = { visualizerSyncMs = it },
+            enabled = settings.artworkVisualizerType > 0,
+            intensity = (settings.artworkVisualizerIntensity / 2f).coerceIn(0f, 1f),
+            syncMs = settings.artworkVisualizerSyncMs,
+            onToggle = { enabled ->
+                update {
+                    updateArtworkVisualizerConfig(
+                        settings.artworkVisualizerConfig.copy(
+                            type = if (enabled) ArtworkVisualizerType.Aura else ArtworkVisualizerType.None,
+                        ),
+                    )
+                }
+            },
+            onIntensityChange = { intensity ->
+                val mapped = when {
+                    intensity < 0.33f -> ArtworkVisualizerIntensity.Subtle
+                    intensity < 0.67f -> ArtworkVisualizerIntensity.Normal
+                    else -> ArtworkVisualizerIntensity.Strong
+                }
+                update {
+                    updateArtworkVisualizerConfig(
+                        settings.artworkVisualizerConfig.copy(intensity = mapped),
+                    )
+                }
+            },
+            onSyncMsChange = { syncMs ->
+                update {
+                    updateArtworkVisualizerConfig(
+                        settings.artworkVisualizerConfig.copy(syncMs = syncMs),
+                    )
+                }
+            },
             onDismiss = { showVisualizerSheet = false },
         )
     }
     if (showRegionsSheet) {
         ContentRegionsSheet(
-            currentRegionCode = regionCode,
-            onSelect = { regionCode = it },
+            currentRegionCode = settings.contentRegion ?: "US",
+            onSelect = { code -> update { updateContentRegion(code) } },
             onDismiss = { showRegionsSheet = false },
         )
     }
     if (showLanguageSheet) {
         LanguageSheet(
-            currentLocale = localeCode,
-            onSelect = { localeCode = it },
+            currentLocale = settings.language,
+            onSelect = { lang -> update { updateLanguage(lang) } },
             onDismiss = { showLanguageSheet = false },
         )
     }
@@ -620,6 +653,86 @@ fun SettingsCategoryScreen(
             onPickFile = { /* SAF picker */ },
             onDismiss = { showPlaylistImportSheet = false },
         )
+    }
+    if (showMusicBarStyleSheet) {
+        ModalBottomSheet(onDismissRequest = { showMusicBarStyleSheet = false }) {
+            Column(modifier = Modifier.padding(bottom = AppSpacing.lg)) {
+                MusicBarStyle.entries.forEach { style ->
+                    ListItem(
+                        headlineContent = { Text(style.label) },
+                        trailingContent = {
+                            if (style == settings.musicBarStyle) {
+                                Icon(Icons.Rounded.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            update { updateMusicBarStyle(style) }
+                            showMusicBarStyleSheet = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+    if (showNavbarStyleSheet) {
+        ModalBottomSheet(onDismissRequest = { showNavbarStyleSheet = false }) {
+            Column(modifier = Modifier.padding(bottom = AppSpacing.lg)) {
+                NavbarStyle.entries.forEach { style ->
+                    ListItem(
+                        headlineContent = { Text(style.label) },
+                        trailingContent = {
+                            if (style == settings.navbarStyle) {
+                                Icon(Icons.Rounded.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            update { updateNavbarStyle(style) }
+                            showNavbarStyleSheet = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+    if (showAnimatedModeSheet) {
+        ModalBottomSheet(onDismissRequest = { showAnimatedModeSheet = false }) {
+            Column(modifier = Modifier.padding(bottom = AppSpacing.lg)) {
+                AnimatedArtworkMode.entries.forEach { mode ->
+                    ListItem(
+                        headlineContent = { Text(mode.label) },
+                        trailingContent = {
+                            if (mode == settings.animatedArtworkMode) {
+                                Icon(Icons.Rounded.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            update { updateAnimatedArtworkMode(mode) }
+                            showAnimatedModeSheet = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+    if (showAnimatedSourceSheet) {
+        ModalBottomSheet(onDismissRequest = { showAnimatedSourceSheet = false }) {
+            Column(modifier = Modifier.padding(bottom = AppSpacing.lg)) {
+                AnimatedArtworkSource.entries.forEach { source ->
+                    ListItem(
+                        headlineContent = { Text(source.label) },
+                        trailingContent = {
+                            if (source == settings.animatedArtworkSource) {
+                                Icon(Icons.Rounded.Check, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            update { updateAnimatedArtworkSource(source) }
+                            showAnimatedSourceSheet = false
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -655,7 +768,7 @@ private fun AboutCategoryContent(
         SettingsNavTile(
             title = "GitHub Repository",
             subtitle = "Star the project, report issues, or contribute",
-            icon = Icons.Rounded.Code,
+            icon = Icons.Rounded.Info,
             onClick = { onOpenUrl("https://github.com") },
         )
         SettingsNavTile(

@@ -565,6 +565,9 @@ class MainViewModel @Inject constructor(
     fun setStopOnTaskRemoved(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateStopOnTaskRemoved(enabled) }
     fun setEnableInternet(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateEnableInternet(enabled) }
     fun setOnlineEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepository.updateOnlineEnabled(enabled) }
+    fun updateSettings(block: suspend SettingsRepository.() -> Unit) = viewModelScope.launch {
+        settingsRepository.block()
+    }
     fun setSongSort(option: SongSortOption, ascending: Boolean) = viewModelScope.launch {
         settingsRepository.updateSongSort(option, ascending)
     }

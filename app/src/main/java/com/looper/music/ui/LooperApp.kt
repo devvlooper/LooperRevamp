@@ -34,10 +34,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.looper.music.R
 import com.looper.music.core.defaults.MusicBarStyle
 import com.looper.music.core.defaults.NavbarStyle
@@ -87,6 +89,7 @@ import com.looper.music.ui.screens.online.TasteProfileUiState
 import com.looper.music.ui.screens.online.TasteProfilesScreen
 import com.looper.music.ui.screens.search.SearchScreen
 import com.looper.music.ui.screens.settings.AccountSettingsScreen
+import com.looper.music.ui.screens.settings.AccountView
 import com.looper.music.ui.screens.settings.SettingsCategoryScreen
 import com.looper.music.ui.screens.settings.SettingsRootScreen
 import com.looper.music.ui.screens.songinfo.SongInfoScreen
@@ -123,6 +126,7 @@ private sealed interface PushRoute {
     data object Analyze : PushRoute
     data object SettingsRoot : PushRoute
     data class SettingsCategory(val categoryId: String, val categoryTitle: String) : PushRoute
+    data object AccountView : PushRoute
     data object AccountSettings : PushRoute
     data class OnlineCollection(
         val title: String,
@@ -235,6 +239,14 @@ private fun RootTabFadeStack(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .zIndex(if (isCurrent) 2f else if (isPrevious) 1f else 0f)
+                        .then(
+                            if (!participates) {
+                                Modifier.layout { _, _ -> layout(0, 0) {} }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .graphicsLayer {
                             alpha = opacity
                             scaleX = scale
@@ -242,16 +254,6 @@ private fun RootTabFadeStack(
                         }
                         .drawWithContent {
                             if (participates && opacity > 0.001f) drawContent()
-                        }
-                        .pointerInput(isCurrent) {
-                            if (!isCurrent) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        awaitPointerEvent(PointerEventPass.Initial)
-                                            .changes.forEach { it.consume() }
-                                    }
-                                }
-                            }
                         },
                 ) {
                     tabContent(tab)
@@ -622,7 +624,7 @@ fun LooperApp(
                                                     viewModel = viewModel,
                                                     onOpenSearch = ::openSearch,
                                                     onOpenSettings = { push(PushRoute.SettingsRoot) },
-                                                    onOpenAccount = { push(PushRoute.AccountSettings) },
+                                                    onOpenAccount = { push(PushRoute.AccountView) },
                                                     onOpenSongsTab = { selectTab(RootTab.Songs) },
                                                     onOpenAnalyze = { push(PushRoute.Analyze) },
                                                     onOpenCollection = { type, id ->
@@ -673,7 +675,7 @@ fun LooperApp(
                                                 RootTab.Songs -> SongsScreen(
                                                     viewModel = viewModel,
                                                     onOpenSearch = ::openSearch,
-                                                    onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenSettings = { push(PushRoute.AccountView) },
                                                     onOpenArtist = { artist ->
                                                         push(PushRoute.CollectionDetail(CollectionType.ARTIST, artist))
                                                     },
@@ -687,7 +689,7 @@ fun LooperApp(
                                                 RootTab.Library -> LibraryScreen(
                                                     viewModel = viewModel,
                                                     onOpenSearch = ::openSearch,
-                                                    onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                                    onOpenSettings = { push(PushRoute.AccountView) },
                                                     onOpenCollection = { type, id ->
                                                         push(PushRoute.CollectionDetail(type, id))
                                                     },
@@ -853,6 +855,10 @@ fun LooperApp(
                                             onOpenSources = { push(PushRoute.Sources) },
                                             onOpenAccountManagement = { push(PushRoute.AccountManagement) },
                                             onOpenTasteProfiles = { push(PushRoute.TasteProfiles) },
+                                            onOpenCategory = { id, title ->
+                                                push(PushRoute.SettingsCategory(id, title))
+                                            },
+                                            viewModel = viewModel,
                                         )
 
                                         is PushRoute.SettingsCategory -> SettingsCategoryScreen(
@@ -869,18 +875,50 @@ fun LooperApp(
                                             onOpenSources = { push(PushRoute.Sources) },
                                             onOpenAccountManagement = { push(PushRoute.AccountManagement) },
                                             onOpenTasteProfiles = { push(PushRoute.TasteProfiles) },
+                                            onOpenPlayerStylePicker = { push(PushRoute.PlayerStylePicker) },
+                                            onOpenLyricsStylePicker = { push(PushRoute.LyricsStylePicker) },
+                                            viewModel = viewModel,
+                                        )
+
+                                        PushRoute.AccountView -> AccountView(
+                                            displayName = settings.userName,
+                                            photoPath = settings.userPhotoPath,
+                                            todayListenedMs = 0L,
+                                            onBack = ::pop,
+                                            onDisplayNameChange = { name ->
+                                                viewModel.updateSettings { updateUserName(name) }
+                                            },
+                                            onOpenAnalyze = { push(PushRoute.Analyze) },
+                                            onOpenAbout = {
+                                                push(
+                                                    PushRoute.SettingsCategory(
+                                                        categoryId = "about",
+                                                        categoryTitle = context.getString(R.string.catAbout),
+                                                    ),
+                                                )
+                                            },
+                                            onOpenSettings = { push(PushRoute.SettingsRoot) },
+                                            onOpenAccountSettings = { push(PushRoute.AccountSettings) },
                                         )
 
                                         PushRoute.AccountSettings -> AccountSettingsScreen(
                                             displayName = settings.userName,
-                                            avatarId = "default",
+                                            avatarId = settings.selectedAvatarAsset,
                                             avatarDynamicColor = settings.avatarDynamicColor,
-                                            headerProfilePhoto = false,
+                                            headerProfilePhoto = settings.showHeaderProfilePhoto,
                                             onBack = ::pop,
-                                            onDisplayNameChange = {},
-                                            onAvatarChange = {},
-                                            onAvatarDynamicColorChange = {},
-                                            onHeaderProfilePhotoChange = {},
+                                            onDisplayNameChange = { name ->
+                                                viewModel.updateSettings { updateUserName(name) }
+                                            },
+                                            onAvatarChange = { avatar ->
+                                                viewModel.updateSettings { updateSelectedAvatarAsset(avatar) }
+                                            },
+                                            onAvatarDynamicColorChange = { enabled ->
+                                                viewModel.updateSettings { updateAvatarDynamicColor(enabled) }
+                                            },
+                                            onHeaderProfilePhotoChange = { show ->
+                                                viewModel.updateSettings { updateShowHeaderProfilePhoto(show) }
+                                            },
                                             onOpenAccountManagement = { push(PushRoute.AccountManagement) },
                                         )
 
@@ -889,18 +927,66 @@ fun LooperApp(
                                             subtitle = topRoute.subtitle,
                                             tracks = topRoute.tracks,
                                             onBack = ::pop,
-                                            onPlayAll = {},
+                                            onPlayAll = {
+                                                val list = topRoute.tracks.map {
+                                                    com.looper.music.features.online.OnlineSong(
+                                                        videoId = it.id,
+                                                        title = it.title,
+                                                        artist = it.subtitle,
+                                                        thumbnail = it.artworkUrl,
+                                                    )
+                                                }
+                                                list.firstOrNull()?.let { first -> viewModel.playOnlineSong(first, list) }
+                                            },
                                             onDownloadAll = {},
-                                            onTrackClick = {},
-                                            onPlayNext = {},
-                                            onAddToQueue = {},
+                                            onTrackClick = { item ->
+                                                val list = topRoute.tracks.map {
+                                                    com.looper.music.features.online.OnlineSong(
+                                                        videoId = it.id,
+                                                        title = it.title,
+                                                        artist = it.subtitle,
+                                                        thumbnail = it.artworkUrl,
+                                                    )
+                                                }
+                                                val target = list.firstOrNull { it.videoId == item.id }
+                                                if (target != null) viewModel.playOnlineSong(target, list)
+                                            },
+                                            onPlayNext = { item ->
+                                                val song = com.looper.music.features.online.OnlineSong(
+                                                    videoId = item.id,
+                                                    title = item.title,
+                                                    artist = item.subtitle,
+                                                    thumbnail = item.artworkUrl,
+                                                ).toSongEntity()
+                                                viewModel.playback.addNext(song)
+                                            },
+                                            onAddToQueue = { item ->
+                                                val song = com.looper.music.features.online.OnlineSong(
+                                                    videoId = item.id,
+                                                    title = item.title,
+                                                    artist = item.subtitle,
+                                                    thumbnail = item.artworkUrl,
+                                                ).toSongEntity()
+                                                viewModel.playback.addToQueue(song)
+                                            },
                                         )
 
                                         is PushRoute.OnlineViewAll -> OnlineViewAllScreen(
                                             title = topRoute.title,
                                             items = topRoute.items,
                                             onBack = ::pop,
-                                            onItemClick = {},
+                                            onItemClick = { item ->
+                                                val list = topRoute.items.map {
+                                                    com.looper.music.features.online.OnlineSong(
+                                                        videoId = it.id,
+                                                        title = it.title,
+                                                        artist = it.subtitle,
+                                                        thumbnail = it.artworkUrl,
+                                                    )
+                                                }
+                                                val target = list.firstOrNull { it.videoId == item.id }
+                                                if (target != null) viewModel.playOnlineSong(target, list)
+                                            },
                                         )
 
                                         PushRoute.TasteProfiles -> TasteProfilesScreen(

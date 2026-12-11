@@ -149,34 +149,14 @@ fun ImmersivePlayerLayout(
         val sy = maxHeight.value / 874f
         val s = min(sx, sy)
 
-        // 1. Blurred artwork backdrop:
-        //    - Artwork view (iPhone 17 - 668.svg): flipped stdDeviation="50" at y=320..1203
-        //    - Lyrics view (lyrics_screen_01.svg): top stdDeviation="50" at y=-185..698 + bottom flipped at y=320..1203
+        // 1. Full-screen blurred artwork backdrop so top and bottom both blend smoothly.
         if (artModel != null) {
-            if (showLyrics) {
-                AsyncImage(
-                    model = artModel,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .width((438f * sx).dp)
-                        .height((883f * sy).dp)
-                        .offset(x = (-18f * sx).dp, y = (-185f * sy).dp)
-                        .blur(
-                            radius = (50f * s).dp,
-                            edgeTreatment = BlurredEdgeTreatment.Unbounded,
-                        ),
-                )
-            }
             AsyncImage(
                 model = artModel,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .width((438f * sx).dp)
-                    .height((883f * sy).dp)
-                    .offset(x = (-18f * sx).dp, y = (320f * sy).dp)
-                    .graphicsLayer { scaleY = -1f }
+                    .fillMaxSize()
                     .blur(
                         radius = (50f * s).dp,
                         edgeTreatment = BlurredEdgeTreatment.Unbounded,
@@ -186,7 +166,7 @@ fun ImmersivePlayerLayout(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = if (showLyrics) 0.24f else 0.16f)),
+                    .background(Color.Black.copy(alpha = if (showLyrics) 0.36f else 0.24f)),
             )
         } else {
             DitheredPlayerGradientBackground(
@@ -327,7 +307,6 @@ fun ImmersivePlayerLayout(
                                 .height((40f * s).dp)
                                 .subtlePressScale(pressedScale = 0.88f)
                                 .clip(RoundedCornerShape((20f * s).dp))
-                                .background(Color.White.copy(alpha = 0.05f))
                                 .clickable { onToggleFavorite(song) },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -374,7 +353,7 @@ fun ImmersivePlayerLayout(
         ) {
             CapsuleProgressBar(
                 progress = fraction,
-                barHeight = (8f * s).dp,
+                barHeight = (5f * s).dp,
                 touchHeight = (26f * s).dp,
                 onSeekFraction = { f -> draggingSeek = f },
                 onSeekFinished = { f ->
@@ -382,7 +361,7 @@ fun ImmersivePlayerLayout(
                     onSeek((f * duration).toLong())
                 },
             )
-            Spacer(Modifier.height((4f * sy).dp))
+            Spacer(Modifier.height((6f * sy).dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -390,13 +369,13 @@ fun ImmersivePlayerLayout(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatDuration(displayPosMs),
+                    text = formatPlayerTime(displayPosMs),
                     color = Color.White,
                     fontSize = (12f * s).sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = formatDuration(duration),
+                    text = formatPlayerTime(duration),
                     color = Color.White,
                     fontSize = (12f * s).sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1094,3 +1073,15 @@ private const val SVG_DOT_2_PATH =
 
 private const val SVG_DOT_3_PATH =
     "M254.167 819.668C255.037 819.668 255.75 818.955 255.75 818.085C255.75 817.214 255.037 816.501 254.167 816.501C253.296 816.501 252.583 817.214 252.583 818.085C252.583 818.955 253.296 819.668 254.167 819.668Z"
+
+private fun formatPlayerTime(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0L) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
+    }
+}
