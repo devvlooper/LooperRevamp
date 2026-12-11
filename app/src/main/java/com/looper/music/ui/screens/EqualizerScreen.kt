@@ -57,6 +57,69 @@ import com.looper.music.ui.equalizer.HeadphoneCorrectionCard
 import com.looper.music.ui.equalizer.InteractiveEqualizerGraph
 import com.looper.music.ui.equalizer.PresetChips
 
+/**
+ * 1:1 port of `EqualizerViewMode` (`lib/ui/android/player/equalizer/android_equalizer_screen.dart`).
+ */
+enum class EqualizerViewMode {
+    Graph,
+    Sliders,
+}
+
+@Composable
+fun AndroidEqualizerScreen(
+    dspConfig: DspConfig,
+    autoEqResults: List<AutoEqIndexEntry>,
+    selectedAutoEqName: String?,
+    onBack: () -> Unit,
+    onToggleEnabled: (Boolean) -> Unit,
+    onBandChanged: (Int, Double) -> Unit,
+    onPreampChanged: (Double) -> Unit,
+    onBassChanged: (Double) -> Unit,
+    onTrebleChanged: (Double) -> Unit,
+    onResetFlat: () -> Unit,
+    onSearchAutoEq: (String) -> Unit,
+    onSelectAutoEq: (AutoEqIndexEntry) -> Unit,
+    onUpdateSlot: (Int, Double) -> Unit = { _, _ -> },
+    monoEnabled: Boolean = false,
+    onToggleMono: (Boolean) -> Unit = {},
+    customPresets: List<CustomEqPreset> = emptyList(),
+    onSaveCustomPreset: (String) -> Unit = {},
+    onDeleteCustomPreset: (String) -> Unit = {},
+    autoEqBassDb: Double = 0.0,
+    autoEqTiltDbPerOct: Double = 0.0,
+    onAutoEqBassChanged: (Double) -> Unit = {},
+    onAutoEqTiltChanged: (Double) -> Unit = {},
+    isSpeaker: Boolean = false,
+    activeDeviceKey: String = "headphones",
+) {
+    EqualizerScreen(
+        dspConfig = dspConfig,
+        autoEqResults = autoEqResults,
+        selectedAutoEqName = selectedAutoEqName,
+        onBack = onBack,
+        onToggleEnabled = onToggleEnabled,
+        onBandChanged = onBandChanged,
+        onPreampChanged = onPreampChanged,
+        onBassChanged = onBassChanged,
+        onTrebleChanged = onTrebleChanged,
+        onResetFlat = onResetFlat,
+        onSearchAutoEq = onSearchAutoEq,
+        onSelectAutoEq = onSelectAutoEq,
+        onUpdateSlot = onUpdateSlot,
+        monoEnabled = monoEnabled,
+        onToggleMono = onToggleMono,
+        customPresets = customPresets,
+        onSaveCustomPreset = onSaveCustomPreset,
+        onDeleteCustomPreset = onDeleteCustomPreset,
+        autoEqBassDb = autoEqBassDb,
+        autoEqTiltDbPerOct = autoEqTiltDbPerOct,
+        onAutoEqBassChanged = onAutoEqBassChanged,
+        onAutoEqTiltChanged = onAutoEqTiltChanged,
+        isSpeaker = isSpeaker,
+        activeDeviceKey = activeDeviceKey,
+    )
+}
+
 @Composable
 fun EqualizerScreen(
     dspConfig: DspConfig,

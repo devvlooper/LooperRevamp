@@ -86,6 +86,8 @@ private data class CachedAutoEqIndex(
  * ParametricEQ parsing, `autoEqBass` (105 Hz low-shelf) & `autoEqTilt` (1000 Hz tilt)
  * filter synthesis, speaker auto-bypass, and per-device auto-switch (`autoeq_devices_v1`).
  */
+typealias AutoEqService = AutoEqRepository
+
 @Singleton
 class AutoEqRepository @Inject constructor(
     @ApplicationContext private val context: Context,
