@@ -343,3 +343,43 @@ private fun NeighborArtwork(
         ArtworkBox(artPath = null, contentDescription = title, modifier = modifier)
     }
 }
+
+/**
+ * 1:1 port of `GestureArtworkWithFeedback` (`lib/ui/android/player/expanded/gesture_artwork.dart`).
+ */
+@Composable
+fun GestureArtworkWithFeedback(
+    artworkPath: String?,
+    title: String,
+    isPlaying: Boolean,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    previousArtworkPath: String? = null,
+    nextArtworkPath: String? = null,
+    shape: Shape = RectangleShape,
+    modifier: Modifier = Modifier,
+    onTap: () -> Unit = {},
+    onDoubleTapSeek: (deltaMs: Long) -> Unit = {},
+    onSwipeNext: () -> Unit = {},
+    onSwipePrevious: () -> Unit = {},
+    onLongPress: () -> Unit = {},
+    onExtendedHold: () -> Unit = {},
+) {
+    GestureArtwork(
+        artworkPath = artworkPath,
+        title = title,
+        isPlaying = isPlaying,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
+        previousArtworkPath = previousArtworkPath,
+        nextArtworkPath = nextArtworkPath,
+        shape = shape,
+        modifier = modifier,
+        onTap = onTap,
+        onDoubleTapSeek = onDoubleTapSeek,
+        onSwipeNext = onSwipeNext,
+        onSwipePrevious = onSwipePrevious,
+        onLongPress = onLongPress,
+        onExtendedHold = onExtendedHold,
+    )
+}

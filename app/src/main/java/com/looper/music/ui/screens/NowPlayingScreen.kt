@@ -47,6 +47,50 @@ import com.looper.music.ui.player.StyledNowPlayingHost
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun AndroidExpandedPlayer(
+    state: PlaybackUiState,
+    playerStyle: PlayerStyle,
+    lyricsStyle: LyricsStyle,
+    tertiaryColor: Color,
+    onDismiss: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleFavorite: (SongEntity) -> Unit,
+    onSelectQueueSong: (SongEntity) -> Unit,
+    onSetSleepTimer: (Int) -> Unit,
+    visualizerType: ArtworkVisualizerType = ArtworkVisualizerType.NONE,
+    spectrumFrame: SpectrumFrame = SpectrumFrame(),
+    expandProgress: Float = 1f,
+    onSelectPlayerStyle: ((PlayerStyle) -> Unit)? = null,
+) {
+    NowPlayingScreen(
+        state = state,
+        playerStyle = playerStyle,
+        lyricsStyle = lyricsStyle,
+        tertiaryColor = tertiaryColor,
+        onDismiss = onDismiss,
+        onPlayPause = onPlayPause,
+        onNext = onNext,
+        onPrevious = onPrevious,
+        onSeek = onSeek,
+        onToggleShuffle = onToggleShuffle,
+        onCycleRepeat = onCycleRepeat,
+        onToggleFavorite = onToggleFavorite,
+        onSelectQueueSong = onSelectQueueSong,
+        onSetSleepTimer = onSetSleepTimer,
+        visualizerType = visualizerType,
+        spectrumFrame = spectrumFrame,
+        expandProgress = expandProgress,
+        onSelectPlayerStyle = onSelectPlayerStyle,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun NowPlayingScreen(
     state: PlaybackUiState,
     playerStyle: PlayerStyle,

@@ -426,3 +426,74 @@ fun StyledPlayerLayout(
         )
     }
 }
+
+/**
+ * 1:1 port of `PlayerLayoutStyle` (`styled_player_layout.dart`).
+ */
+typealias PlayerLayoutStyle = com.looper.music.core.defaults.PlayerStyle
+
+/**
+ * 1:1 port of `StyledLandscapeLayout` (`styled_player_layout.dart`).
+ */
+@Composable
+fun StyledLandscapeLayout(
+    style: PlayerLayoutStyle,
+    song: com.looper.music.data.db.SongEntity,
+    state: PlaybackUiState,
+    accentColor: Color,
+    onDismiss: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleFavorite: (com.looper.music.data.db.SongEntity) -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onOpenSongMenu: () -> Unit,
+    onOpenStylePicker: () -> Unit,
+    onOpenQualityDetails: () -> Unit,
+) {
+    PlayerLandscapeLayout(
+        style = style,
+        song = song,
+        state = state,
+        accentColor = accentColor,
+        onDismiss = onDismiss,
+        onPlayPause = onPlayPause,
+        onNext = onNext,
+        onPrevious = onPrevious,
+        onSeek = onSeek,
+        onToggleShuffle = onToggleShuffle,
+        onCycleRepeat = onCycleRepeat,
+        onToggleFavorite = onToggleFavorite,
+        onOpenLyrics = onOpenLyrics,
+        onOpenQueue = onOpenQueue,
+        onOpenStylePicker = onOpenStylePicker,
+        onOpenSongMenu = onOpenSongMenu,
+        onOpenQualityDetails = onOpenQualityDetails,
+    )
+}
+
+/**
+ * 1:1 port of `LyricsLinearSeekRow` (`styled_player_layout.dart`).
+ */
+@Composable
+fun LyricsLinearSeekRow(
+    positionMs: Long,
+    durationMs: Long,
+    isPlaying: Boolean,
+    accentColor: Color,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    SquigglySlider(
+        value = progress,
+        onValueChange = { frac -> onSeek((frac * durationMs).toLong()) },
+        isPlaying = isPlaying,
+        accentColor = accentColor,
+        modifier = modifier,
+    )
+}

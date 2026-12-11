@@ -221,3 +221,22 @@ fun LikeCelebrationSlot(
         }
     }
 }
+
+/**
+ * 1:1 port of `LikedGlowPainter` (`lib/ui/android/player/expanded/favorite_button.dart`).
+ */
+@Composable
+fun LikedGlowPainter(
+    color: Color,
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val alpha = (0.35f * progress).coerceIn(0f, 1f)
+        drawCircle(
+            color = color.copy(alpha = alpha),
+            radius = size.minDimension * 0.45f,
+            center = center,
+        )
+    }
+}

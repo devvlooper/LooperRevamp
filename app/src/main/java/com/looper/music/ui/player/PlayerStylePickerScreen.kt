@@ -223,3 +223,28 @@ private fun StylePreviewCard(
         }
     }
 }
+
+/**
+ * 1:1 port of `HoldForPlayerStyles` (`lib/ui/android/player/expanded/player_style_picker.dart`).
+ */
+@Composable
+fun HoldForPlayerStyles(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (!visible) return
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.72f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Hold for Player Styles",
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}

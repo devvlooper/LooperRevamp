@@ -39,7 +39,14 @@ import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
 
-val LineThumbShape: Shape = RoundedCornerShape(4.dp)
+/**
+ * 1:1 port of `LineThumbShape` (`lib/ui/widgets/player/squiggly_slider/line_thumb_shape.dart`).
+ */
+object LineThumbShape {
+    val shape: Shape = RoundedCornerShape(4.dp)
+    const val THUMB_WIDTH_DP = 8f
+    const val THUMB_HEIGHT_DP = 32f
+}
 
 @Composable
 fun SquigglySlider(
@@ -285,4 +292,13 @@ fun M3GappedSeekRow(
             Text(formatDuration(durationMs), color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
         }
     }
+}
+
+/**
+ * 1:1 port of `SquigglySliderTrackShape` (`lib/ui/widgets/player/squiggly_slider/squiggly_slider_track_shape.dart`).
+ */
+object SquigglySliderTrackShape {
+    const val DEFAULT_WAVELENGTH_DP = 24f
+    const val DEFAULT_AMPLITUDE_DP = 3f
+    const val DEFAULT_STROKE_WIDTH_DP = 3f
 }

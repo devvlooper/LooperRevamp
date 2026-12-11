@@ -90,6 +90,18 @@ fun QualityBadge(
     }
 }
 
+/**
+ * 1:1 port of `QualityInfo` (`lib/ui/widgets/player/quality_badge.dart`).
+ */
+data class QualityInfo(
+    val tier: QualityTier,
+    val codec: String? = null,
+    val bitsPerSample: Int = 0,
+    val sampleRate: Int = 0,
+    val bitrate: Int = 0,
+    val channels: Int = 0,
+)
+
 @Composable
 fun QualityRibbonIcon(
     color: Color,

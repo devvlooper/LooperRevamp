@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -326,5 +327,112 @@ fun ArcProgressSeekBar(
         if (abs(tx) < size.width * 2f) {
             drawCircle(color = activeColor, radius = strokePx * 0.9f, center = Offset(tx, ty))
         }
+    }
+}
+
+/**
+ * 1:1 port of `ExpressiveArtShape` (`expressive_player_widgets.dart`).
+ */
+enum class ExpressiveArtShape {
+    Wavy,
+    Scallop,
+    Clover,
+    Burst,
+}
+
+/**
+ * 1:1 port of `M3StylePalette` (`expressive_player_widgets.dart`).
+ */
+data class M3StylePalette(
+    val accent: Color,
+    val glow: Color,
+    val surface: Color,
+    val onAccent: Color,
+) {
+    companion object {
+        fun fromAccent(accent: Color, useAccent: Boolean = true): M3StylePalette {
+            val resolvedAccent = if (useAccent) accent else Color.White
+            return M3StylePalette(
+                accent = resolvedAccent,
+                glow = resolvedAccent.copy(alpha = 0.32f),
+                surface = Color(0xFF0C0C10),
+                onAccent = Color.Black,
+            )
+        }
+    }
+}
+
+/**
+ * 1:1 port of `ExpressiveShapeClipper` (`expressive_player_widgets.dart`).
+ */
+object ExpressiveShapeClipper {
+    fun shapeFor(artShape: ExpressiveArtShape): Shape = when (artShape) {
+        ExpressiveArtShape.Wavy -> RoundedCornerShape(28.dp)
+        ExpressiveArtShape.Scallop -> expressivePolygonShape(points = 12, innerRatio = 0.88f)
+        ExpressiveArtShape.Clover -> expressivePolygonShape(points = 4, innerRatio = 0.72f)
+        ExpressiveArtShape.Burst -> expressivePolygonShape(points = 10, innerRatio = 0.78f)
+    }
+}
+
+/**
+ * 1:1 port of `ScallopEdgeClipper` (`expressive_player_widgets.dart`).
+ */
+object ScallopEdgeClipper {
+    fun shape(lobes: Int = 12, innerRatio: Float = 0.88f): Shape =
+        expressivePolygonShape(points = lobes, innerRatio = innerRatio)
+}
+
+/**
+ * 1:1 port of `PlayerControlIcon` (`expressive_player_widgets.dart`).
+ */
+@Composable
+fun PlayerControlIcon(
+    assetPath: String,
+    contentDescription: String?,
+    tint: Color,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    com.looper.music.core.theme.LooperAssetIcon(
+        assetPath = assetPath,
+        contentDescription = contentDescription,
+        tint = tint,
+        size = size,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 1:1 port of `M3WavySeekRow` (`expressive_player_widgets.dart`).
+ */
+@Composable
+fun M3WavySeekRow(
+    positionMs: Long,
+    durationMs: Long,
+    isPlaying: Boolean,
+    accentColor: Color,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    M3WavySeekBar(
+        progress = progress,
+        isPlaying = isPlaying,
+        activeColor = accentColor,
+        inactiveColor = Color.White.copy(alpha = 0.24f),
+        onSeekFraction = { frac -> onSeek((frac * durationMs).toLong()) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * 1:1 port of `PlayerArtScaleNotifier` (`expressive_player_widgets.dart`).
+ */
+class PlayerArtScaleNotifier(initialScale: Float = 1f) {
+    var scale: Float = initialScale
+        private set
+
+    fun update(next: Float) {
+        scale = next.coerceIn(0.8f, 1.2f)
     }
 }
