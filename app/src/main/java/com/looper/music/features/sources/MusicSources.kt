@@ -23,6 +23,13 @@ import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 
+typealias HealthOk = SourceHealth.Ok
+typealias HealthUnreachable = SourceHealth.Unreachable
+typealias HealthRejected = SourceHealth.Rejected
+typealias LosslessRequest = StreamRequest.Lossless
+typealias BestRequest = StreamRequest.Best
+typealias CappedRequest = StreamRequest.Capped
+
 enum class SourceKind(
     val needsServer: Boolean = false,
     val canServeLossless: Boolean = false,

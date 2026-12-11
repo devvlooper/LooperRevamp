@@ -37,6 +37,8 @@ data class MonochromeTrack(
  * Monochrome public FLAC search & streaming client (`https://tracks.monochrome.st`,
  * 2-minute cooldown on 429/503, [FlacProbe] verification).
  */
+typealias MonochromeApi = MonochromeSource
+
 class MonochromeSource(
     override val config: SourceConfig = SourceConfig.monochromeDefault,
     private val http: OkHttpClient,

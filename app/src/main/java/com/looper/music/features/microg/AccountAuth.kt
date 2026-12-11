@@ -29,6 +29,8 @@ data class AuthState(
  * Manages the active signed-in Google account session that signs `music.youtube.com` calls.
  * Streams (`/player`) never send account credentials.
  */
+typealias AuthNotifier = AccountAuth
+
 @Singleton
 class AccountAuth @Inject constructor(
     private val authStore: AuthStore,

@@ -27,6 +27,8 @@ private data class SourcesStorePayload(
  * sealed via [SecretStore] (`src_<id>`).
  * Default priority order: `[Monochrome (off), JioSaavn (off), YouTube (on)]`.
  */
+typealias SourceRegistryNotifier = SourceRegistry
+
 @Singleton
 class SourceRegistry @Inject constructor(
     private val jsonStore: AppJsonStore,

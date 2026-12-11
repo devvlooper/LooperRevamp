@@ -37,6 +37,23 @@ data class SourceEditorInput(
 )
 
 @Composable
+fun SourceEditorSheet(
+    initial: SourceEditorInput = SourceEditorInput(),
+    testStatus: String? = null,
+    onTestConnection: (SourceEditorInput) -> Unit = {},
+    onSave: (SourceEditorInput) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SourceEditorDialog(
+        initial = initial,
+        testStatus = testStatus,
+        onTestConnection = onTestConnection,
+        onSave = onSave,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
 fun SourceEditorDialog(
     initial: SourceEditorInput = SourceEditorInput(),
     testStatus: String? = null,

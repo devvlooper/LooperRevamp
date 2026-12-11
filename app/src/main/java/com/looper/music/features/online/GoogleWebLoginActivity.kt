@@ -10,6 +10,9 @@ import androidx.activity.ComponentActivity
 import com.looper.music.BuildConfig
 import com.looper.music.features.microg.AccountAuth
 import com.looper.music.features.microg.AuthSession
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -87,4 +90,33 @@ class GoogleWebLoginActivity : ComponentActivity() {
         private const val MOBILE_CHROME_UA =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     }
+}
+
+/**
+ * 1:1 port of `WebLoginScreen` (`lib/features/microg/presentation/screens/web_login_screen.dart`).
+ */
+@Composable
+fun WebLoginScreen(
+    startUrl: String = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F",
+    onCookiesCaptured: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        val cookies = CookieManager.getInstance().getCookie("https://music.youtube.com")
+                        if (!cookies.isNullOrBlank() && cookies.contains("SAPISID")) {
+                            onCookiesCaptured(cookies)
+                        }
+                    }
+                }
+                loadUrl(startUrl)
+            }
+        },
+    )
 }
