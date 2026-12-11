@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,12 +29,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+/**
+ * 1:1 port of `LyricsFollowMotion` (`lyrics_follow_motion.dart`).
+ */
+typealias LyricsFollowMotion = LyricsFollowMotionState
+
+/**
+ * 1:1 port of `LyricsFollowOffset` (`lyrics_follow_motion.dart`).
+ */
+@Composable
+fun LyricsFollowOffset(
+    offsetY: Float,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier.graphicsLayer {
+            translationY = offsetY
+        },
+    ) {
+        content()
+    }
+}
 
 /**
  * Coordinates upper-third auto-scroll (`470ms` target, staggered `34ms` wave up to `6` steps),

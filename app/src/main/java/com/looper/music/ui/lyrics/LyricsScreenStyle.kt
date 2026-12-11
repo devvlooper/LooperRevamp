@@ -37,8 +37,57 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looper.music.core.defaults.LyricsStyle
+import com.looper.music.core.theme.AppFonts
 import com.looper.music.ui.components.ArtworkBox
 import com.looper.music.ui.components.formatDuration
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * 1:1 port of `LyricsScreenStyle` (`lyrics_screen_style.dart`).
+ */
+typealias LyricsScreenStyle = LyricsStyle
+
+/**
+ * 1:1 port of `LyricsTextSpec` (`lyrics_screen_style.dart`).
+ */
+data class LyricsTextSpec(
+    val family: String = AppFonts.SPACE_GROTESK,
+    val weight: FontWeight = FontWeight.Bold,
+    val activeSizeSp: Float = 25f,
+    val lineHeight: Float = 1.3f,
+    val align: TextAlign = TextAlign.Start,
+    val activeColorOverride: Color? = null,
+    val letterSpacingEm: Float? = null,
+)
+
+/**
+ * 1:1 port of `ResolvedLyricsTextConfig` (`lyrics_screen_style.dart`).
+ */
+data class ResolvedLyricsTextConfig(
+    val family: String,
+    val weight: FontWeight,
+    val activeSizeSp: Float,
+    val lineHeight: Float,
+    val align: TextAlign,
+    val activeColor: Color?,
+    val letterSpacingEm: Float?,
+)
+
+/**
+ * 1:1 port of `LyricsLandscapeLayoutNotifier` (`lyrics_screen_style.dart`).
+ */
+class LyricsLandscapeLayoutNotifier(
+    initial: LyricsLandscapeLayout = LyricsLandscapeLayout.LEFT_CONTROLS,
+) {
+    private val _layout = MutableStateFlow(initial)
+    val layout: StateFlow<LyricsLandscapeLayout> = _layout.asStateFlow()
+
+    fun set(next: LyricsLandscapeLayout) {
+        _layout.value = next
+    }
+}
 
 enum class LyricsLandscapeLayout {
     LEFT_CONTROLS,

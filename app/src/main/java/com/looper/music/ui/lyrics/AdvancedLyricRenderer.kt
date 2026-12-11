@@ -162,3 +162,61 @@ fun AdvancedLyricRenderer(
         }
     }
 }
+
+/**
+ * 1:1 port of `AdvancedLyricLine` (`advanced_lyric_line.dart`).
+ */
+@Composable
+fun AdvancedLyricLine(
+    line: TimedLyricLine,
+    index: Int,
+    activeIndex: Int,
+    currentPositionMs: Long,
+    isSynced: Boolean,
+    syncStyle: String,
+    activeColor: Color,
+    inactiveColor: Color,
+    inactiveOpacity: Float = 0.35f,
+    disableBlur: Boolean = false,
+    fontSize: TextUnit = 24.sp,
+    fontWeight: FontWeight = FontWeight.Bold,
+    fontFamily: FontFamily? = null,
+    fontStyle: FontStyle = FontStyle.Normal,
+    fontScale: Float = 1f,
+    baseAlignment: TextAlign = TextAlign.Start,
+    showTranslation: Boolean = false,
+    showRomanization: Boolean = false,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    isSearchMatch: Boolean = false,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    AdvancedLyricRenderer(
+        line = line,
+        index = index,
+        activeIndex = activeIndex,
+        currentPositionMs = currentPositionMs,
+        isSynced = isSynced,
+        syncStyle = syncStyle,
+        activeColor = activeColor,
+        inactiveColor = inactiveColor,
+        inactiveOpacity = inactiveOpacity,
+        disableBlur = disableBlur,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        fontStyle = fontStyle,
+        fontScale = fontScale,
+        baseAlignment = baseAlignment,
+        showTranslation = showTranslation,
+        showRomanization = showRomanization,
+        isSelectionMode = isSelectionMode,
+        isSelected = isSelected,
+        isSearchMatch = isSearchMatch,
+        onTap = onTap,
+        onLongPress = onLongPress,
+        modifier = modifier,
+    )
+}

@@ -59,6 +59,60 @@ import com.looper.music.ui.shaders.AmbientFluidBackground
 import kotlinx.coroutines.launch
 
 /**
+ * 1:1 port of `LyricsSyncMode` (`lib/features/playback/presentation/screens/lyrics_view.dart`).
+ */
+enum class LyricsSyncMode {
+    Synced,
+    Plain,
+}
+
+/**
+ * 1:1 port of `LyricsView` (`lib/features/playback/presentation/screens/lyrics_view.dart`).
+ */
+@Composable
+fun LyricsView(
+    style: LyricsStyle,
+    playbackState: PlaybackUiState,
+    tertiaryColor: Color,
+    initialFontScale: Float = 1f,
+    initialSyncStyle: String = "word",
+    inactiveOpacity: Float = 0.35f,
+    disableBlur: Boolean = false,
+    userFontName: String? = null,
+    onSelectStyle: (LyricsStyle) -> Unit = {},
+    onDismiss: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onOffsetChange: (Long) -> Unit = {},
+    onSaveRawLrc: (String) -> Unit = {},
+    onAuditionProvider: (String) -> Unit = {},
+    onClearWrong: () -> Unit = {},
+) {
+    AndroidLyricsScreen(
+        style = style,
+        playbackState = playbackState,
+        tertiaryColor = tertiaryColor,
+        initialFontScale = initialFontScale,
+        initialSyncStyle = initialSyncStyle,
+        inactiveOpacity = inactiveOpacity,
+        disableBlur = disableBlur,
+        userFontName = userFontName,
+        onSelectStyle = onSelectStyle,
+        onDismiss = onDismiss,
+        onPlayPause = onPlayPause,
+        onNext = onNext,
+        onPrevious = onPrevious,
+        onSeek = onSeek,
+        onOffsetChange = onOffsetChange,
+        onSaveRawLrc = onSaveRawLrc,
+        onAuditionProvider = onAuditionProvider,
+        onClearWrong = onClearWrong,
+    )
+}
+
+/**
  * Full-featured Portrait & Landscape Lyrics Screen supporting all 12 [LyricsStyle]s,
  * 60fps word/char sync, [LyricsFollowMotion], plain/unsynced rendering, in-lyrics search,
  * multi-line selection/share PNG card, [LyricsMenuSheet], and [LyricsEditorSheet].
