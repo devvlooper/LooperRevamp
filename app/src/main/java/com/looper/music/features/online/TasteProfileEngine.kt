@@ -27,6 +27,10 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+typealias TastePlayEventDTO = TastePlayEventDto
+typealias TasteSongDTO = TasteSongDto
+typealias TasteInputDTO = TasteInputDto
+
 data class TastePlayEventDto(
     val songPath: String,
     val songTitle: String,

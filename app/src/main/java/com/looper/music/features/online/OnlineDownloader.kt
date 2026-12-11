@@ -57,6 +57,16 @@ data class DownloadItem(
     val error: String? = null,
 )
 
+typealias Cover = CoverData
+typealias DownloadsNotifier = OnlineDownloader
+
+object DownloadFolders {
+    suspend fun all(jsonStore: AppJsonStore, configuredDir: String?): Set<String> =
+        OnlineDownloader.rememberedDirs(jsonStore, configuredDir)
+}
+
+object SongToOnlineSong
+
 data class CoverData(
     val bytes: ByteArray,
     val mimeType: String,

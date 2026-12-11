@@ -63,6 +63,8 @@ enum class OnlineStatus {
     Offline,
 }
 
+typealias StreamPick = ResolvedStream
+
 data class ResolvedStream(
     val videoId: String,
     val url: String,

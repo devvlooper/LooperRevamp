@@ -224,3 +224,36 @@ private fun CollectionTrackRow(
         }
     }
 }
+
+/**
+ * 1:1 port of `OnlineArtistByName` (`online_collection_screen.dart`).
+ */
+@Composable
+fun OnlineArtistByName(
+    artistName: String,
+    tracks: List<OnlineShelfItemUi>,
+    suggestedTracks: List<OnlineShelfItemUi> = emptyList(),
+    hasMore: Boolean = false,
+    onBack: () -> Unit,
+    onPlayAll: () -> Unit,
+    onDownloadAll: () -> Unit,
+    onTrackClick: (OnlineShelfItemUi) -> Unit,
+    onPlayNext: (OnlineShelfItemUi) -> Unit,
+    onAddToQueue: (OnlineShelfItemUi) -> Unit,
+    onLoadMore: () -> Unit = {},
+) {
+    OnlineCollectionScreen(
+        title = artistName,
+        subtitle = "Artist",
+        tracks = tracks,
+        suggestedTracks = suggestedTracks,
+        hasMore = hasMore,
+        onBack = onBack,
+        onPlayAll = onPlayAll,
+        onDownloadAll = onDownloadAll,
+        onTrackClick = onTrackClick,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onLoadMore = onLoadMore,
+    )
+}

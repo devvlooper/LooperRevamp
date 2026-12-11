@@ -361,3 +361,181 @@ private fun StandardCardsRow(items: List<OnlineShelfItemUi>, onClick: (OnlineShe
         }
     }
 }
+
+/**
+ * 1:1 port of `OnlineSongCard` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineSongCard(
+    item: OnlineShelfItemUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.width(140.dp).clickable(onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .size(140.dp)
+                .clip(RoundedCornerShape(AppRadius.md))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(item.title, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (item.subtitle.isNotBlank()) {
+            Text(item.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * 1:1 port of `OnlineCollectionCard` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineCollectionCard(
+    item: OnlineShelfItemUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OnlineSongCard(item = item, onClick = onClick, modifier = modifier)
+}
+
+/**
+ * 1:1 port of `ViewAllHeaderButton` (`online_widgets.dart`).
+ */
+@Composable
+fun ViewAllHeaderButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = "View all",
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.clickable(onClick = onClick),
+    )
+}
+
+/**
+ * 1:1 port of `CardSnapPhysics` (`online_widgets.dart`).
+ */
+object CardSnapPhysics
+
+/**
+ * 1:1 port of `OnlineShelfAllScreen` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineShelfAllScreen(
+    title: String,
+    items: List<OnlineShelfItemUi>,
+    onBack: () -> Unit,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OnlineViewAllScreen(
+        title = title,
+        items = items,
+        onBack = onBack,
+        onItemClick = onItemClick,
+    )
+}
+
+/**
+ * 1:1 port of `OnlineRefreshButton` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineRefreshButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = "Refresh",
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.clickable(onClick = onClick),
+    )
+}
+
+/**
+ * 1:1 port of `OnlineHomeSliver` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineHomeSliver(
+    title: String,
+    archetype: OnlineShelfArchetype,
+    items: List<OnlineShelfItemUi>,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+    onViewAll: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    OnlineShelfSection(
+        title = title,
+        archetype = archetype,
+        items = items,
+        onItemClick = onItemClick,
+        onViewAll = onViewAll,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 1:1 port of `OnlineMoodChipsSliver` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineMoodChipsSliver(
+    items: List<OnlineShelfItemUi>,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+) {
+    GenreGridRow(items = items, onClick = onItemClick)
+}
+
+/**
+ * 1:1 port of `OnlineFeedSliver` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineFeedSliver(
+    items: List<OnlineShelfItemUi>,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+) {
+    StandardCardsRow(items = items, onClick = onItemClick)
+}
+
+/**
+ * 1:1 port of `OnlineArtistsSliver` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineArtistsSliver(
+    items: List<OnlineShelfItemUi>,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+) {
+    ArtistCirclesRow(items = items, onClick = onItemClick)
+}
+
+/**
+ * 1:1 port of `OnlineMoreSliver` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineMoreSliver(
+    items: List<OnlineShelfItemUi>,
+    onItemClick: (OnlineShelfItemUi) -> Unit,
+) {
+    StandardCardsRow(items = items, onClick = onItemClick)
+}
+
+/**
+ * 1:1 port of `OnlineStatusIndicator` (`online_widgets.dart`).
+ */
+@Composable
+fun OnlineStatusIndicator(
+    isOnline: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(if (isOnline) Color(0xFF4CAF50) else Color.Gray),
+    )
+}

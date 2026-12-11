@@ -39,6 +39,8 @@ import javax.inject.Singleton
 import kotlin.random.Random
 
 typealias AuthSession = com.looper.music.features.microg.AuthSession
+typealias PlayerClient = PlayerClientIdentity
+typealias InnerTube = InnerTubeClient
 
 @Serializable
 data class OnlineTrack(
