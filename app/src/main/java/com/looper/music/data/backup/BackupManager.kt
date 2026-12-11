@@ -212,6 +212,8 @@ object BackupCrypto {
  * `custom_eq_presets`, `excluded_folders`, full `AppSettingsState`, and optional
  * password-protected `AuthSession`.
  */
+typealias ImportExportService = BackupManager
+
 @Singleton
 class BackupManager @Inject constructor(
     private val songDao: SongDao,

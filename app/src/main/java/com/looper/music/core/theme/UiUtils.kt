@@ -6,6 +6,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
+object UiScalingExtension {
+    const val SCALE_FACTOR = 0.85f
+    const val SP_FACTOR = 0.70f
+}
+
 /**
  * Platform-aware UI scaling and playback duration formatting helpers.
  * Mirrors `lib/core/utils/ui_utils.dart` on Android (`scale = 0.85f`, `spacingScale = 0.7f`).

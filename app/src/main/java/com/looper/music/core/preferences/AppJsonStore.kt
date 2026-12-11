@@ -21,6 +21,8 @@ import javax.inject.Singleton
  * Replicates `LocalJsonStore` from Flutter for non-Room preferences & caches such as
  * `excluded_folders`, `custom_eq_presets`, `sources`, `saf_persisted_tree_uris`, etc.
  */
+typealias LocalJsonStore = AppJsonStore
+
 @Singleton
 class AppJsonStore @Inject constructor(
     @ApplicationContext private val context: Context,

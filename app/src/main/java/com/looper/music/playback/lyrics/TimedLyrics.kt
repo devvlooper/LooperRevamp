@@ -25,6 +25,9 @@ data class TimedLyricLine(
         get() = background.joinToString("") { it.text }.trim()
 }
 
+typealias LrcWord = TimedSyllable
+typealias LrcLine = TimedLyricLine
+
 private val instrumentalPattern = Regex(
     """^(?:[♪♫🎵🎶•·.\-—~*\s]+|\(?\s*(?:instrumental|interlude|music|intro|outro|solo|break|instrumental break)\s*\)?|\[\s*(?:instrumental|interlude|music)\s*])$""",
     RegexOption.IGNORE_CASE,

@@ -30,6 +30,26 @@ import com.looper.music.core.theme.AppSpacing
 import com.looper.music.core.theme.LooperAssetIcon
 import com.looper.music.playback.PlaybackUiState
 
+object FluidSideSwipeRecognizer
+class PremiumMusicBarState
+
+@Composable
+fun PremiumMusicBar(
+    state: PlaybackUiState,
+    onOpenNowPlaying: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MiniPlayerBar(
+        state = state,
+        onOpenNowPlaying = onOpenNowPlaying,
+        onPlayPause = onPlayPause,
+        onNext = onNext,
+        modifier = modifier,
+    )
+}
+
 @Composable
 fun MiniPlayerBar(
     state: PlaybackUiState,

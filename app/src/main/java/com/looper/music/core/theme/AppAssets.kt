@@ -45,6 +45,17 @@ import kotlin.math.min
  * Every bundled (non-icon) asset path in one place: images, about graphics,
  * Lottie/GIF animations, and selectable user avatars.
  */
+typealias Assets = AppAssets
+
+@JvmInline
+value class AssetGenImage(val path: String)
+
+@JvmInline
+value class SvgGenImage(val path: String)
+
+@JvmInline
+value class LottieGenImage(val path: String)
+
 object AppAssets {
     // Images
     const val logo = "images/logo.svg"

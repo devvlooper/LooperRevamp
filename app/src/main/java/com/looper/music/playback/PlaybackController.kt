@@ -69,6 +69,8 @@ data class PlaybackUiState(
     val shuffleEnabled: Boolean get() = isShuffle
 }
 
+typealias Playback = PlaybackController
+
 @Singleton
 class PlaybackController @Inject constructor(
     @ApplicationContext private val context: Context,

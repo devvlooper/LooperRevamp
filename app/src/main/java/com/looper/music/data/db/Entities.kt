@@ -8,6 +8,14 @@ import androidx.room.TypeConverter
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+typealias Song = SongEntity
+typealias Album = AlbumEntity
+typealias Artist = ArtistEntity
+typealias PlayEvent = PlayEventEntity
+typealias Playlist = PlaylistEntity
+
+object SongOnlineX
+
 @Entity(
     tableName = "songs",
     indices = [

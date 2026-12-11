@@ -72,6 +72,11 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "looper_settings")
 
+typealias AppSettings = AppSettingsState
+
+object AppAccent
+object SheetBlur
+
 data class AppSettingsState(
     val id: Long = 0L,
     // --- Core Theme & Colors (existing fields kept first with exact names & defaults) ---

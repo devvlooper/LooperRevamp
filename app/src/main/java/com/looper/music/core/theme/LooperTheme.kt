@@ -351,6 +351,29 @@ fun buildLooperColorScheme(
 }
 
 @Composable
+fun AppTheme(
+    accentColor: Color = AppColors.Lime,
+    tertiaryColor: Color = AppColors.Sand,
+    oledBlack: Boolean = true,
+    fontFamilyName: String = AppFonts.DEFAULT_FONT_FAMILY,
+    fontWeightDelta: Int = AppDefaults.CUSTOM_FONT_WEIGHT_DELTA,
+    letterSpacingPercent: Float = AppDefaults.LETTER_SPACING_PERCENT,
+    blurPolicy: LooperBlurPolicy = LooperBlurPolicy(),
+    content: @Composable () -> Unit,
+) {
+    LooperTheme(
+        accentColor = accentColor,
+        tertiaryColor = tertiaryColor,
+        oledBlack = oledBlack,
+        fontFamilyName = fontFamilyName,
+        fontWeightDelta = fontWeightDelta,
+        letterSpacingPercent = letterSpacingPercent,
+        blurPolicy = blurPolicy,
+        content = content,
+    )
+}
+
+@Composable
 fun LooperTheme(
     accentColor: Color = AppColors.Lime,
     tertiaryColor: Color = AppColors.Sand,
